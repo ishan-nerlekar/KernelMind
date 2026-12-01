@@ -187,6 +187,21 @@ def cmd_grader_audit(args) -> int:
     return 0
 
 
+def cmd_grader_diff(args) -> int:
+    import asyncio
+
+    _quiet_graders(args.verbose)
+
+    from .graders.adapters import load_grader
+    from .graders.diff import diff, load_rows, report
+
+    a, b = load_grader(args.a), load_grader(args.b)
+    rows = load_rows(args.data, args.limit)
+    result = asyncio.run(diff(a, b, rows, args.output_field, args.target_field, args.choices_field, args.examples))
+    print(report(result, a.name, b.name, Path(args.out) if args.out else None))
+    return 0
+
+
 def cmd_grader_sweep(args) -> int:
     import asyncio
     from dataclasses import asdict
@@ -291,6 +306,19 @@ def main(argv=None) -> int:
     s.add_argument("--out", help="write results.json and summary.md here")
     s.add_argument("--verbose", action="store_true", help="show the graders' own warnings (one per malformed reply)")
     s.set_defaults(fn=cmd_grader_audit)
+
+    s = sub.add_parser("grader-diff", help="run two graders over real outputs (JSONL) and count changed verdicts")
+    s.add_argument("--a", required=True, help="grader spec, e.g. the original")
+    s.add_argument("--b", required=True, help="grader spec, e.g. the fixed one")
+    s.add_argument("--data", required=True, help="JSONL file, one output per line")
+    s.add_argument("--output-field", default="output", help="dotted path to the output (default: output)")
+    s.add_argument("--target-field", default="target", help="dotted path to the correct answer; '' for none")
+    s.add_argument("--choices-field", help="dotted path to the options, if any")
+    s.add_argument("--limit", type=int, help="first N rows only")
+    s.add_argument("--examples", type=int, default=5, help="changed rows to print")
+    s.add_argument("--out", help="directory for diff.json and diff.md")
+    s.add_argument("--verbose", action="store_true")
+    s.set_defaults(fn=cmd_grader_diff)
 
     s = sub.add_parser("grader-sweep", help="audit every grader a framework defines, ranked by findings")
     s.add_argument("framework", choices=["inspect", "lmeval"])
