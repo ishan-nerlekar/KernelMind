@@ -4,7 +4,7 @@ Tools for building and **auditing** agent benchmarks whose grading you can trust
 systems-debugging tasks drawn from real production incidents.
 
 **Start here:** [What breaks in the graders behind AI evals and RL rewards](docs/GRADER-AUDIT-REPORT.md): one tool
-pointed at the graders of 15 eval and RL libraries, five recurring failure patterns, 38 issues and 15 open PRs.
+pointed at the graders of 15 eval and RL libraries, five recurring failure patterns, 38 issues and 16 PRs (one merged).
 
 ## Headline result: verifier gaps in Terminal-Bench 2.0
 
@@ -40,7 +40,7 @@ every requirement differently. Run on 26 Terminal-Bench 2.0 tasks:
   command-line grader with no per-grader code, discovering which output formats the grader reads (and, for LLM judges, which
   reply formats) by itself. It re-finds 17/17 of our Inspect findings and 3/3 lm-eval bugs reported by others, and sweeps both
   frameworks. Pointed at Hugging Face's Math-Verify, a grader it was never tuned on, it found a bold final answer
-  losing to an earlier, withdrawn number; the same code is in lighteval. Fixes:
+  losing to an earlier, withdrawn number; the same code is in lighteval. Fix PRs (open):
   [Math-Verify#103](https://github.com/huggingface/Math-Verify/pull/103),
   [lighteval#1522](https://github.com/huggingface/lighteval/pull/1522) ([docs/GRADERS.md](docs/GRADERS.md)).
 
