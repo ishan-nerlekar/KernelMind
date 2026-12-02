@@ -197,7 +197,8 @@ def cmd_grader_diff(args) -> int:
 
     a, b = load_grader(args.a), load_grader(args.b)
     rows = load_rows(args.data, args.limit)
-    result = asyncio.run(diff(a, b, rows, args.output_field, args.target_field, args.choices_field, args.examples))
+    result = asyncio.run(diff(a, b, rows, args.output_field, args.target_field, args.choices_field, args.examples,
+                       args.group_field))
     print(report(result, a.name, b.name, Path(args.out) if args.out else None))
     return 0
 
@@ -316,6 +317,8 @@ def main(argv=None) -> int:
     s.add_argument("--choices-field", help="dotted path to the options, if any")
     s.add_argument("--limit", type=int, help="first N rows only")
     s.add_argument("--examples", type=int, default=5, help="changed rows to print")
+    s.add_argument("--group-field", help="dotted path to a group (e.g. model): per-group means, standard error and "
+                                         "rank changes, marked inside or outside the noise")
     s.add_argument("--out", help="directory for diff.json and diff.md")
     s.add_argument("--verbose", action="store_true")
     s.set_defaults(fn=cmd_grader_diff)
