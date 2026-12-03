@@ -4,7 +4,7 @@ Tools for building and **auditing** agent benchmarks whose grading you can trust
 systems-debugging tasks drawn from real production incidents.
 
 **Start here:** [What breaks in the graders behind AI evals and RL rewards](docs/GRADER-AUDIT-REPORT.md): one tool
-pointed at the graders of 21 eval and RL libraries, five recurring failure patterns, 38 issues and 17 PRs (one merged).
+pointed at the graders of 21 eval and RL libraries, five recurring failure patterns, 39 issues and 17 PRs (one merged).
 
 ## Headline result: verifier gaps in Terminal-Bench 2.0
 
