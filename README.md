@@ -6,7 +6,7 @@ systems-debugging tasks drawn from real production incidents.
 **Start here:** [What breaks in the graders behind AI evals and RL rewards](docs/GRADER-AUDIT-REPORT.md): one tool
 pointed at the graders of 21 eval and RL libraries, five recurring failure patterns, 39 issues and 17 PRs (one merged).
 
-**Benchmark:** [grader robustness leaderboard](benchmark/LEADERBOARD.md): 30 graders from 21 libraries, pinned to a
+**Benchmark:** [grader robustness leaderboard](benchmark/LEADERBOARD.md): 30 graders from 17 libraries, pinned to a
 commit and scored on the same rewrites; `kernelmind bench` reruns it or scores your own grader ([how it works](benchmark/README.md)).
 
 ## Headline result: verifier gaps in Terminal-Bench 2.0
