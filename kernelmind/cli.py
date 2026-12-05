@@ -203,6 +203,21 @@ def cmd_grader_diff(args) -> int:
     return 0
 
 
+def cmd_bench(args) -> int:
+    import asyncio
+
+    _quiet_graders(args.verbose)
+
+    from .graders import bench
+
+    entries = bench.load_registry(Path(args.registry))
+    if args.only:
+        entries = [e for e in entries if any(o in e.id for o in args.only)]
+    rows = asyncio.run(bench.run(entries, Path(args.cache)))
+    print(bench.write(rows, Path(args.out)))
+    return 0
+
+
 def cmd_grader_sweep(args) -> int:
     import asyncio
     from dataclasses import asdict
@@ -322,6 +337,14 @@ def main(argv=None) -> int:
     s.add_argument("--out", help="directory for diff.json and diff.md")
     s.add_argument("--verbose", action="store_true")
     s.set_defaults(fn=cmd_grader_diff)
+
+    s = sub.add_parser("bench", help="grader robustness benchmark: audit pinned graders from a registry, write a leaderboard")
+    s.add_argument("--registry", default="benchmark/graders.json")
+    s.add_argument("--cache", default="build/bench-repos", help="where pinned repositories are cloned")
+    s.add_argument("--only", nargs="*", help="run entries whose id contains one of these")
+    s.add_argument("--out", default="results/bench")
+    s.add_argument("--verbose", action="store_true")
+    s.set_defaults(fn=cmd_bench)
 
     s = sub.add_parser("grader-sweep", help="audit every grader a framework defines, ranked by findings")
     s.add_argument("framework", choices=["inspect", "lmeval"])
