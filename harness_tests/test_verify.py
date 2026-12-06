@@ -32,3 +32,17 @@ def test_results_json_preferred():
     v = run_tests(FakeEnv({"/logs/verifier/reward.txt": "0", "/logs/verifier/results.json": json.dumps(res),
                            "/logs/verifier/ctrf.json": "{}"}))
     assert v.failed_checks == ["X"]
+
+
+def test_harbor_export_round_trips(tmp_path):
+    from kernelmind.export import to_harbor
+    from kernelmind.task import REPO, load_task
+    src = load_task(REPO / "envs" / "bgp-route-leak")
+    out = to_harbor(src, tmp_path)
+    back = load_task(out)  # read back through KernelMind's own Harbor loader
+    assert back.meta["external"] and back.meta["origin"] == "terminal-bench-2"
+    assert back.limits["agent_timeout_sec"] == src.limits["agent_timeout_sec"]
+    assert back.limits["test_timeout_sec"] == src.limits["test_timeout_sec"]
+    assert back.docker["network"] == "none" and back.docker["memory"] == "4096m"
+    assert not back.problems()
+    assert not (out / "controls").exists()

@@ -4,6 +4,7 @@
   kernelmind validate [TASK ...] [--backend docker|local]
   kernelmind run --agent mini --model claude-opus-5-5 --max-cost 20 [--tasks ...] [--attempts 3]
   kernelmind report results/<run-id> [...]
+  kernelmind export --tasks-dir envs --out dist/harbor [TASK ...]
 """
 from __future__ import annotations
 
@@ -240,6 +241,14 @@ def cmd_grader_sweep(args) -> int:
     return 0
 
 
+def cmd_export(args) -> int:
+    from .export import to_harbor
+    root = Path(args.tasks_dir).expanduser().resolve() if args.tasks_dir else TASKS_DIR
+    for task in load_tasks(args.tasks or None, root=root):
+        print(to_harbor(task, Path(args.out)))
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="kernelmind")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -255,6 +264,12 @@ def main(argv=None) -> int:
     s.add_argument("--json", help="write a JSON report here")
     s.add_argument("--tasks-dir", help="validate tasks from another directory, e.g. a Terminal-Bench 2.0 checkout")
     s.set_defaults(fn=cmd_validate)
+
+    s = sub.add_parser("export", help="write tasks in Harbor (Terminal-Bench 2.0) format")
+    s.add_argument("tasks", nargs="*")
+    s.add_argument("--tasks-dir", help="default: tasks/")
+    s.add_argument("--out", required=True)
+    s.set_defaults(fn=cmd_export)
 
     s = sub.add_parser("run", help="run an agent on tasks")
     s.add_argument("--agent", default="mini", choices=["mini", "oracle"])

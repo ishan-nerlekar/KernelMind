@@ -14,3 +14,11 @@ Every environment ships a reference fix, alternative valid fixes, and at least t
 kernelmind validate --tasks-dir envs                    # Docker (the real backend)
 kernelmind validate --tasks-dir envs --backend local    # quick loop; needs gobgp/gobgpd on PATH
 ```
+
+To run them in another harness, export to Harbor (Terminal-Bench 2.0) format; only `task.toml` changes, and
+controls stay behind:
+
+```bash
+kernelmind export --tasks-dir envs --out dist/harbor
+harbor run -p dist/harbor/bgp-route-leak -a oracle      # in Harbor
+```
