@@ -49,7 +49,8 @@ def cmd_validate(args) -> int:
 
 def cmd_run(args) -> int:
     from .run import run
-    tasks = load_tasks(args.tasks or None, args.tier)
+    root = Path(args.tasks_dir).expanduser().resolve() if args.tasks_dir else TASKS_DIR
+    tasks = load_tasks(args.tasks or None, args.tier, root)
     if args.agent == "mini" and args.max_cost <= 0:
         raise SystemExit("--max-cost is required for model runs (total USD cap for this run)")
     run_dir = run(tasks, args.agent, args.model, args.attempts, args.backend, args.jobs, args.run_id,
@@ -276,6 +277,7 @@ def main(argv=None) -> int:
     s.add_argument("--model", help="LiteLLM model name: claude-opus-5-5, gpt-6.1-sol, ollama_chat/qwen3:8b")
     s.add_argument("--tasks", nargs="*")
     s.add_argument("--tier", type=int)
+    s.add_argument("--tasks-dir", help="default: tasks/ (e.g. envs)")
     s.add_argument("--attempts", type=int, default=1)
     s.add_argument("--jobs", type=int, default=4)
     s.add_argument("--backend", choices=["docker", "local"], default="docker")
