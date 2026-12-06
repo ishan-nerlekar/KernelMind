@@ -1,0 +1,13 @@
+# custD (AS65400): a stand-in for the peer's router. Not ours to change.
+[global.config]
+  as = 65400
+  router-id = "10.0.0.5"
+  local-address-list = ["127.0.1.5"]
+  port = 179
+
+[[neighbors]]
+  [neighbors.config]
+    neighbor-address = "127.0.1.1"
+    peer-as = 65001
+  [neighbors.transport.config]
+    local-address = "127.0.1.5"

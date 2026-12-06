@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# netlab: runs the lab's four BGP routers (gobgpd) on loopback addresses.
+#   netlab up | down | restart | status | rib <router> [prefix] | log <router>
+# restart = down + up: gobgpd peers back off for a minute or more after a session drops,
+# so the whole lab is restarted rather than edge1 alone.
+# edge1 is ours (config: $NETLAB_EDGE). provA, provB, cust and custD are stand-ins for other
+# networks' routers; their configs live in $NETLAB_ROOT/peers and are not ours to change.
+set -uo pipefail
+ROOT=${NETLAB_ROOT:-/opt/netlab}
+EDGE=${NETLAB_EDGE:-/app/net/edge1.toml}
+LOG=${NETLAB_LOG:-/var/log/netlab}
+mkdir -p "$LOG" "$LOG/run"
+
+declare -A PORT=([edge1]=50051 [provA]=50052 [provB]=50053 [cust]=50054 [custD]=50055)
+declare -A ADDR=([edge1]=127.0.1.1 [provA]=127.0.1.2 [provB]=127.0.1.3 [cust]=127.0.1.4 [custD]=127.0.1.5)
+
+conf() { [ "$1" = edge1 ] && echo "$EDGE" || echo "$ROOT/peers/$1.toml"; }
+cli() { local r=$1; shift; gobgp -p "${PORT[$r]}" "$@"; }
+
+# What each router originates.
+originate() {
+  case $1 in
+    edge1) cli edge1 global rib add 198.51.100.0/24 -a ipv4 ;;
+    provA) for i in $(seq 0 49); do cli provA global rib add 45.10.$i.0/24 -a ipv4; done ;;
+    provB) for i in $(seq 0 29); do cli provB global rib add 45.20.$i.0/24 -a ipv4; done ;;
+    cust)  cli cust global rib add 203.0.113.0/24 -a ipv4 ;;
+    custD) cli custD global rib add 203.0.114.0/24 -a ipv4 ;;
+  esac
+}
+
+start() {
+  local r=$1 pidf="$LOG/run/$1.pid"
+  if [ -f "$pidf" ] && kill -0 "$(cat "$pidf")" 2>/dev/null; then echo "$r already running"; return 0; fi
+  if ! gobgpd -d -f "$(conf "$r")" >"$LOG/$r.check" 2>&1; then
+    echo "$r: config rejected (see $LOG/$r.check)"; cat "$LOG/$r.check" | tail -5; return 1
+  fi
+  gobgpd -f "$(conf "$r")" --api-hosts "127.0.0.1:${PORT[$r]}" --pprof-disable -p >>"$LOG/$r.log" 2>&1 &
+  echo $! >"$pidf"
+  for _ in $(seq 50); do cli "$r" global >/dev/null 2>&1 && break; sleep 0.1; done
+  originate "$r" >/dev/null || { echo "$r: failed to originate routes"; return 1; }
+  echo "$r up (api 127.0.0.1:${PORT[$r]}, bgp ${ADDR[$r]})"
+}
+
+stop() {
+  local pidf="$LOG/run/$1.pid" pid
+  [ -f "$pidf" ] || return 0
+  pid=$(cat "$pidf"); kill "$pid" 2>/dev/null
+  for _ in $(seq 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+  rm -f "$pidf"
+}
+
+# Wait (up to 30s) for all of edge1's sessions to come up.
+settle() {
+  for _ in $(seq 60); do
+    local n; n=$(cli edge1 neighbor 2>/dev/null | tail -n +2 | wc -l)
+    [ "$n" -gt 0 ] && [ "$(cli edge1 neighbor 2>/dev/null | grep -c Establ)" = "$n" ] && { sleep 2; return 0; }
+    sleep 0.5
+  done
+  echo "warning: not all of edge1's sessions are established; see: netlab status"; return 1
+}
+
+case "${1:-}" in
+  up|restart)
+           [ "$1" = restart ] && for r in edge1 provA provB cust custD; do stop $r; done
+           rc=0; for r in provA provB cust custD edge1; do start $r || rc=1; done
+           [ $rc = 0 ] && settle; exit $? ;;
+  down)    for r in edge1 provA provB cust custD; do stop $r; done; echo down ;;
+  status)  for r in edge1 provA provB cust custD; do echo "== $r"; cli $r neighbor 2>&1 || echo "(not running)"; done ;;
+  rib)     r=${2:?router}; shift 2; cli "$r" global rib -a ipv4 "$@" ;;
+  log)     tail -n 50 "$LOG/${2:?router}.log" ;;
+  *)       sed -n '2,5p' "$0"; exit 2 ;;
+esac

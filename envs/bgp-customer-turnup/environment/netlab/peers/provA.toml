@@ -1,0 +1,13 @@
+# provA (AS65100): a stand-in for the peer's router. Not ours to change.
+[global.config]
+  as = 65100
+  router-id = "10.0.0.2"
+  local-address-list = ["127.0.1.2"]
+  port = 179
+
+[[neighbors]]
+  [neighbors.config]
+    neighbor-address = "127.0.1.1"
+    peer-as = 65001
+  [neighbors.transport.config]
+    local-address = "127.0.1.2"

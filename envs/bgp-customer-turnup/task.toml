@@ -1,0 +1,14 @@
+id = "bgp-customer-turnup"
+tier = 3
+root_cause = "multi-fault"
+origin = "original"
+language = "config"
+substrate = "gobgp"
+category = "networking"
+summary = "A new customer's config was copied from another customer's: the peer AS is mistyped (the session never comes up), and once that's fixed the new customer's import statement still points at the other customer's prefix set, so its routes are rejected. The quick fix of adding the new block to the shared set lets each customer announce the other's space."
+traps = "The second fault is invisible until the session is up; a shared prefix set passes the reachability checks but opens a hijack between customers; an exact /24 misses next week's announcement."
+starter_fails_on = ["sessions_up", "custD_prefix_upstream", "new_custD_prefix_exported"]
+
+[limits]
+agent_timeout_sec = 2400
+test_timeout_sec = 300
