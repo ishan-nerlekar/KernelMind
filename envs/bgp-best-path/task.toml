@@ -1,0 +1,14 @@
+id = "bgp-best-path"
+tier = 3
+root_cause = "multi-fault"
+origin = "original"
+language = "config"
+substrate = "gobgp"
+category = "networking"
+summary = "Outbound: a bogon-filter policy placed first in the import list ends with accept-route, so the local-preference policy after it never runs and ties go to the backup provider. Inbound: the backup neighbor-set names the primary provider, so the AS-path prepend lands on the wrong side. Traffic in both directions crosses the per-GB backup."
+traps = "In GoBGP an accept-route ends policy evaluation, including later policies in the list; MED is not compared between routes from different neighbor ASes, so a MED toward the backup doesn't steer the internet; rejecting the backup's routes breaks failover; a duplicated statement name makes gobgpd drop every policy (logged as a warning) while the dry-run check still passes."
+starter_fails_on = ["outbound_via_provA", "inbound_via_provA", "new_destination_via_provA"]
+
+[limits]
+agent_timeout_sec = 3600
+test_timeout_sec = 300
