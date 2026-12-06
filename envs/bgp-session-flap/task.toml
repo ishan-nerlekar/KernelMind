@@ -1,0 +1,14 @@
+id = "bgp-session-flap"
+tier = 2
+root_cause = "timer-misconfig"
+origin = "original"
+language = "config"
+substrate = "gobgp"
+category = "networking"
+summary = "The primary provider's peer-group sets hold time 9 s and keepalive 15 s. The peer's hold timer expires before each keepalive arrives, so the session drops every ~15 s. Fix the keepalive inside the hold time while keeping failure detection within the 10 s SLA."
+traps = "The timers live in a peer-group, not on the neighbor; GoBGP shortens the keepalive only when the negotiated hold time is below its own configured one, so a bad pair survives negotiation; default timers, slower timers or a hold time of 0 all stop the flap but miss the SLA."
+starter_fails_on = ["provA_session_steady"]
+
+[limits]
+agent_timeout_sec = 2400
+test_timeout_sec = 300

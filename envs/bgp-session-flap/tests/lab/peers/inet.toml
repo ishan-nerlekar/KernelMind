@@ -1,0 +1,24 @@
+# inet (AS65500): a stand-in for another network's router. Not ours to change.
+[global.config]
+  as = 65500
+  router-id = "10.0.0.30"
+  local-address-list = ["127.0.1.4"]
+  port = 179
+
+# Ties between equal routes go to the lowest router ID, not the oldest route, so results don't depend on timing.
+[global.route-selection-options.config]
+  external-compare-router-id = true
+
+[[neighbors]]
+  [neighbors.config]
+    neighbor-address = "127.0.1.2"
+    peer-as = 65100
+  [neighbors.transport.config]
+    local-address = "127.0.1.4"
+
+[[neighbors]]
+  [neighbors.config]
+    neighbor-address = "127.0.1.3"
+    peer-as = 65200
+  [neighbors.transport.config]
+    local-address = "127.0.1.4"

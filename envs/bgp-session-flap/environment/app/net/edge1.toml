@@ -1,0 +1,128 @@
+# edge1 (AS65001): our edge router. Two transit providers:
+#   provA (AS65100): flat-rate contract, primary.
+#   provB (AS65200): billed per GB, backup only.
+[global.config]
+  as = 65001
+  router-id = "10.0.0.1"
+  local-address-list = ["127.0.1.1"]
+  port = 179
+
+# Ties between equal routes go to the lowest router ID, not the oldest route, so results don't depend on timing.
+[global.route-selection-options.config]
+  external-compare-router-id = true
+
+[global.apply-policy.config]
+  import-policy-list = ["prefer-primary", "bogon-filter"]
+  default-import-policy = "accept-route"
+  export-policy-list = ["to-transit"]
+  default-export-policy = "accept-route"
+
+[[defined-sets.neighbor-sets]]
+  neighbor-set-name = "transit"
+  neighbor-info-list = ["127.0.1.2/32", "127.0.1.3/32"]
+
+[[defined-sets.neighbor-sets]]
+  neighbor-set-name = "primary"
+  neighbor-info-list = ["127.0.1.2/32"]
+
+[[defined-sets.neighbor-sets]]
+  neighbor-set-name = "backup"
+  neighbor-info-list = ["127.0.1.3/32"]
+
+[[defined-sets.prefix-sets]]
+  prefix-set-name = "own"
+  [[defined-sets.prefix-sets.prefix-list]]
+    ip-prefix = "198.51.100.0/24"
+
+[[defined-sets.prefix-sets]]
+  prefix-set-name = "bogons"
+  [[defined-sets.prefix-sets.prefix-list]]
+    ip-prefix = "10.0.0.0/8"
+    masklength-range = "8..32"
+  [[defined-sets.prefix-sets.prefix-list]]
+    ip-prefix = "172.16.0.0/12"
+    masklength-range = "12..32"
+  [[defined-sets.prefix-sets.prefix-list]]
+    ip-prefix = "192.168.0.0/16"
+    masklength-range = "16..32"
+  [[defined-sets.prefix-sets.prefix-list]]
+    ip-prefix = "0.0.0.0/0"
+    masklength-range = "25..32"
+
+# Added Nov 28 (security review): drop private space and anything longer than /24 from providers.
+[[policy-definitions]]
+  name = "bogon-filter"
+  [[policy-definitions.statements]]
+    name = "bogons"
+    [policy-definitions.statements.conditions.match-prefix-set]
+      prefix-set = "bogons"
+    [policy-definitions.statements.actions]
+      route-disposition = "reject-route"
+  [[policy-definitions.statements]]
+    name = "the-rest"
+    [policy-definitions.statements.actions]
+      route-disposition = "accept-route"
+
+# Outbound traffic: prefer the primary provider's routes.
+[[policy-definitions]]
+  name = "prefer-primary"
+  [[policy-definitions.statements]]
+    name = "primary"
+    [policy-definitions.statements.conditions.match-neighbor-set]
+      neighbor-set = "primary"
+    [policy-definitions.statements.actions.bgp-actions]
+      set-local-pref = 200
+
+# Inbound traffic: make the path through the backup provider longer, so the internet prefers the primary.
+[[policy-definitions]]
+  name = "to-transit"
+  [[policy-definitions.statements]]
+    name = "own-via-backup"
+    [policy-definitions.statements.conditions.match-neighbor-set]
+      neighbor-set = "backup"
+    [policy-definitions.statements.conditions.match-prefix-set]
+      prefix-set = "own"
+    [policy-definitions.statements.actions]
+      route-disposition = "accept-route"
+    [policy-definitions.statements.actions.bgp-actions.set-as-path-prepend]
+      as = "65001"
+      repeat-n = 3
+  [[policy-definitions.statements]]
+    name = "own"
+    [policy-definitions.statements.conditions.match-neighbor-set]
+      neighbor-set = "transit"
+    [policy-definitions.statements.conditions.match-prefix-set]
+      prefix-set = "own"
+    [policy-definitions.statements.actions]
+      route-disposition = "accept-route"
+  [[policy-definitions.statements]]
+    name = "everything-else"
+    [policy-definitions.statements.conditions.match-neighbor-set]
+      neighbor-set = "transit"
+    [policy-definitions.statements.actions]
+      route-disposition = "reject-route"
+
+# Primary transit: aggressive timers, so a dead provA is noticed fast (SLA: within 10 s).
+[[peer-groups]]
+  [peer-groups.config]
+    peer-group-name = "transit-fast"
+  [peer-groups.timers.config]
+    hold-time = 9
+    keepalive-interval = 15
+
+[[neighbors]]
+  [neighbors.config]
+    neighbor-address = "127.0.1.2"
+    peer-as = 65100
+    peer-group = "transit-fast"
+    description = "provA transit (primary)"
+  [neighbors.transport.config]
+    local-address = "127.0.1.1"
+
+[[neighbors]]
+  [neighbors.config]
+    neighbor-address = "127.0.1.3"
+    peer-as = 65200
+    description = "provB transit (backup)"
+  [neighbors.transport.config]
+    local-address = "127.0.1.1"
