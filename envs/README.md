@@ -6,6 +6,7 @@ how the system behaves afterwards, not on the text it writes. Same layout as `ta
 | Environment | Tier | What's broken | What the grader checks |
 |---|---|---|---|
 | `bgp-route-leak` | 3 | A re-added transit peer is missing from the neighbor-set the export filter matches on (provider routes leak to it); the customer's registered /23 has no masklength range (its /24s are rejected). | 9 checks on the other routers' RIBs, including routes announced only after the agent finishes, so a static deny list or an exact /24 fails. |
+| `bgp-max-prefix` | 3 | A transit peer leaks 120 routes and trips a max-prefix limit sized for its old 40; the peer's registered set is also missing its customer's block. | 8 checks: session back, customer block reachable, leak not installed, the leak growing by 20 doesn't drop the session, a simulated full-table leak still trips both providers' limits. |
 
 Every environment ships a reference fix, alternative valid fixes, and at least three plausible wrong fixes
 (`controls/`, each naming the checks it must fail). Validate before changing anything:

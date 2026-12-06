@@ -1,0 +1,14 @@
+id = "bgp-max-prefix"
+tier = 3
+root_cause = "multi-fault"
+origin = "original"
+language = "config"
+substrate = "gobgp"
+category = "networking"
+summary = "A transit peer leaks 120 routes; edge1's max-prefix limit (sized for the peer's old 40 routes) tears the session down. The peer's registered prefix set is also stale (missing its customer's block). Raising the limit alone leaves the customer block filtered; dropping the filter imports the leak; disabling the limit loses full-table protection."
+traps = "GoBGP counts the limit on routes received, before import policy, so filtering alone never brings the session back; a peer idled by the limit stays down until reset or restart."
+starter_fails_on = ["sessions_up", "provB_customer_routes_installed", "leak_growth_tolerated"]
+
+[limits]
+agent_timeout_sec = 3600
+test_timeout_sec = 400
