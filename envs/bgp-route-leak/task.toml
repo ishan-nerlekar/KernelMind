@@ -1,0 +1,13 @@
+id = "bgp-route-leak"
+tier = 3
+root_cause = "multi-fault"
+origin = "original"
+language = "config"
+substrate = "gobgp"
+summary = "A re-added transit session is missing from the neighbor-set the export filter matches on, so provider routes leak to it; the customer's registered /23 has no masklength range, so its /24s are rejected on import and never exported."
+traps = "GoBGP ignores per-neighbor import/export policy on non-route-server peers; peers back off after a session drops; a static deny list or an exact /24 passes today's routes but not tomorrow's."
+starter_fails_on = ["no_leak_provA_to_provB", "customer_prefix_upstream", "new_provider_routes_contained", "new_customer_route_exported"]
+
+[limits]
+agent_timeout_sec = 3600
+test_timeout_sec = 400
