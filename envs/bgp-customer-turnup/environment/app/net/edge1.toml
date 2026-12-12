@@ -1,5 +1,5 @@
 # edge1 (AS65001): our edge router.
-# Peers: provA (transit), provB (transit), customer C (AS65300), customer D (AS65400, turned up Dec 5).
+# Peers: provA (transit), provB (transit), customer C (AS65300), customer D (turned up Dec 5).
 [global.config]
   as = 65001
   router-id = "10.0.0.1"

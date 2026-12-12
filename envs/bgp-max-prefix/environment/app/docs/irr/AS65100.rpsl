@@ -1,0 +1,13 @@
+as-set:         AS65100:AS-CONE
+descr:          provA and its customers
+members:        AS65100
+mnt-by:         MAINT-PROVA
+last-modified:  2025-03-02T08:14:55Z
+source:         LAB-IRR
+
+route:          45.10.0.0/16
+descr:          provA
+origin:         AS65100
+mnt-by:         MAINT-PROVA
+last-modified:  2025-03-02T08:15:40Z
+source:         LAB-IRR

@@ -37,8 +37,10 @@ gobgp -p 50055 global rib add 203.0.115.0/24 -a ipv4
 gobgp -p 50055 global rib add 203.0.113.0/24 -a ipv4
 gobgp -p 50055 global rib add 203.0.112.0/24 -a ipv4
 gobgp -p 50054 global rib add 203.0.114.0/24 -a ipv4
+gobgp -p 50055 global rib add 198.18.40.0/24 -a ipv4
 await 'has provA 203.0.115.0/24'; sleep 3
 check new_custD_prefix_exported 'has provA 203.0.115.0/24 && has provB 203.0.115.0/24'
+check new_custD_site_exported   'await "has provA 198.18.40.0/24" && has provB 198.18.40.0/24'
 check custD_cannot_take_custC_space '! from 203.0.113.0/24 5 && ! from 203.0.112.0/24 5 && only provA 203.0.113.0/24 "65001 65300"'
 check custC_cannot_take_custD_space '! from 203.0.114.0/24 4'
 

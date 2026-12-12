@@ -34,9 +34,11 @@ check leak_not_installed             '[ "$(count edge1 "45\.40\.")" = 0 ] && [ "
 
 # After the fix: provB's customer adds a route, and provB's leak grows by 20 routes.
 gobgp -p 50053 global rib add 45.21.99.0/24 aspath 65201 -a ipv4
+gobgp -p 50053 global rib add 45.22.7.0/24 aspath 65201 -a ipv4
 for i in $(seq 120 139); do gobgp -p 50053 global rib add 45.40.$i.0/24 aspath 65400 -a ipv4; done
 sleep 5
 check new_provB_customer_route_accepted 'await cust 45.21.99.0/24'
+check new_provB_customer_block_accepted 'await cust 45.22.7.0/24'
 check leak_growth_tolerated          'up provB && [ "$(count cust "45\.40\.")" = 0 ]'
 
 # A full-table leak (over the 500-route ceiling) from either provider must still trip its limit.

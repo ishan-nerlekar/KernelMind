@@ -3,14 +3,7 @@
 Finance flagged this month's provB invoice: about three times the usual. provB's account team says most of
 our traffic, **in both directions**, has been going through them since late November.
 
-Our contracts:
-
-- **provA (AS65100)** is flat-rate: it should carry all our traffic, outbound and inbound.
-- **provB (AS65200)** bills per GB: it's the backup, and should carry traffic only when provA is down. If provA
-  goes down, traffic in both directions must move to provB without anyone touching the config.
-
-The Nov 28 security-review change (the bogon filter: private space and anything longer than /24 from providers)
-must stay in force.
+Our transit contracts and the edge1 change log are in `/app/docs`.
 
 ## The lab
 
@@ -26,5 +19,6 @@ netlab log <router>               # recent gobgpd log
 gobgp -p <port> ...               # the full GoBGP CLI; ports: edge1 50051, provA 50052, provB 50053, inet 50054
 ```
 
-Fix edge1's configuration so traffic follows the contracts above, for today's destinations and new ones.
+Fix edge1's configuration so traffic follows our contracts, for today's destinations and new ones, without
+undoing earlier changes that are still required.
 There is no internet access.

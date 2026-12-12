@@ -1,0 +1,13 @@
+as-set:         AS65300:AS-CUSTOMERS
+descr:          Customer C
+members:        AS65300
+mnt-by:         MAINT-CUSTC
+last-modified:  2025-10-09T11:02:41Z
+source:         LAB-IRR
+
+route:          203.0.112.0/23
+descr:          Customer C
+origin:         AS65300
+mnt-by:         MAINT-CUSTC
+last-modified:  2025-10-09T11:05:17Z
+source:         LAB-IRR

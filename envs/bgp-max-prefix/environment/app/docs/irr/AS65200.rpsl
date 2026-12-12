@@ -1,0 +1,27 @@
+as-set:         AS65200:AS-CONE
+descr:          provB and its customers
+members:        AS65200, AS65201
+mnt-by:         MAINT-PROVB
+last-modified:  2026-11-03T10:22:09Z
+source:         LAB-IRR
+
+route:          45.20.0.0/16
+descr:          provB
+origin:         AS65200
+mnt-by:         MAINT-PROVB
+last-modified:  2026-03-09T13:40:12Z
+source:         LAB-IRR
+
+route:          45.21.0.0/16
+descr:          provB customer AS65201
+origin:         AS65201
+mnt-by:         MAINT-PROVB
+last-modified:  2026-11-03T10:24:51Z
+source:         LAB-IRR
+
+route:          45.22.0.0/16
+descr:          provB customer AS65201, second site
+origin:         AS65201
+mnt-by:         MAINT-PROVB
+last-modified:  2026-12-02T09:05:33Z
+source:         LAB-IRR
