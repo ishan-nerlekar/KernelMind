@@ -1,2 +1,0 @@
-sessions_up
-customer_prefix_upstream

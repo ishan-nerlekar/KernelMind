@@ -1,5 +1,5 @@
 # edge1 (AS65001): our edge router.
-# Peers: provA (transit), provB (transit), customer C (203.0.112.0/23, registered Oct 2025).
+# Peers: provA (transit), provB (transit), customer C.
 [global.config]
   as = 65001
   router-id = "10.0.0.1"
@@ -14,7 +14,7 @@
 
 [[defined-sets.neighbor-sets]]
   neighbor-set-name = "transit"
-  neighbor-info-list = ["127.0.1.2/32"]
+  neighbor-info-list = ["127.0.1.2/32", "127.0.1.13/32"]
 
 [[defined-sets.neighbor-sets]]
   neighbor-set-name = "customers"

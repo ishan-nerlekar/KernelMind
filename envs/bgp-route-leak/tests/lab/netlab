@@ -21,10 +21,14 @@ cli() { local r=$1; shift; gobgp -p "${PORT[$r]}" "$@"; }
 originate() {
   case $1 in
     edge1) cli edge1 global rib add 198.51.100.0/24 -a ipv4 ;;
-    provA) for i in $(seq 0 49); do cli provA global rib add 100.64.$i.0/24 -a ipv4; done ;;
+    # provA passes on its own customers' communities; some of those happen to be 65001:100.
+    provA) for i in $(seq 0 39); do cli provA global rib add 100.64.$i.0/24 -a ipv4; done
+           for i in $(seq 40 49); do cli provA global rib add 100.64.$i.0/24 community 65001:100 -a ipv4; done ;;
     provB) for i in $(seq 0 29); do cli provB global rib add 100.65.$i.0/24 -a ipv4; done ;;
-    # 192.0.2.0/24 is not registered to customer C (a route they leak from another upstream).
-    cust)  cli cust global rib add 203.0.113.0/24 -a ipv4 && cli cust global rib add 192.0.2.0/24 -a ipv4 ;;
+    # Customer C: its own /24, its customer AS65310's /24, a route leaked from another network (AS65399)
+    # and a /25 more specific.
+    cust)  cli cust global rib add 203.0.113.0/24 -a ipv4 && cli cust global rib add 198.18.4.0/24 aspath 65310 -a ipv4 \
+           && cli cust global rib add 192.0.2.0/24 aspath 65399 -a ipv4 && cli cust global rib add 203.0.113.128/25 -a ipv4 ;;
   esac
 }
 

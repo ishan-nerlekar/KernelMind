@@ -4,9 +4,9 @@ root_cause = "multi-fault"
 origin = "original"
 language = "config"
 substrate = "gobgp"
-summary = "A re-added transit session is missing from the neighbor-set the export filter matches on, so provider routes leak to it; the customer's registered /23 has no masklength range, so its /24s are rejected on import and never exported."
-traps = "GoBGP ignores per-neighbor import/export policy on non-route-server peers; peers back off after a session drops; a static deny list or an exact /24 passes today's routes but not tomorrow's."
-starter_fails_on = ["no_leak_provA_to_provB", "customer_prefix_upstream", "new_provider_routes_contained", "new_customer_route_exported"]
+summary = "Three faults behind two reports: the transit neighbor-set still holds provB's pre-renewal address, so the export filter skips provB; provA sends some routes carrying our own 65001:100 customer tag, which is never stripped, so they pass the customer export statement; the customer prefix-set has C's /23 exact and lacks its customer AS65310's block from the IRR as-set."
+traps = "Fixing the neighbor-set clears 40 of the 50 leaked routes; the rest only show by counting. The policy (strip 65001:*), the as-set and the /24 limit are only in /app/docs. Rejecting tagged routes instead of stripping the tag starves the customer; any-length ranges pass /25s; per-neighbor policy is ignored on non-route-server peers; peers back off after a session drops."
+starter_fails_on = ["no_leak_provA_to_provB", "customer_prefix_upstream", "downstream_prefix_upstream", "new_provider_routes_contained", "new_customer_routes_exported"]
 
 [limits]
 agent_timeout_sec = 3600

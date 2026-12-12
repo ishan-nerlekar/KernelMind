@@ -1,0 +1,29 @@
+aut-num:        AS65300
+as-name:        CUSTC-NET
+descr:          Customer C
+import:         from AS65001 accept ANY
+export:         to AS65001 announce AS65300:AS-CUSTOMERS
+mnt-by:         MAINT-CUSTC
+last-modified:  2025-10-09T11:02:41Z
+source:         LAB-IRR
+
+as-set:         AS65300:AS-CUSTOMERS
+descr:          Customer C and its customers
+members:        AS65300, AS65310
+mnt-by:         MAINT-CUSTC
+last-modified:  2026-11-20T16:47:03Z
+source:         LAB-IRR
+
+route:          203.0.112.0/23
+descr:          Customer C
+origin:         AS65300
+mnt-by:         MAINT-CUSTC
+last-modified:  2025-10-09T11:05:17Z
+source:         LAB-IRR
+
+route:          198.18.4.0/22
+descr:          Customer C's customer (AS65310)
+origin:         AS65310
+mnt-by:         MAINT-CUSTC
+last-modified:  2026-11-20T16:52:30Z
+source:         LAB-IRR

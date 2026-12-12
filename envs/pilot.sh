@@ -39,4 +39,4 @@ for m in "$@"; do
 done
 
 echo "== 4. pass rates"
-kernelmind report results/pilot-* -k 1
+kernelmind report results/pilot-* -k "$ATTEMPTS"
