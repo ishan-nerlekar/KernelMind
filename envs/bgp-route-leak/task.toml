@@ -10,4 +10,4 @@ starter_fails_on = ["no_leak_provA_to_provB", "customer_prefix_upstream", "downs
 
 [limits]
 agent_timeout_sec = 3600
-test_timeout_sec = 400
+test_timeout_sec = 900

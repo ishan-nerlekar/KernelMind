@@ -9,6 +9,8 @@ mkdir -p "$LOGS"
 export NETLAB_ROOT="$T/lab" NETLAB_EDGE="$APP/net/edge1.toml" NETLAB_LOG=/tmp/km-verify-lab
 pkill -x gobgpd; sleep 1; rm -rf "$NETLAB_LOG"
 bash "$T/lab/netlab" up > "$LOGS/netlab.log" 2>&1
+# Under load (several labs at once) sessions can take longer than netlab's own 30 s wait.
+for _ in $(seq 180); do [ "$(gobgp -p 50051 neighbor 2>/dev/null | grep -c Establ)" -ge 4 ] && break; sleep 0.5; done
 
 declare -A PORT=([edge1]=50051 [provA]=50052 [provB]=50053 [cust]=50054 [custD]=50055)
 rib()   { gobgp -p "${PORT[$1]}" global rib -a ipv4 "${@:2}" 2>/dev/null; }

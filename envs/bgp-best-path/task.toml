@@ -11,4 +11,4 @@ starter_fails_on = ["outbound_via_provA", "inbound_via_provA", "new_destination_
 
 [limits]
 agent_timeout_sec = 3600
-test_timeout_sec = 300
+test_timeout_sec = 900

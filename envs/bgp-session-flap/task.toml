@@ -11,4 +11,4 @@ starter_fails_on = ["provA_session_steady"]
 
 [limits]
 agent_timeout_sec = 2400
-test_timeout_sec = 300
+test_timeout_sec = 900

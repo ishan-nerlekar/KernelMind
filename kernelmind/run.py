@@ -38,7 +38,11 @@ def _attempt(agent_name: str, model: str | None, task: Task, n: int, backend: st
             diff = env.exec('git -C "$APP_DIR" add -A >/dev/null 2>&1 && git -C "$APP_DIR" diff --cached')
             (out / "agent.diff").write_text(diff.output if diff.returncode == 0 else "")
             record["verdict"] = run_tests(env).to_dict()
-        record["passed"] = record["verdict"]["passed"]
+        # A verifier that ran out of time says nothing about the agent's fix: infrastructure error, not a fail.
+        timed_out = record["verdict"]["note"] == "timed out"
+        record["passed"] = None if timed_out else record["verdict"]["passed"]
+        if timed_out:
+            record["error"] = "verifier timed out"
     except BudgetExceeded as e:  # spending cap: stop the run; this attempt is redone on resume
         STOP.set()
         print(f"SPENDING CAP REACHED: {e}. Stopping; rerun the same command with a higher --max-cost to resume.")

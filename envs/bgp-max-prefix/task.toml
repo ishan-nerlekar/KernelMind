@@ -11,4 +11,4 @@ starter_fails_on = ["sessions_up", "provB_customer_routes_installed", "leak_grow
 
 [limits]
 agent_timeout_sec = 3600
-test_timeout_sec = 400
+test_timeout_sec = 900

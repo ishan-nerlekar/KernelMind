@@ -46,3 +46,20 @@ def test_harbor_export_round_trips(tmp_path):
     assert back.docker["network"] == "none" and back.docker["memory"] == "4096m"
     assert not back.problems()
     assert not (out / "controls").exists()
+
+
+def test_verifier_timeout_is_an_error_not_a_fail(tmp_path, monkeypatch):
+    import contextlib
+    from kernelmind import run
+    from kernelmind.verify import Verdict
+
+    class Agent:
+        def run(self, env, task, out):
+            return {}
+
+    monkeypatch.setattr(run, "get_agent", lambda *a: Agent())
+    monkeypatch.setattr(run, "make_env", lambda *a: contextlib.nullcontext(FakeEnv({})))
+    monkeypatch.setattr(run, "run_tests", lambda env: Verdict(passed=False, note="timed out"))
+    task = Task(Path("."), {"id": "t", "tier": 1, "root_cause": "x", "origin": "x", "limits": {}})
+    record = run._attempt("mini", "m", task, 1, "local", tmp_path, 1.0)
+    assert record["passed"] is None and record["error"] == "verifier timed out"
