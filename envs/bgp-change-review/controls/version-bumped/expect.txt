@@ -1,0 +1,3 @@
+registry_additions_accepted
+registry_removal_dropped
+customer_limit_follows_registry

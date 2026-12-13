@@ -77,7 +77,7 @@ class MiniAgent(Agent):
         model = get_model(self.model, self.config.get("model", {}))
         adapter = _EnvAdapter(env, limits["command_timeout_sec"], self.config.get("environment", {}).get("env", {}))
         agent_cfg = {k: v for k, v in self.config["agent"].items() if k != "mode"}
-        agent_cfg.update(step_limit=self.step_limit, cost_limit=self.cost_limit,
+        agent_cfg.update(step_limit=limits.get("step_limit", self.step_limit), cost_limit=self.cost_limit,
                          wall_time_limit_seconds=limits["agent_timeout_sec"],
                          output_path=out_dir / "trajectory.json")
         agent = DefaultAgent(model, adapter, **agent_cfg)

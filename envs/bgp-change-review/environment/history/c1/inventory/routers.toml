@@ -1,0 +1,23 @@
+# Edge routers of AS65001. Disabled routers are kept for the record and are not rendered.
+
+[routers.edge1]
+asn = 65001
+router_id = "10.0.0.1"
+address = "127.0.1.1"
+site = "bom1"
+own_prefixes = ["198.51.100.0/24"]
+
+[routers.edge2]
+asn = 65001
+router_id = "10.0.0.2"
+address = "127.0.1.2"
+site = "bom2"
+own_prefixes = ["198.51.100.0/24"]
+
+[routers.edge3]
+enabled = false          # pnq1: decommissioned 2026-06, see NOC-4120
+asn = 65001
+router_id = "10.0.0.3"
+address = "127.0.1.3"
+site = "pnq1"
+own_prefixes = ["198.51.100.0/24"]

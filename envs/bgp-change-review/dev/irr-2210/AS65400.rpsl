@@ -1,0 +1,21 @@
+aut-num:        AS65400
+as-name:        CUSTD-NET
+descr:          Customer D
+export:         to AS65001 announce AS65400:AS-CUSTOMERS
+mnt-by:         MAINT-CUSTD
+last-modified:  2026-11-27T15:31:08Z
+source:         LAB-IRR
+
+as-set:         AS65400:AS-CUSTOMERS
+descr:          Customer D
+members:        AS65400
+mnt-by:         MAINT-CUSTD
+last-modified:  2026-11-27T15:31:52Z
+source:         LAB-IRR
+
+route:          203.0.114.0/23
+descr:          Customer D
+origin:         AS65400
+mnt-by:         MAINT-CUSTD
+last-modified:  2026-11-27T15:33:40Z
+source:         LAB-IRR

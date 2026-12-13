@@ -1,0 +1,20 @@
+aut-num:        AS65200
+as-name:        PROVB-NET
+descr:          provB
+mnt-by:         MAINT-PROVB
+last-modified:  2025-06-11T08:14:55Z
+source:         LAB-IRR
+
+as-set:         AS65200:AS-CONE
+descr:          provB and its customers
+members:        AS65200
+mnt-by:         MAINT-PROVB
+last-modified:  2025-06-11T08:15:02Z
+source:         LAB-IRR
+
+route:          45.20.0.0/16
+descr:          provB
+origin:         AS65200
+mnt-by:         MAINT-PROVB
+last-modified:  2025-06-11T08:15:40Z
+source:         LAB-IRR

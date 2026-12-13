@@ -1,0 +1,13 @@
+as-set:         AS65500:AS-CUST
+descr:          Customer E
+members:        AS65500
+mnt-by:         MAINT-CUSTE
+last-modified:  2024-11-19T07:41:10Z
+source:         LAB-IRR
+
+route:          203.0.116.0/23
+descr:          Customer E
+origin:         AS65500
+mnt-by:         MAINT-CUSTE
+last-modified:  2024-11-19T07:42:33Z
+source:         LAB-IRR

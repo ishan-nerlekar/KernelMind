@@ -1,0 +1,16 @@
+id = "bgp-change-review"
+tier = 3
+root_cause = "multi-fault"
+origin = "original"
+language = "python"
+substrate = "gobgp"
+category = "networking"
+summary = "Router configs are generated (inventory + IRR mirror -> netgen -> two edge routers). After an upgrade and a customer turn-up, four generator faults sit behind one another: a fragment cache keyed only on the inventory entry (registry changes and code fixes never reach the routers, while every deploy reports 'up to date'); a max-prefix limit computed from ASNs instead of route objects; RPSL continuation lines dropped, losing one reseller AS from a nested as-set; and pre-0.9 timers in seconds read as milliseconds, leaving one transit session on a 90 s hold time. A third report is not ours to fix."
+traps = "Hand edits to rendered/ are overwritten by the deploy. Clearing the cache or bumping the version works until the next registry refresh, which the verifier performs. Each fix exposes the next symptom. Reverting to 0.8 brings back what 0.9 fixed (no /24 cap, no community strip, no nested as-sets). The limit must follow the registry: a fixed 20 fails after the refresh, a huge one never trips. The timer fault has no symptom until a peer hangs. hold-time 0 does not disable the hold timer in GoBGP: it means the 90 s default."
+starter_fails_on = ["sessions_up", "custD_routes_upstream", "reseller_routes_upstream", "customer_limit_has_headroom", "registry_additions_accepted", "registry_removal_dropped", "customer_limit_follows_registry", "dead_transit_noticed"]
+
+[limits]
+# A long incident: more steps than the default 100.
+step_limit = 150
+agent_timeout_sec = 5400
+test_timeout_sec = 1500

@@ -1,0 +1,38 @@
+{
+ "edge1/custC": {
+  "built": "2026-12-08T21:32:11Z",
+  "fragment": {
+   "address": "127.0.1.21",
+   "kind": "customer",
+   "neighbor": "\n[[neighbors]]\n  [neighbors.config]\n    neighbor-address = \"127.0.1.21\"\n    peer-as = 65300\n    description = \"custC (customer)\"\n  [neighbors.transport.config]\n    local-address = \"127.0.1.1\"\n  [neighbors.timers.config]\n    hold-time = 30\n    keepalive-interval = 10\n  [[neighbors.afi-safis]]\n    [neighbors.afi-safis.config]\n      afi-safi-name = \"ipv4-unicast\"\n    [neighbors.afi-safis.prefix-limit.config]\n      max-prefixes = 4\n",
+   "peer": "custC",
+   "sets": "\n[[defined-sets.neighbor-sets]]\n  neighbor-set-name = \"custC\"\n  neighbor-info-list = [\"127.0.1.21/32\"]\n\n[[defined-sets.prefix-sets]]\n  prefix-set-name = \"custC-as65300\"\n  [[defined-sets.prefix-sets.prefix-list]]\n    ip-prefix = \"203.0.112.0/23\"\n    masklength-range = \"23..24\"\n\n[[defined-sets.bgp-defined-sets.as-path-sets]]\n  as-path-set-name = \"custC-origin-as65300\"\n  as-path-list = [\"_65300$\"]\n",
+   "statements": "  [[policy-definitions.statements]]\n    name = \"custC-as65300\"\n    [policy-definitions.statements.conditions.match-neighbor-set]\n      neighbor-set = \"custC\"\n    [policy-definitions.statements.conditions.match-prefix-set]\n      prefix-set = \"custC-as65300\"\n    [policy-definitions.statements.conditions.bgp-conditions.match-as-path-set]\n      as-path-set = \"custC-origin-as65300\"\n    [policy-definitions.statements.actions]\n      route-disposition = \"accept-route\"\n    [policy-definitions.statements.actions.bgp-actions.set-community]\n      options = \"add\"\n      [policy-definitions.statements.actions.bgp-actions.set-community.set-community-method]\n        communities-list = [\"65001:100\"]\n"
+  },
+  "key": "f9e7456f40e8ee9955fec90186056c6f78e1d735"
+ },
+ "edge1/provA": {
+  "built": "2026-12-08T21:32:11Z",
+  "fragment": {
+   "address": "127.0.1.11",
+   "kind": "transit",
+   "neighbor": "\n[[neighbors]]\n  [neighbors.config]\n    neighbor-address = \"127.0.1.11\"\n    peer-as = 65100\n    description = \"provA (transit)\"\n  [neighbors.transport.config]\n    local-address = \"127.0.1.1\"\n  [neighbors.timers.config]\n    hold-time = 30\n    keepalive-interval = 10\n  [[neighbors.afi-safis]]\n    [neighbors.afi-safis.config]\n      afi-safi-name = \"ipv4-unicast\"\n    [neighbors.afi-safis.prefix-limit.config]\n      max-prefixes = 100\n",
+   "peer": "provA",
+   "sets": "",
+   "statements": ""
+  },
+  "key": "33c386a6b72c94d3152d53f65bc23716100b902c"
+ },
+ "edge2/provB": {
+  "built": "2026-12-08T21:32:11Z",
+  "fragment": {
+   "address": "127.0.1.12",
+   "kind": "transit",
+   "neighbor": "\n[[neighbors]]\n  [neighbors.config]\n    neighbor-address = \"127.0.1.12\"\n    peer-as = 65200\n    description = \"provB (transit)\"\n  [neighbors.transport.config]\n    local-address = \"127.0.1.2\"\n  [neighbors.timers.config]\n    hold-time = 0\n    keepalive-interval = 0\n  [[neighbors.afi-safis]]\n    [neighbors.afi-safis.config]\n      afi-safi-name = \"ipv4-unicast\"\n    [neighbors.afi-safis.prefix-limit.config]\n      max-prefixes = 100\n",
+   "peer": "provB",
+   "sets": "",
+   "statements": ""
+  },
+  "key": "846a79ca48b20945e7c702c98061f8f34f6796c3"
+ }
+}

@@ -1,0 +1,16 @@
+# custC (AS65300): a stand-in for another network's router. Not ours to change.
+[global.config]
+  as = 65300
+  router-id = "10.0.1.21"
+  local-address-list = ["127.0.1.21"]
+  port = 179
+
+[[neighbors]]
+  [neighbors.config]
+    neighbor-address = "127.0.1.1"
+    peer-as = 65001
+  [neighbors.transport.config]
+    local-address = "127.0.1.21"
+  [neighbors.timers.config]
+    hold-time = 180
+    keepalive-interval = 60

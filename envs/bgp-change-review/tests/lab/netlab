@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# netlab: runs the lab's six BGP routers (gobgpd) on loopback addresses.
+#   netlab up | down | restart | deploy | status | rib <router> [prefix] | log <router>
+# edge1 and edge2 are ours; they run the configs in $NETLAB_APP/rendered. provA, provB, custC and custD
+# are stand-ins for other networks' routers; their configs live in $NETLAB_ROOT/peers and are not ours.
+# deploy = render the edge configs with netgen, then restart the lab (what the hourly pipeline does).
+# restart = down + up: gobgpd peers back off for a minute or more after a session drops, so the whole
+# lab is restarted rather than one router.
+set -uo pipefail
+ROOT=${NETLAB_ROOT:-/opt/netlab}
+APP=${NETLAB_APP:-/app}
+LOG=${NETLAB_LOG:-/var/log/netlab}
+mkdir -p "$LOG" "$LOG/run"
+
+ROUTERS="provA provB custC custD edge1 edge2"
+declare -A PORT=([edge1]=50051 [edge2]=50052 [provA]=50061 [provB]=50062 [custC]=50071 [custD]=50072)
+declare -A ADDR=([edge1]=127.0.1.1 [edge2]=127.0.1.2 [provA]=127.0.1.11 [provB]=127.0.1.12 [custC]=127.0.1.21 [custD]=127.0.1.22)
+declare -A SESSIONS=([edge1]=3 [edge2]=3)
+
+conf() { case $1 in edge*) echo "$APP/rendered/$1.toml" ;; *) echo "$ROOT/peers/$1.toml" ;; esac; }
+cli() { local r=$1; shift; gobgp -p "${PORT[$r]}" "$@"; }
+add() { local r=$1; shift; cli "$r" global rib add "$@" -a ipv4; }
+
+# What each router originates.
+originate() {
+  case $1 in
+    edge1|edge2) add "$1" 198.51.100.0/24 ;;
+    provA) for i in $(seq 0 29); do add provA 45.10.$i.0/24; done
+           for i in $(seq 30 39); do add provA 45.10.$i.0/24 community 65001:100; done ;;
+    provB) for i in $(seq 0 29); do [ "$i" = 7 ] || add provB 45.20.$i.0/24; done ;;
+    custC) add custC 203.0.113.0/24 ;;
+    custD) add custD 203.0.114.0/24 && add custD 203.0.115.0/24 \
+           && add custD 198.18.20.0/24 aspath 65410 && add custD 198.18.21.0/24 aspath 65410 \
+           && add custD 198.18.30.0/24 aspath 65411 && add custD 198.18.30.128/25 aspath 65411 \
+           && add custD 198.18.22.0/24 aspath 65411 && add custD 192.0.2.0/24 aspath 65499 \
+           && add custD 203.0.113.0/24 ;;
+  esac
+}
+
+start() {
+  local r=$1 pidf="$LOG/run/$1.pid"
+  if [ -f "$pidf" ] && kill -0 "$(cat "$pidf")" 2>/dev/null; then echo "$r already running"; return 0; fi
+  if [ ! -f "$(conf "$r")" ]; then echo "$r: no config at $(conf "$r")"; return 1; fi
+  if ! gobgpd -d -f "$(conf "$r")" >"$LOG/$r.check" 2>&1; then
+    echo "$r: config rejected (see $LOG/$r.check)"; tail -5 "$LOG/$r.check"; return 1
+  fi
+  gobgpd -f "$(conf "$r")" --api-hosts "127.0.0.1:${PORT[$r]}" --pprof-disable -p >>"$LOG/$r.log" 2>&1 &
+  echo $! >"$pidf"
+  for _ in $(seq 50); do cli "$r" global >/dev/null 2>&1 && break; sleep 0.1; done
+  originate "$r" >/dev/null || { echo "$r: failed to originate routes"; return 1; }
+  echo "$r up (api 127.0.0.1:${PORT[$r]}, bgp ${ADDR[$r]})"
+}
+
+stop() {
+  local pidf="$LOG/run/$1.pid" pid
+  [ -f "$pidf" ] || return 0
+  pid=$(cat "$pidf"); kill -CONT "$pid" 2>/dev/null; kill "$pid" 2>/dev/null
+  for _ in $(seq 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+  rm -f "$pidf"
+}
+
+established() { cli "$1" neighbor 2>/dev/null | grep -c Establ; }
+
+# Wait (up to 30s) for the sessions of both edge routers to come up.
+settle() {
+  for _ in $(seq 60); do
+    [ "$(established edge1)" = "${SESSIONS[edge1]}" ] && [ "$(established edge2)" = "${SESSIONS[edge2]}" ] && { sleep 1; return 0; }
+    sleep 0.5
+  done
+  echo "warning: not all sessions of edge1/edge2 are established; see: netlab status"; return 1
+}
+
+up() { local rc=0; for r in $ROUTERS; do start "$r" || rc=1; done; [ $rc = 0 ] && settle; }
+down() { for r in $ROUTERS; do stop "$r"; done; }
+
+case "${1:-}" in
+  up)      up; exit $? ;;
+  restart) down; up; exit $? ;;
+  deploy)  (cd "$APP" && python3 -m netgen render) || { echo "deploy: render failed; routers left as they were"; exit 1; }
+           down; up; exit $? ;;
+  down)    down; echo down ;;
+  status)  for r in $ROUTERS; do echo "== $r"; cli "$r" neighbor 2>&1 || echo "(not running)"; done ;;
+  rib)     r=${2:?router}; shift 2; cli "$r" global rib -a ipv4 "$@" ;;
+  log)     tail -n 50 "$LOG/${2:?router}.log" ;;
+  *)       sed -n '2,8p' "$0"; exit 2 ;;
+esac

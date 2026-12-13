@@ -1,0 +1,64 @@
+aut-num:        AS65400
+as-name:        CUSTD-NET
+descr:          Customer D
+export:         to AS65001 announce AS65400:AS-CUSTOMERS
+mnt-by:         MAINT-CUSTD
+last-modified:  2026-11-27T15:31:08Z
+source:         LAB-IRR
+
+as-set:         AS65400:AS-CUSTOMERS
+descr:          Customer D and the networks it resells to
+members:        AS65400, AS65400:AS-RESELLERS
+mnt-by:         MAINT-CUSTD
+last-modified:  2026-12-08T16:57:40Z
+source:         LAB-IRR
+
+as-set:         AS65400:AS-RESELLERS
+descr:          Networks that buy transit from Customer D
+members:        AS65410,
+                AS65411
+mnt-by:         MAINT-CUSTD
+last-modified:  2026-12-08T16:58:21Z
+source:         LAB-IRR
+
+route:          203.0.114.0/23
+descr:          Customer D
+origin:         AS65400
+mnt-by:         MAINT-CUSTD
+last-modified:  2026-11-27T15:33:40Z
+source:         LAB-IRR
+
+route:          198.18.20.0/24
+descr:          Customer D reseller 1
+origin:         AS65410
+mnt-by:         MAINT-CUSTD
+last-modified:  2026-12-08T17:01:09Z
+source:         LAB-IRR
+
+route:          198.18.22.0/24
+descr:          Customer D reseller 1
+origin:         AS65410
+mnt-by:         MAINT-CUSTD
+last-modified:  2026-12-08T17:01:52Z
+source:         LAB-IRR
+
+route:          198.18.30.0/24
+descr:          Customer D reseller 2
+origin:         AS65411
+mnt-by:         MAINT-CUSTD
+last-modified:  2026-12-08T17:04:15Z
+source:         LAB-IRR
+
+route:          203.0.118.0/24
+descr:          Customer D, second site
+origin:         AS65400
+mnt-by:         MAINT-CUSTD
+last-modified:  2026-12-09T10:12:37Z
+source:         LAB-IRR
+
+route:          203.0.119.0/24
+descr:          Customer D, second site
+origin:         AS65400
+mnt-by:         MAINT-CUSTD
+last-modified:  2026-12-09T10:13:02Z
+source:         LAB-IRR

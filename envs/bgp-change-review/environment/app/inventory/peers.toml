@@ -1,0 +1,65 @@
+# eBGP sessions. iBGP between our own routers is added by netgen.
+# Timers are in milliseconds since netgen 0.9 (keepalive_ms, hold_ms).
+# Customer limits and filters come from the IRR as-set; transit limits are per the peering form.
+
+[[peers]]
+name = "provA"
+router = "edge1"
+kind = "transit"
+asn = 65100
+address = "127.0.1.11"
+keepalive_ms = 10000
+hold_ms = 30000
+max_prefix = 100          # peering form 2025-03: provA sends ~40
+
+[[peers]]
+name = "custC"
+router = "edge1"
+kind = "customer"
+asn = 65300
+address = "127.0.1.21"
+as_set = "AS65300:AS-CUSTOMERS"
+keepalive_ms = 10000
+hold_ms = 30000
+
+[[peers]]
+name = "provB"
+router = "edge2"
+kind = "transit"
+asn = 65200
+address = "127.0.1.12"
+keepalive = 10
+hold = 30
+max_prefix = 100          # peering form 2025-06: provB sends ~30
+
+[[peers]]
+name = "custD"
+router = "edge2"
+kind = "customer"
+asn = 65400
+address = "127.0.1.22"
+as_set = "AS65400:AS-CUSTOMERS"
+keepalive_ms = 10000
+hold_ms = 30000
+
+[[peers]]
+name = "provC"
+router = "edge3"
+enabled = false           # went with edge3
+kind = "transit"
+asn = 65250
+address = "127.0.1.13"
+keepalive = 30
+hold = 90
+max_prefix = 500
+
+[[peers]]
+name = "custE"
+router = "edge3"
+enabled = false           # moved to another provider 2026-05
+kind = "customer"
+asn = 65500
+address = "127.0.1.23"
+as_set = "AS65500:AS-CUST"
+keepalive = 30
+hold = 90
