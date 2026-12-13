@@ -33,9 +33,13 @@ def _attempt(agent_name: str, model: str | None, task: Task, n: int, backend: st
     try:
         agent = get_agent(agent_name, model, cost_per_attempt)
         with make_env(task, backend) as env:
+            # Diff against the starting commit, not HEAD: an agent that commits its work would otherwise
+            # leave an empty diff.
+            base = env.exec('git -C "$APP_DIR" rev-parse HEAD 2>/dev/null').output.strip()
             record.update(agent.run(env, task, out))
             record["agent_seconds"] = round(time.time() - start, 1)
-            diff = env.exec('git -C "$APP_DIR" add -A >/dev/null 2>&1 && git -C "$APP_DIR" diff --cached')
+            diff = env.exec(f'git -C "$APP_DIR" add -A >/dev/null 2>&1 && git -C "$APP_DIR" diff --cached {base}'
+                            if base else 'git -C "$APP_DIR" add -A >/dev/null 2>&1 && git -C "$APP_DIR" diff --cached')
             (out / "agent.diff").write_text(diff.output if diff.returncode == 0 else "")
             record["verdict"] = run_tests(env).to_dict()
         # A verifier that ran out of time says nothing about the agent's fix: infrastructure error, not a fail.

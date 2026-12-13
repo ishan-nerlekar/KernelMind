@@ -63,3 +63,38 @@ def test_verifier_timeout_is_an_error_not_a_fail(tmp_path, monkeypatch):
     task = Task(Path("."), {"id": "t", "tier": 1, "root_cause": "x", "origin": "x", "limits": {}})
     record = run._attempt("mini", "m", task, 1, "local", tmp_path, 1.0)
     assert record["passed"] is None and record["error"] == "verifier timed out"
+
+
+def test_diff_is_taken_against_the_starting_commit(tmp_path, monkeypatch):
+    import contextlib
+    import subprocess
+    from kernelmind import run
+    from kernelmind.env import ExecResult
+    from kernelmind.verify import Verdict
+
+    app = tmp_path / "app"
+    app.mkdir()
+    git = lambda *a: subprocess.run(["git", "-C", str(app), *a], check=True, capture_output=True)  # noqa: E731
+    git("init", "-q")
+    (app / "f.txt").write_text("before\n")
+    git("add", "-A")
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
+
+    class Env(FakeEnv):
+        def exec(self, command, timeout=120):
+            r = subprocess.run(["bash", "-c", command], capture_output=True, text=True,
+                               env={"APP_DIR": str(app), "PATH": "/usr/bin:/bin"})
+            return ExecResult(r.returncode, r.stdout + r.stderr, False)
+
+    class Agent:  # changes a file and commits it, as some models do
+        def run(self, env, task, out):
+            (app / "f.txt").write_text("after\n")
+            git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "fix")
+            return {}
+
+    monkeypatch.setattr(run, "get_agent", lambda *a: Agent())
+    monkeypatch.setattr(run, "make_env", lambda *a: contextlib.nullcontext(Env({})))
+    monkeypatch.setattr(run, "run_tests", lambda env: Verdict(passed=True))
+    task = Task(Path("."), {"id": "t", "tier": 1, "root_cause": "x", "origin": "x", "limits": {}})
+    run._attempt("mini", "m", task, 1, "local", tmp_path / "out", 1.0)
+    assert "+after" in (tmp_path / "out" / "t" / "attempt-1" / "agent.diff").read_text()
