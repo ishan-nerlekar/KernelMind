@@ -1,0 +1,38 @@
+{
+ "sha": "7ad257af6588af9fe7b9dc4db05df2f7d532e0e2",
+ "subject": "table: do not emit an empty AS_PATH segment when merging AS4_PATH",
+ "date": "2026-09-22",
+ "test_files": [
+  "internal/pkg/table/message_test.go"
+ ],
+ "tests": {
+  "./internal/pkg/table": [
+   "TestAsPathAs4TransAs4LeadingSet",
+   "TestAsPathAs4TransConfed",
+   "TestAsPathAs4TransInvalid4",
+   "TestAsPathAs4TransLeadingSet"
+  ]
+ },
+ "before": {
+  "TestAsPathAs4TransAs4LeadingSet": "FAIL",
+  "TestAsPathAs4TransConfed": "FAIL",
+  "TestAsPathAs4TransInvalid4": "PASS",
+  "TestAsPathAs4TransLeadingSet": "FAIL"
+ },
+ "after": {
+  "TestAsPathAs4TransAs4LeadingSet": "PASS",
+  "TestAsPathAs4TransConfed": "PASS",
+  "TestAsPathAs4TransInvalid4": "PASS",
+  "TestAsPathAs4TransLeadingSet": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestAsPathAs4TransAs4LeadingSet",
+  "TestAsPathAs4TransConfed",
+  "TestAsPathAs4TransLeadingSet"
+ ],
+ "pass_to_pass": [
+  "TestAsPathAs4TransInvalid4"
+ ],
+ "usable": true
+}

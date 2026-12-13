@@ -1,0 +1,30 @@
+{
+ "sha": "9f4e36d84731f9197497cd81a9d3f39d39371c00",
+ "subject": "table: keep the best path in the VPN path index on an ADD-PATH update",
+ "date": "2026-11-13",
+ "test_files": [
+  "internal/pkg/table/table_manager_test.go"
+ ],
+ "tests": {
+  "./internal/pkg/table": [
+   "TestTableVPNPathIndexMixedAddPath",
+   "TestTableVPNPathIndexPathCount"
+  ]
+ },
+ "before": {
+  "TestTableVPNPathIndexMixedAddPath": "FAIL",
+  "TestTableVPNPathIndexPathCount": "PASS"
+ },
+ "after": {
+  "TestTableVPNPathIndexMixedAddPath": "PASS",
+  "TestTableVPNPathIndexPathCount": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestTableVPNPathIndexMixedAddPath"
+ ],
+ "pass_to_pass": [
+  "TestTableVPNPathIndexPathCount"
+ ],
+ "usable": true
+}

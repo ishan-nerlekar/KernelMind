@@ -1,0 +1,30 @@
+{
+ "sha": "665dd944ddd2224e9e6a950a305b1718c6ef1ff8",
+ "subject": "server: do not dial the peer while the FSM is in OpenConfirm",
+ "date": "2026-11-03",
+ "test_files": [
+  "pkg/server/fsm_test.go"
+ ],
+ "tests": {
+  "./pkg/server": [
+   "TestConnectLoopWaitsInOpenConfirm",
+   "TestFSMHandlerEstablished_SentNotification"
+  ]
+ },
+ "before": {
+  "TestConnectLoopWaitsInOpenConfirm": "FAIL",
+  "TestFSMHandlerEstablished_SentNotification": "PASS"
+ },
+ "after": {
+  "TestConnectLoopWaitsInOpenConfirm": "PASS",
+  "TestFSMHandlerEstablished_SentNotification": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestConnectLoopWaitsInOpenConfirm"
+ ],
+ "pass_to_pass": [
+  "TestFSMHandlerEstablished_SentNotification"
+ ],
+ "usable": true
+}

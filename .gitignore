@@ -13,3 +13,5 @@ learning/
 tasks/plan.md
 tasks/todo.md
 dist/
+upstream/*/environment/app/
+upstream/*/tests/visible/

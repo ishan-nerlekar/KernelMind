@@ -1,0 +1,37 @@
+{
+ "sha": "b2abcabb9ed38675d3800b28ab1772b7ff36cc0b",
+ "subject": "server: do not end a session for an LLGR tuple with a stale time of 0",
+ "date": "2026-11-03",
+ "test_files": [
+  "internal/pkg/gr/gr_test.go",
+  "pkg/server/fsm_test.go"
+ ],
+ "tests": {
+  "./internal/pkg/gr": [
+   "TestNegotiated_HasFamilies"
+  ],
+  "./pkg/server": [
+   "TestFSMHandlerEstablished_NewConnection",
+   "TestFSMHandlerEstablished_NoGracefulRestartAfterCapabilityRemoved"
+  ]
+ },
+ "before": {
+  "TestNegotiated_HasFamilies": "FAIL",
+  "TestFSMHandlerEstablished_NewConnection": "FAIL",
+  "TestFSMHandlerEstablished_NoGracefulRestartAfterCapabilityRemoved": "PASS"
+ },
+ "after": {
+  "TestNegotiated_HasFamilies": "PASS",
+  "TestFSMHandlerEstablished_NewConnection": "PASS",
+  "TestFSMHandlerEstablished_NoGracefulRestartAfterCapabilityRemoved": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestNegotiated_HasFamilies",
+  "TestFSMHandlerEstablished_NewConnection"
+ ],
+ "pass_to_pass": [
+  "TestFSMHandlerEstablished_NoGracefulRestartAfterCapabilityRemoved"
+ ],
+ "usable": true
+}

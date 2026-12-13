@@ -1,0 +1,15 @@
+id = "gobgp-aigp-ebgp"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp 37aed5afefe72e24b68c3a2584b3f657d5135c8e"
+summary = "table: don't send or pass along AIGP on an eBGP session"
+starter_fails_on = ["TestUpdatePathAttrsAigp"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

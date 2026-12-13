@@ -1,0 +1,15 @@
+id = "gobgp-as4-path-merge"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp 7ad257af6588af9fe7b9dc4db05df2f7d532e0e2"
+summary = "table: do not emit an empty AS_PATH segment when merging AS4_PATH"
+starter_fails_on = ["TestAsPathAs4TransAs4LeadingSet", "TestAsPathAs4TransConfed", "TestAsPathAs4TransLeadingSet"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

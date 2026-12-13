@@ -1,0 +1,30 @@
+{
+ "sha": "fe067ca004550f59475d7e8242499f0fed8c4258",
+ "subject": "table: match the dot of a community value literally",
+ "date": "2026-11-06",
+ "test_files": [
+  "internal/pkg/table/policy_test.go"
+ ],
+ "tests": {
+  "./internal/pkg/table": [
+   "TestExtCommunityConditionEvaluate",
+   "TestExtCommunityDottedValueIsLiteral"
+  ]
+ },
+ "before": {
+  "TestExtCommunityConditionEvaluate": "PASS",
+  "TestExtCommunityDottedValueIsLiteral": "FAIL"
+ },
+ "after": {
+  "TestExtCommunityConditionEvaluate": "PASS",
+  "TestExtCommunityDottedValueIsLiteral": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestExtCommunityDottedValueIsLiteral"
+ ],
+ "pass_to_pass": [
+  "TestExtCommunityConditionEvaluate"
+ ],
+ "usable": true
+}

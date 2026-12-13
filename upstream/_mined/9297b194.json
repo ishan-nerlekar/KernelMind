@@ -1,0 +1,30 @@
+{
+ "sha": "9297b1945860387c30b3e78bc893e2d25dc815ff",
+ "subject": "fix(server): suppress VPN updates for duplicate RTC memberships",
+ "date": "2026-08-19",
+ "test_files": [
+  "pkg/server/server_handlefsmmessage_test.go"
+ ],
+ "tests": {
+  "./pkg/server": [
+   "TestRTCMembershipDuplicateUpdatesAreNoop",
+   "TestRTCMembershipSerializesTriggeredVPNUpdates"
+  ]
+ },
+ "before": {
+  "TestRTCMembershipDuplicateUpdatesAreNoop": "FAIL",
+  "TestRTCMembershipSerializesTriggeredVPNUpdates": "PASS"
+ },
+ "after": {
+  "TestRTCMembershipDuplicateUpdatesAreNoop": "PASS",
+  "TestRTCMembershipSerializesTriggeredVPNUpdates": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestRTCMembershipDuplicateUpdatesAreNoop"
+ ],
+ "pass_to_pass": [
+  "TestRTCMembershipSerializesTriggeredVPNUpdates"
+ ],
+ "usable": true
+}

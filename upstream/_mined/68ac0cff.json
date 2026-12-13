@@ -1,0 +1,30 @@
+{
+ "sha": "68ac0cff8a79d6ef9bcb4fe293802773f66b17a1",
+ "subject": "config/oc: keep an IPv4-mapped neighbor address in IPv4 form",
+ "date": "2026-11-01",
+ "test_files": [
+  "pkg/config/oc/default_test.go"
+ ],
+ "tests": {
+  "./pkg/config/oc": [
+   "TestOverwriteNeighborConfigWithPeerGroupGracefulRestart",
+   "TestSetDefaultNeighborConfigValuesIPv4MappedAddress"
+  ]
+ },
+ "before": {
+  "TestOverwriteNeighborConfigWithPeerGroupGracefulRestart": "PASS",
+  "TestSetDefaultNeighborConfigValuesIPv4MappedAddress": "FAIL"
+ },
+ "after": {
+  "TestOverwriteNeighborConfigWithPeerGroupGracefulRestart": "PASS",
+  "TestSetDefaultNeighborConfigValuesIPv4MappedAddress": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestSetDefaultNeighborConfigValuesIPv4MappedAddress"
+ ],
+ "pass_to_pass": [
+  "TestOverwriteNeighborConfigWithPeerGroupGracefulRestart"
+ ],
+ "usable": true
+}

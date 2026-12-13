@@ -1,0 +1,15 @@
+id = "gobgp-defined-set-replace"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp 96cbcf0502d4e7f1223975e017e370e22a729b4b"
+summary = "table: keep policies bound to a replaced defined set"
+starter_fails_on = ["TestReplaceDefinedSetUpdatesPolicy"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

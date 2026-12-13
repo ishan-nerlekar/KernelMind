@@ -1,0 +1,70 @@
+diff --git a/internal/pkg/table/path.go b/internal/pkg/table/path.go
+index 15ac73d1..98671a0f 100644
+--- a/internal/pkg/table/path.go
++++ b/internal/pkg/table/path.go
+@@ -594,6 +594,15 @@ func (path *Path) IsLLGRStale() bool {
+ 	return slices.Contains(path.GetCommunities(), uint32(bgp.COMMUNITY_LLGR_STALE))
+ }
+ 
++// IsStickyMac returns true if the path carries a MAC Mobility extended
++// community with the sticky (static) flag set.
++func (path *Path) IsStickyMac() bool {
++	return slices.ContainsFunc(path.GetExtCommunities(), func(ec bgp.ExtendedCommunityInterface) bool {
++		m, ok := ec.(*bgp.MacMobilityExtended)
++		return ok && m.IsSticky
++	})
++}
++
+ func (path *Path) GetSourceAs() uint32 {
+ 	attr := path.getPathAttr(bgp.BGP_ATTR_TYPE_AS_PATH)
+ 	if attr != nil {
+diff --git a/internal/pkg/table/table_manager.go b/internal/pkg/table/table_manager.go
+index 01f5ac29..b5b52b13 100644
+--- a/internal/pkg/table/table_manager.go
++++ b/internal/pkg/table/table_manager.go
+@@ -352,6 +352,14 @@ func (manager *TableManager) Update(newPath *Path) []*Update {
+ // compare its own IP address with the IP address of the remote PE and
+ // will select the lowest IP.  If its own route is not the best one, it
+ // will withdraw the route.
++//
++// RFC7432 15.2. Sticky MAC Addresses
++//
++// There are scenarios in which it is desired to configure some MAC
++// addresses as static so that they are not subjected to MAC moves.  In
++// such scenarios, these MAC addresses are advertised with a MAC
++// Mobility extended community where the static flag is set to 1 and the
++// sequence number is set to zero.
+ func (manager *TableManager) handleMacMobility(path *Path) []*Path {
+ 	pathList := make([]*Path, 0)
+ 	nlri := path.GetNlri().(*bgp.EVPNNLRI)
+@@ -388,6 +396,11 @@ func (manager *TableManager) handleMacMobility(path *Path) []*Path {
+ 		if !path2.IsLocal() || path2.GetNlri().(*bgp.EVPNNLRI).RouteType != bgp.EVPN_ROUTE_TYPE_MAC_IP_ADVERTISEMENT {
+ 			continue
+ 		}
++		// A local static MAC is not moved, whatever the received route
++		// carries.
++		if path2.IsStickyMac() {
++			continue
++		}
+ 		e2, et2, m2, s2, i2 := f(path2)
+ 		if et1 == et2 && bytes.Equal(m1, m2) && !bytes.Equal(e1.Value, e2.Value) {
+ 			if s1 > s2 || s1 == s2 && i1.Compare(i2) < 0 {
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index 2faa55bb..0f1d927d 100644
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -2808,6 +2808,14 @@ func (s *BgpServer) fixupApiPath(vrfId string, pathList []*table.Path) error {
+ 			switch r := nlri.RouteTypeData.(type) {
+ 			case *bgp.EVPNMacIPAdvertisementRoute:
+ 				// MAC Mobility Extended Community
++				//
++				// RFC7432 15.2: a static MAC is not subjected to MAC
++				// moves. It is advertised with the sticky flag and
++				// sequence number zero, whatever the other routes of
++				// the MAC carry.
++				if path.IsStickyMac() {
++					break
++				}
+ 				var paths []*table.Path
+ 				for _, ec := range path.GetRouteTargets() {
+ 					paths = append(paths, s.globalRib.GetPathListWithMac(table.GLOBAL_RIB_NAME, 0, []bgp.Family{bgp.RF_EVPN}, ec, r.MacAddress)...)

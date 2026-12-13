@@ -1,0 +1,15 @@
+id = "gobgp-evpn-prefix-set"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp 1c98a37da05047de50cfebd5105245e68ae6342d"
+summary = "table: match prefix sets against EVPN routes"
+starter_fails_on = ["TestNlriToPrefix", "TestPolicyRejectOnlyPrefixSet", "TestPrefixSetMatchEVPN"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

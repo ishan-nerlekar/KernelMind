@@ -1,0 +1,34 @@
+{
+ "sha": "73cb9c42256e992518975196be02a1e2413b217e",
+ "subject": "server: drop the stale routes that the restarted peer does not preserve",
+ "date": "2026-10-23",
+ "test_files": [
+  "pkg/server/server_handlefsmmessage_test.go"
+ ],
+ "tests": {
+  "./pkg/server": [
+   "TestHandleFSMMessage_EORDropsStalePerFamily",
+   "TestHandleFSMMessage_ReestablishDropsNotPreservedStale",
+   "TestHandleFSMMessage_ReestablishKeepsLongLivedStale"
+  ]
+ },
+ "before": {
+  "TestHandleFSMMessage_EORDropsStalePerFamily": "PASS",
+  "TestHandleFSMMessage_ReestablishDropsNotPreservedStale": "FAIL",
+  "TestHandleFSMMessage_ReestablishKeepsLongLivedStale": "FAIL"
+ },
+ "after": {
+  "TestHandleFSMMessage_EORDropsStalePerFamily": "PASS",
+  "TestHandleFSMMessage_ReestablishDropsNotPreservedStale": "PASS",
+  "TestHandleFSMMessage_ReestablishKeepsLongLivedStale": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestHandleFSMMessage_ReestablishDropsNotPreservedStale",
+  "TestHandleFSMMessage_ReestablishKeepsLongLivedStale"
+ ],
+ "pass_to_pass": [
+  "TestHandleFSMMessage_EORDropsStalePerFamily"
+ ],
+ "usable": true
+}

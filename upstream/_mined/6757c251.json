@@ -1,0 +1,29 @@
+{
+ "sha": "6757c251cb5e6100f819f8621eac91707c7cec83",
+ "subject": "table: don't fast-path a community pattern with a leading zero or space",
+ "date": "2026-10-12",
+ "test_files": [
+  "internal/pkg/table/community_match_fuzz_test.go"
+ ],
+ "tests": {
+  "./internal/pkg/table": [
+   "TestCommunityMatcherAgreesWithRegexp",
+   "TestExtCommunityMatcherAgreesWithRegexp"
+  ]
+ },
+ "before": {
+  "TestCommunityMatcherAgreesWithRegexp": "FAIL",
+  "TestExtCommunityMatcherAgreesWithRegexp": "FAIL"
+ },
+ "after": {
+  "TestCommunityMatcherAgreesWithRegexp": "PASS",
+  "TestExtCommunityMatcherAgreesWithRegexp": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestCommunityMatcherAgreesWithRegexp",
+  "TestExtCommunityMatcherAgreesWithRegexp"
+ ],
+ "pass_to_pass": [],
+ "usable": true
+}

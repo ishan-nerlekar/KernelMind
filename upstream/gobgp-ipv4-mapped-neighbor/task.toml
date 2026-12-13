@@ -1,0 +1,15 @@
+id = "gobgp-ipv4-mapped-neighbor"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp 68ac0cff8a79d6ef9bcb4fe293802773f66b17a1"
+summary = "config/oc: keep an IPv4-mapped neighbor address in IPv4 form"
+starter_fails_on = ["TestSetDefaultNeighborConfigValuesIPv4MappedAddress"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

@@ -1,0 +1,15 @@
+id = "gobgp-community-leading-zero"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp 6757c251cb5e6100f819f8621eac91707c7cec83"
+summary = "table: don't fast-path a community pattern with a leading zero or space"
+starter_fails_on = ["TestCommunityMatcherAgreesWithRegexp", "TestExtCommunityMatcherAgreesWithRegexp"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

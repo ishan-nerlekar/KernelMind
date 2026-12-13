@@ -1,0 +1,41 @@
+{
+ "sha": "c4651f8874ce2f51426ee10bd6def447209f19fd",
+ "subject": "table, server: do not move a sticky EVPN MAC",
+ "date": "2026-11-02",
+ "test_files": [
+  "internal/pkg/table/table_manager_test.go",
+  "pkg/server/server_evpn_addpath_test.go"
+ ],
+ "tests": {
+  "./internal/pkg/table": [
+   "TestHandleMacMobilityKeepsStickyLocalPath",
+   "TestProcessMessageExternalPeerOriginValidationStateDiscarded"
+  ],
+  "./pkg/server": [
+   "TestEVPNMacMobilityWithdrawal",
+   "TestEVPNStickyMacIsNotMoved"
+  ]
+ },
+ "before": {
+  "TestHandleMacMobilityKeepsStickyLocalPath": "FAIL",
+  "TestProcessMessageExternalPeerOriginValidationStateDiscarded": "PASS",
+  "TestEVPNMacMobilityWithdrawal": "PASS",
+  "TestEVPNStickyMacIsNotMoved": "FAIL"
+ },
+ "after": {
+  "TestHandleMacMobilityKeepsStickyLocalPath": "PASS",
+  "TestProcessMessageExternalPeerOriginValidationStateDiscarded": "PASS",
+  "TestEVPNMacMobilityWithdrawal": "PASS",
+  "TestEVPNStickyMacIsNotMoved": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestHandleMacMobilityKeepsStickyLocalPath",
+  "TestEVPNStickyMacIsNotMoved"
+ ],
+ "pass_to_pass": [
+  "TestProcessMessageExternalPeerOriginValidationStateDiscarded",
+  "TestEVPNMacMobilityWithdrawal"
+ ],
+ "usable": true
+}

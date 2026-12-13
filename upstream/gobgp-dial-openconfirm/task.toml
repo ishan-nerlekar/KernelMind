@@ -1,0 +1,15 @@
+id = "gobgp-dial-openconfirm"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp 665dd944ddd2224e9e6a950a305b1718c6ef1ff8"
+summary = "server: do not dial the peer while the FSM is in OpenConfirm"
+starter_fails_on = ["TestConnectLoopWaitsInOpenConfirm"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

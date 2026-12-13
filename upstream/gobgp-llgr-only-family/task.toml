@@ -1,0 +1,15 @@
+id = "gobgp-llgr-only-family"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp 9208bd23d31296808b458ef45e567fdb0e9375c2"
+summary = "gr: keep the routes of a family only in the LLGR Capability"
+starter_fails_on = ["TestHelper_SessionDownLLGROnly", "TestHelper_SessionDownLLGROnlyConsecutive", "TestHelper_SessionDownLLGRWithoutGRFamilies", "TestHandleFSMMessage_LLGROnlyFamily"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

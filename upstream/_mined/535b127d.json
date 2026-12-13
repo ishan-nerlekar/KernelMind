@@ -1,0 +1,30 @@
+{
+ "sha": "535b127d67100addc8403eda66d0aa04f533595e",
+ "subject": "table: send only the last path of a prefix without ADD-PATH",
+ "date": "2026-11-27",
+ "test_files": [
+  "internal/pkg/table/message_test.go"
+ ],
+ "tests": {
+  "./internal/pkg/table": [
+   "TestCreateUpdateMsgFromPathsKeepsLastAction",
+   "TestCreateUpdateMsgFromPathsKeepsLastPathOfPrefix"
+  ]
+ },
+ "before": {
+  "TestCreateUpdateMsgFromPathsKeepsLastAction": "PASS",
+  "TestCreateUpdateMsgFromPathsKeepsLastPathOfPrefix": "FAIL"
+ },
+ "after": {
+  "TestCreateUpdateMsgFromPathsKeepsLastAction": "PASS",
+  "TestCreateUpdateMsgFromPathsKeepsLastPathOfPrefix": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestCreateUpdateMsgFromPathsKeepsLastPathOfPrefix"
+ ],
+ "pass_to_pass": [
+  "TestCreateUpdateMsgFromPathsKeepsLastAction"
+ ],
+ "usable": true
+}

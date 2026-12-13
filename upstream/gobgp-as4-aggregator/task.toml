@@ -1,0 +1,15 @@
+id = "gobgp-as4-aggregator"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp 752b484cfbd2ef83dd248484fd2c13b38e286f61"
+summary = "table: handle AS4_AGGREGATOR from a two-octet AS peer as RFC 6793 says"
+starter_fails_on = ["TestAggregator4BytesASFromOldSpeaker"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

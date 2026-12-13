@@ -1,0 +1,15 @@
+id = "gobgp-gr-rejected-withdraw"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp 55fa98fb0597c594a151d2319d1700ca00ce74de"
+summary = "table: skip rejected paths in DropStale and MarkLLGRStaleOrDrop"
+starter_fails_on = ["TestLLGRStale", "TestStale"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

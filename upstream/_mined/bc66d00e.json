@@ -1,0 +1,30 @@
+{
+ "sha": "bc66d00ed28bd9eed03faadf7843cb55a2ce5dcd",
+ "subject": "table: do not attach LLGR_STALE twice",
+ "date": "2026-10-25",
+ "test_files": [
+  "internal/pkg/table/adj_test.go"
+ ],
+ "tests": {
+  "./internal/pkg/table": [
+   "TestAdjRibCountUnknownFamily",
+   "TestLLGRStaleAlreadyMarked"
+  ]
+ },
+ "before": {
+  "TestAdjRibCountUnknownFamily": "PASS",
+  "TestLLGRStaleAlreadyMarked": "FAIL"
+ },
+ "after": {
+  "TestAdjRibCountUnknownFamily": "PASS",
+  "TestLLGRStaleAlreadyMarked": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestLLGRStaleAlreadyMarked"
+ ],
+ "pass_to_pass": [
+  "TestAdjRibCountUnknownFamily"
+ ],
+ "usable": true
+}

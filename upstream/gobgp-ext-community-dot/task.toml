@@ -1,0 +1,15 @@
+id = "gobgp-ext-community-dot"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp fe067ca004550f59475d7e8242499f0fed8c4258"
+summary = "table: match the dot of a community value literally"
+starter_fails_on = ["TestExtCommunityDottedValueIsLiteral"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

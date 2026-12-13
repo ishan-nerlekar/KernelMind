@@ -1,0 +1,15 @@
+id = "gobgp-llgr-zero-stale"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp b2abcabb9ed38675d3800b28ab1772b7ff36cc0b"
+summary = "server: do not end a session for an LLGR tuple with a stale time of 0"
+starter_fails_on = ["TestNegotiated_HasFamilies", "TestFSMHandlerEstablished_NewConnection"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

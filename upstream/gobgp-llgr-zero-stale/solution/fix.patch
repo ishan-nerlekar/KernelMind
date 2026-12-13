@@ -1,0 +1,41 @@
+diff --git a/internal/pkg/gr/gr.go b/internal/pkg/gr/gr.go
+index f2c44467..35701568 100644
+--- a/internal/pkg/gr/gr.go
++++ b/internal/pkg/gr/gr.go
+@@ -56,9 +56,20 @@ type Negotiated struct {
+ }
+ 
+ // HasFamilies reports whether n has one or more families in its Graceful
+-// Restart Capability or its Long-Lived Graceful Restart Capability.
++// Restart Capability, or in its Long-Lived Graceful Restart Capability with
++// a nonzero Long-Lived Stale Time. RFC 9494 Section 4.2: "If both are zero,
++// none of these procedures would apply", as in Helper.SessionDown(). A peer
++// may send tuples with a Long-Lived Stale Time of 0, as FRR does by default.
+ func (n *Negotiated) HasFamilies() bool {
+-	return len(n.grFamilies()) > 0 || len(n.llgrTuples()) > 0
++	if len(n.grFamilies()) > 0 {
++		return true
++	}
++	for _, t := range n.llgrTuples() {
++		if t.RestartTime != 0 {
++			return true
++		}
++	}
++	return false
+ }
+ 
+ // grFamilies returns the families that n negotiated and that are in its
+diff --git a/pkg/server/fsm.go b/pkg/server/fsm.go
+index 4d944c2f..5f59b104 100644
+--- a/pkg/server/fsm.go
++++ b/pkg/server/fsm.go
+@@ -2416,7 +2416,8 @@ func (h *fsmHandler) established(ctx context.Context) (bgp.FSMState, *fsmStateRe
+ 			// collection, and processing of EoR as well as the
+ 			// finite-state-machine modifications and connection-reset
+ 			// logic introduced by GR." We read this as: the families in
+-			// the Long-Lived Graceful Restart Capability count too.
++			// the Long-Lived Graceful Restart Capability with a nonzero
++			// Long-Lived Stale Time count too.
+ 			fsm.conn.Close()
+ 			// active() takes the connection. idle() would close it.
+ 			select {

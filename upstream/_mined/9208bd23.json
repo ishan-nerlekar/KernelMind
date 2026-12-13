@@ -1,0 +1,53 @@
+{
+ "sha": "9208bd23d31296808b458ef45e567fdb0e9375c2",
+ "subject": "gr: keep the routes of a family only in the LLGR Capability",
+ "date": "2026-10-27",
+ "test_files": [
+  "internal/pkg/gr/helper_test.go",
+  "pkg/server/server_handlefsmmessage_test.go"
+ ],
+ "tests": {
+  "./internal/pkg/gr": [
+   "TestHelper_Abort",
+   "TestHelper_SessionDownLLGROnly",
+   "TestHelper_SessionDownLLGROnlyConsecutive",
+   "TestHelper_SessionDownLLGRWithoutGRFamilies",
+   "TestHelper_TimerExpiredWithoutLLGR"
+  ],
+  "./pkg/server": [
+   "TestHandleFSMMessage_GracefulSessionEnd",
+   "TestHandleFSMMessage_LLGROnlyFamily"
+  ]
+ },
+ "before": {
+  "TestHelper_Abort": "PASS",
+  "TestHelper_SessionDownLLGROnly": "FAIL",
+  "TestHelper_SessionDownLLGROnlyConsecutive": "FAIL",
+  "TestHelper_SessionDownLLGRWithoutGRFamilies": "FAIL",
+  "TestHelper_TimerExpiredWithoutLLGR": "PASS",
+  "TestHandleFSMMessage_GracefulSessionEnd": "PASS",
+  "TestHandleFSMMessage_LLGROnlyFamily": "FAIL"
+ },
+ "after": {
+  "TestHelper_Abort": "PASS",
+  "TestHelper_SessionDownLLGROnly": "PASS",
+  "TestHelper_SessionDownLLGROnlyConsecutive": "PASS",
+  "TestHelper_SessionDownLLGRWithoutGRFamilies": "PASS",
+  "TestHelper_TimerExpiredWithoutLLGR": "PASS",
+  "TestHandleFSMMessage_GracefulSessionEnd": "PASS",
+  "TestHandleFSMMessage_LLGROnlyFamily": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestHelper_SessionDownLLGROnly",
+  "TestHelper_SessionDownLLGROnlyConsecutive",
+  "TestHelper_SessionDownLLGRWithoutGRFamilies",
+  "TestHandleFSMMessage_LLGROnlyFamily"
+ ],
+ "pass_to_pass": [
+  "TestHelper_Abort",
+  "TestHelper_TimerExpiredWithoutLLGR",
+  "TestHandleFSMMessage_GracefulSessionEnd"
+ ],
+ "usable": true
+}

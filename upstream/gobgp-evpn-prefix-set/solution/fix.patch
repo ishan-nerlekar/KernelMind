@@ -1,0 +1,65 @@
+diff --git a/internal/pkg/table/path.go b/internal/pkg/table/path.go
+index fe8b7ade..cf3d9060 100644
+--- a/internal/pkg/table/path.go
++++ b/internal/pkg/table/path.go
+@@ -1558,6 +1558,15 @@ func nlriToPrefix(nlri bgp.NLRI) netip.Prefix {
+ 		}
+ 		binary.BigEndian.PutUint64(addr[4:12], rtKey)
+ 		return netip.PrefixFrom(netip.AddrFrom16(addr), int(T.Length))
++	case *bgp.EVPNNLRI:
++		switch r := T.RouteTypeData.(type) {
++		case *bgp.EVPNIPPrefixRoute:
++			return netip.PrefixFrom(r.IPPrefix, int(r.IPPrefixLength))
++		case *bgp.EVPNMacIPAdvertisementRoute:
++			if r.IPAddress.IsValid() {
++				return netip.PrefixFrom(r.IPAddress, r.IPAddress.BitLen())
++			}
++		}
+ 	}
+ 	return netip.Prefix{}
+ }
+diff --git a/internal/pkg/table/policy.go b/internal/pkg/table/policy.go
+index d54b2794..0480e930 100644
+--- a/internal/pkg/table/policy.go
++++ b/internal/pkg/table/policy.go
+@@ -2014,12 +2014,6 @@ func (c *PrefixCondition) Option() MatchOption {
+ // If PrefixList's length is zero, return true.
+ func (c *PrefixCondition) Evaluate(path *Path, _ *PolicyOptions) bool {
+ 	pathRf := path.GetFamily()
+-	pathAfi := pathRf.Afi()
+-	cAfi := c.set.family.Afi()
+-
+-	if cAfi != pathAfi {
+-		return false
+-	}
+ 	// RTC shares AFI_IP with IPv4-UC; only match RTC sets against RTC paths.
+ 	if bool(c.set.family == bgp.RF_RTC_UC) != bool(pathRf == bgp.RF_RTC_UC) {
+ 		return false
+@@ -2029,6 +2023,13 @@ func (c *PrefixCondition) Evaluate(path *Path, _ *PolicyOptions) bool {
+ 	if !r.IsValid() {
+ 		return false
+ 	}
++
++	// An RTC key is AS+RT encoded as a 16-byte address, not an IP prefix, so
++	// it has no AFI to compare.
++	if c.set.family != bgp.RF_RTC_UC && c.set.family.Afi() != prefixAfi(r) {
++		return false
++	}
++
+ 	addr := r.Masked().Addr()
+ 	masklen := uint8(r.Bits())
+ 	result := false
+@@ -2054,6 +2055,13 @@ func (c *PrefixCondition) Evaluate(path *Path, _ *PolicyOptions) bool {
+ 
+ func (c *PrefixCondition) Name() string { return c.set.name }
+ 
++func prefixAfi(p netip.Prefix) uint16 {
++	if p.Addr().Is4() {
++		return bgp.AFI_IP
++	}
++	return bgp.AFI_IP6
++}
++
+ func NewPrefixCondition(c oc.MatchPrefixSet) (*PrefixCondition, error) {
+ 	if c.PrefixSet == "" {
+ 		return nil, nil

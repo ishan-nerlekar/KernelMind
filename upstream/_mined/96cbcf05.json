@@ -1,0 +1,30 @@
+{
+ "sha": "96cbcf0502d4e7f1223975e017e370e22a729b4b",
+ "subject": "table: keep policies bound to a replaced defined set",
+ "date": "2026-11-16",
+ "test_files": [
+  "internal/pkg/table/policy_test.go"
+ ],
+ "tests": {
+  "./internal/pkg/table": [
+   "TestPrefixSetMatchEVPN",
+   "TestReplaceDefinedSetUpdatesPolicy"
+  ]
+ },
+ "before": {
+  "TestPrefixSetMatchEVPN": "PASS",
+  "TestReplaceDefinedSetUpdatesPolicy": "FAIL"
+ },
+ "after": {
+  "TestPrefixSetMatchEVPN": "PASS",
+  "TestReplaceDefinedSetUpdatesPolicy": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestReplaceDefinedSetUpdatesPolicy"
+ ],
+ "pass_to_pass": [
+  "TestPrefixSetMatchEVPN"
+ ],
+ "usable": true
+}

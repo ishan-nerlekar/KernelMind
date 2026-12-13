@@ -1,0 +1,15 @@
+id = "gobgp-same-router-id"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp 4b289a8591f9c5983ca3e0a8f51a1ec1c0729d92"
+summary = "server: compare the AS too when matching a path to its source peer"
+starter_fails_on = ["TestFilterpathWitheBGPSameRouterID"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

@@ -1,0 +1,30 @@
+{
+ "sha": "3c5fcf9d2b05e76959c3011e39f24606c9709c55",
+ "subject": "table: keep LLGR stale paths out of multipath sets",
+ "date": "2026-10-03",
+ "test_files": [
+  "internal/pkg/table/destination_test.go"
+ ],
+ "tests": {
+  "./internal/pkg/table": [
+   "TestDestination_Select_BestAndMultiPath",
+   "TestDestination_Select_MultiPathExcludesLLGRStale"
+  ]
+ },
+ "before": {
+  "TestDestination_Select_BestAndMultiPath": "PASS",
+  "TestDestination_Select_MultiPathExcludesLLGRStale": "FAIL"
+ },
+ "after": {
+  "TestDestination_Select_BestAndMultiPath": "PASS",
+  "TestDestination_Select_MultiPathExcludesLLGRStale": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestDestination_Select_MultiPathExcludesLLGRStale"
+ ],
+ "pass_to_pass": [
+  "TestDestination_Select_BestAndMultiPath"
+ ],
+ "usable": true
+}

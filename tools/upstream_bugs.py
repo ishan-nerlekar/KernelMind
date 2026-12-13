@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Mine real bug fixes from an upstream Go repo into fail-to-pass candidates (SWE-bench style).
+
+    python3 tools/upstream_bugs.py mine <clone> <sha>...    # writes results/upstream-bugs/<sha>.json
+    python3 tools/upstream_bugs.py build <clone> <sha> <id>  # upstream/<id>/ from a usable candidate
+    python3 tools/upstream_bugs.py build-all <clone>         # rebuild every upstream/<id>/ from its task.toml
+
+`build` keeps upstream/<id>/instruction.md (the symptom report, written by hand) and writes the rest:
+the repo at the fix's parent with no history, the fix's tests as hidden tests, the fix as the reference.
+
+For each fix commit: check out its parent, add the fix's test files, and run the tests the fix added or
+changed. A candidate is usable only if those tests COMPILE on the parent (so the hidden tests don't need
+an API the agent can't guess), at least one FAILS there, and all of them PASS on the fix commit.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+OUT = REPO / "upstream" / "_mined"
+ENV = {**os.environ, "GOTOOLCHAIN": "local", "GOFLAGS": "-mod=mod"}
+
+
+def sh(cmd: str, cwd: Path, timeout: int = 900) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, shell=True, cwd=cwd, env=ENV, capture_output=True, text=True, timeout=timeout)
+
+
+def changed_tests(clone: Path, sha: str) -> tuple[list[str], dict[str, list[str]]]:
+    """Test files the fix touched, and test function names per package dir (added, or with changed lines)."""
+    files = sh(f"git diff --name-only {sha}^ {sha}", clone).stdout.split()
+    tests = [f for f in files if f.endswith("_test.go")]
+    names: dict[str, set[str]] = {}
+    for f in tests:
+        diff = sh(f"git diff -U0 {sha}^ {sha} -- {f}", clone).stdout
+        got = set(re.findall(r"^@@.*@@ func (Test\w+)\(", diff, re.M))
+        got |= set(re.findall(r"^\+func (Test\w+)\(", diff, re.M))
+        # A changed helper used by many tests gives no name; fall back to every test in the new file.
+        if not got:
+            body = sh(f"git show {sha}:{f}", clone).stdout
+            got = set(re.findall(r"^func (Test\w+)\(", body, re.M))
+        names.setdefault("./" + str(Path(f).parent), set()).update(got)
+    return tests, {k: sorted(v) for k, v in names.items()}
+
+
+def run_tests(wt: Path, names: dict[str, list[str]], errors: list[str] | None = None) -> dict[str, str]:
+    """Return {test: PASS|FAIL|BUILD} for each named test; build errors are appended to `errors`."""
+    res: dict[str, str] = {}
+    for pkg, ts in names.items():
+        pat = "^(" + "|".join(ts) + ")$"
+        p = sh(f"go test -count=1 -timeout 300s -v -run '{pat}' {pkg}", wt)
+        out = p.stdout + p.stderr
+        if "[build failed]" in out or "[setup failed]" in out or re.search(r"^# ", out, re.M):
+            res.update({t: "BUILD" for t in ts})
+            if errors is not None:
+                errors += [l for l in out.splitlines() if re.match(r"^\S+\.go:\d+", l)][:8]
+            continue
+        for t in ts:
+            if re.search(rf"^\s*--- FAIL: {t}\b", out, re.M):
+                res[t] = "FAIL"
+            elif re.search(rf"^\s*--- PASS: {t}\b", out, re.M):
+                res[t] = "PASS"
+            else:
+                res[t] = "FAIL" if p.returncode else "MISSING"
+    return res
+
+
+def mine(clone: Path, sha: str) -> dict:
+    sha = sh(f"git rev-parse {sha}", clone).stdout.strip()
+    tests, names = changed_tests(clone, sha)
+    rec = {"sha": sha, "subject": sh(f"git log -1 --format=%s {sha}", clone).stdout.strip(),
+           "date": sh(f"git log -1 --format=%ad --date=short {sha}", clone).stdout.strip(),
+           "test_files": tests, "tests": names}
+    with tempfile.TemporaryDirectory() as d:
+        wt = Path(d) / "wt"
+        sh(f"git worktree add -q --detach {wt} {sha}^", clone)
+        try:
+            if tests:
+                sh(f"git checkout {sha} -- " + " ".join(tests), wt)
+            errors: list[str] = []
+            before = run_tests(wt, names, errors)
+            sh(f"git checkout -q -f {sha}", wt)
+            after = run_tests(wt, names)
+        finally:
+            sh(f"git worktree remove --force {wt}", clone)
+    f2p = [t for t in after if after[t] == "PASS" and before.get(t) == "FAIL"]
+    rec.update(before=before, after=after, build_errors=errors, fail_to_pass=f2p,
+               pass_to_pass=[t for t in after if after[t] == "PASS" and before.get(t) == "PASS"],
+               usable=bool(f2p) and all(v == "PASS" for v in after.values())
+               and "BUILD" not in before.values())
+    return rec
+
+
+TASKS = REPO / "upstream"
+# pkg/server's full suite takes over ten minutes; run only the fix's tests there.
+NAMED_ONLY = {"./pkg/server"}
+
+DOCKERFILE = """FROM golang:1.25-bookworm
+ENV GOTOOLCHAIN=local GOFLAGS=-mod=mod CGO_ENABLED=1
+WORKDIR /app
+COPY app/go.mod app/go.sum /app/
+RUN go mod download
+COPY app/ /app/
+# One timestamp for every file, so modification times don't reveal anything.
+RUN find /app -exec touch -h -d @1746700000 {{}} +
+# Warm the build cache so neither the agent nor the verifier pays for a cold compile.
+RUN go build ./... && go test -count=1 -run '^$' {pkgs} > /dev/null
+# A single baseline commit lets the harness record the agent's diff. No project history is included.
+RUN git init -q && git add -A && git -c user.email=kernelmind@local -c user.name=kernelmind commit -qm baseline
+"""
+
+TEST_SH = r"""#!/usr/bin/env bash
+# Hidden verifier: restores the project's tests, adds the upstream fix's tests, runs the graded packages.
+# Agent edits to test files do not count. Reward 1 only if every test passes.
+set -u
+APP="${{APP_DIR:-/app}}"; T="${{TESTS_DIR:-/tests}}"; LOGS="${{LOGS_DIR:-/logs/verifier}}"
+mkdir -p "$LOGS"; cd "$APP" || exit 1
+export GOTOOLCHAIN=local GOFLAGS=-mod=mod
+find . -name '*_test.go' -not -path './.git/*' -delete
+cp -r "$T/visible/." "$APP/"
+cp -r "$T/hidden/." "$APP/"
+status=0
+{runs}
+failed=$(grep -oE '^[[:space:]]*--- FAIL: [A-Za-z0-9_]+' "$LOGS/go-test.log" | awk '{{print $3}}' | sort -u | tr '\n' ' ')
+grep -qE '\[(build|setup) failed\]' "$LOGS/go-test.log" && failed="$failed build_failed"
+grep -q 'panic: test timed out' "$LOGS/go-test.log" && failed="$failed test_timeout"
+[ "$status" -ne 0 ] && [ -z "${{failed// /}}" ] && failed="test_binary_failed"
+total=$(grep -cE '^[[:space:]]*--- (PASS|FAIL): ' "$LOGS/go-test.log")
+passed=$(grep -cE '^[[:space:]]*--- PASS: ' "$LOGS/go-test.log")
+list=$(for f in $failed; do printf '"%s",' "$f"; done); list="[${{list%,}}]"
+printf '{{"checks_total": %s, "checks_passed": %s, "failed_checks": %s}}\n' "$total" "$passed" "$list" > "$LOGS/results.json"
+if [ "$status" -eq 0 ]; then echo 1 > "$LOGS/reward.txt"; else echo 0 > "$LOGS/reward.txt"; fi
+grep -E '^(ok|FAIL|---)' "$LOGS/go-test.log" | grep -v -- '--- PASS' | tail -n 20
+"""
+
+
+def build(clone: Path, sha: str, task_id: str) -> Path:
+    rec = json.loads((OUT / f"{sha}.json").read_text())
+    if not rec["usable"]:
+        raise SystemExit(f"{sha} is not a usable candidate")
+    full = rec["sha"]
+    dst = TASKS / task_id
+    instruction = dst / "instruction.md"
+    if not instruction.exists():
+        raise SystemExit(f"write {instruction} (the symptom report) first")
+    for sub in ("environment", "tests", "solution"):
+        if (dst / sub).exists():
+            subprocess.run(["rm", "-rf", str(dst / sub)], check=True)
+    app = dst / "environment" / "app"
+    app.mkdir(parents=True)
+    # The repo at the parent, without .git; then split its tests out so the agent's copy is the only one.
+    subprocess.run(f"git archive {full}^ | tar -x -C {app}", shell=True, cwd=clone, check=True)
+    visible = dst / "tests" / "visible"
+    for f in app.rglob("*_test.go"):
+        out = visible / f.relative_to(app)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(f.read_bytes())
+    hidden = dst / "tests" / "hidden"
+    for f in rec["test_files"]:
+        out = hidden / f
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(sh(f"git show {full}:{f}", clone).stdout)
+    src = [f for f in sh(f"git diff --name-only {full}^ {full}", clone).stdout.split() if f not in rec["test_files"]]
+    (dst / "solution").mkdir()
+    (dst / "solution" / "fix.patch").write_text(sh(f"git diff {full}^ {full} -- " + " ".join(src), clone).stdout)
+    (dst / "solution" / "solve.sh").write_text('#!/usr/bin/env bash\n# Apply the upstream fix.\nset -euo pipefail\n'
+                                               'cd "${APP_DIR:-/app}"\ngit apply --whitespace=nowarn "$(dirname "$0")/fix.patch"\n')
+    runs = []
+    for pkg, names in rec["tests"].items():
+        sel = f" -run '^({'|'.join(names)})$'" if pkg in NAMED_ONLY else ""
+        runs.append(f'timeout 900 go test -count=1 -timeout 600s -v{sel} {pkg} >> "$LOGS/go-test.log" 2>&1 || status=1')
+    (dst / "tests" / "test.sh").write_text(TEST_SH.format(runs="\n".join(runs)))
+    (dst / "environment" / "Dockerfile").write_text(DOCKERFILE.format(pkgs=" ".join(rec["tests"])))
+    for f in (dst / "tests" / "test.sh", dst / "solution" / "solve.sh"):
+        f.chmod(0o755)
+    toml = (f'id = "{task_id}"\ntier = 3\nroot_cause = "upstream-bug"\norigin = "upstream-fix"\nlanguage = "go"\n'
+            f'substrate = "gobgp"\ncategory = "networking"\nupstream = "osrg/gobgp {full}"\n'
+            f'summary = {json.dumps(rec["subject"])}\nstarter_fails_on = {json.dumps(rec["fail_to_pass"])}\n\n'
+            f'[limits]\nstep_limit = 150\nagent_timeout_sec = 3600\ntest_timeout_sec = 1200\n')
+    (dst / "task.toml").write_text(toml)
+    return dst
+
+
+def main() -> None:
+    if len(sys.argv) == 3 and sys.argv[1] == "build-all":
+        import tomllib
+        for toml in sorted(TASKS.glob("*/task.toml")):
+            sha = tomllib.loads(toml.read_text())["upstream"].split()[1][:8]
+            print(build(Path(sys.argv[2]).resolve(), sha, toml.parent.name), flush=True)
+        return
+    if len(sys.argv) == 5 and sys.argv[1] == "build":
+        print(build(Path(sys.argv[2]).resolve(), sys.argv[3], sys.argv[4]))
+        return
+    if len(sys.argv) < 4 or sys.argv[1] != "mine":
+        raise SystemExit(__doc__)
+    clone = Path(sys.argv[2]).resolve()
+    OUT.mkdir(parents=True, exist_ok=True)
+    for sha in sys.argv[3:]:
+        rec = mine(clone, sha)
+        (OUT / f"{sha}.json").write_text(json.dumps(rec, indent=1) + "\n")
+        print(f"{sha} usable={rec['usable']} f2p={len(rec['fail_to_pass'])} "
+              f"build={'BUILD' in rec['before'].values()} {rec['subject']}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

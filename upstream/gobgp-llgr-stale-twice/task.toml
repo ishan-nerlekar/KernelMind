@@ -1,0 +1,15 @@
+id = "gobgp-llgr-stale-twice"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp bc66d00ed28bd9eed03faadf7843cb55a2ce5dcd"
+summary = "table: do not attach LLGR_STALE twice"
+starter_fails_on = ["TestLLGRStaleAlreadyMarked"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

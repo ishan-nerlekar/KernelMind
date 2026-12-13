@@ -1,0 +1,30 @@
+{
+ "sha": "a1f19dc6aafe46bee76b56d422381ac3ed0687ff",
+ "subject": "table: do not overwrite our own AS when prepending 255 times",
+ "date": "2026-10-28",
+ "test_files": [
+  "internal/pkg/table/path_test.go"
+ ],
+ "tests": {
+  "./internal/pkg/table": [
+   "TestPathPrependAsnToExistingSeqAttr",
+   "TestPathPrependAsnToFullSegment"
+  ]
+ },
+ "before": {
+  "TestPathPrependAsnToExistingSeqAttr": "PASS",
+  "TestPathPrependAsnToFullSegment": "FAIL"
+ },
+ "after": {
+  "TestPathPrependAsnToExistingSeqAttr": "PASS",
+  "TestPathPrependAsnToFullSegment": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestPathPrependAsnToFullSegment"
+ ],
+ "pass_to_pass": [
+  "TestPathPrependAsnToExistingSeqAttr"
+ ],
+ "usable": true
+}

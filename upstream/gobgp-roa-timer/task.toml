@@ -1,0 +1,15 @@
+id = "gobgp-roa-timer"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp 543cb499dd904873fbac6d7847d6ddb3b7a9882a"
+summary = "server: do not delete reloaded ROAs with an old lifetime timer"
+starter_fails_on = ["TestROAManagerEndOfDataStopsLifetimeTimer"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

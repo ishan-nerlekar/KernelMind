@@ -1,0 +1,15 @@
+id = "gobgp-vpn-index-addpath"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp 9f4e36d84731f9197497cd81a9d3f39d39371c00"
+summary = "table: keep the best path in the VPN path index on an ADD-PATH update"
+starter_fails_on = ["TestTableVPNPathIndexMixedAddPath"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

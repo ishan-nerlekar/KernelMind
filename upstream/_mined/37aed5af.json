@@ -1,0 +1,30 @@
+{
+ "sha": "37aed5afefe72e24b68c3a2584b3f657d5135c8e",
+ "subject": "table: don't send or pass along AIGP on an eBGP session",
+ "date": "2026-10-24",
+ "test_files": [
+  "internal/pkg/table/path_test.go"
+ ],
+ "tests": {
+  "./internal/pkg/table": [
+   "TestToGlobalPathKeepsRDInKey",
+   "TestUpdatePathAttrsAigp"
+  ]
+ },
+ "before": {
+  "TestToGlobalPathKeepsRDInKey": "PASS",
+  "TestUpdatePathAttrsAigp": "FAIL"
+ },
+ "after": {
+  "TestToGlobalPathKeepsRDInKey": "PASS",
+  "TestUpdatePathAttrsAigp": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestUpdatePathAttrsAigp"
+ ],
+ "pass_to_pass": [
+  "TestToGlobalPathKeepsRDInKey"
+ ],
+ "usable": true
+}

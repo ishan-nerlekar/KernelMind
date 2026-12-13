@@ -1,0 +1,15 @@
+id = "gobgp-llgr-restale"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp bb831901c860c72815627c160faca601b69348df"
+summary = "table: do not mark a stale path stale again"
+starter_fails_on = ["TestStaleAllSkipsStale"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

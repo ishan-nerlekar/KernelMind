@@ -1,0 +1,98 @@
+diff --git a/pkg/server/peer.go b/pkg/server/peer.go
+index 9e266157..da845f9f 100644
+--- a/pkg/server/peer.go
++++ b/pkg/server/peer.go
+@@ -528,6 +528,51 @@ func (peer *peer) forwardingPreservedFamilies() ([]bgp.Family, []bgp.Family) {
+ 	return classifyFamilies(peer.configuredRFlist(), list)
+ }
+ 
++// notPreservedFamilies is called when the session is established again
++// after a graceful restart of the peer. It returns the families whose stale
++// routes must be removed now. RFC 4724 Section 4.2 says: "Once the session
++// is re-established, if the "Forwarding State" bit for a specific address
++// family is not set in the newly received Graceful Restart Capability, or if
++// a specific address family is not included in the newly received Graceful
++// Restart Capability, or if the Graceful Restart Capability is not received
++// in the re-established session at all, then the Receiving Speaker MUST
++// immediately remove all the stale routes from the peer that it is
++// retaining for that address family."
++//
++// kept reports whether stale routes of some family are still kept.
++//
++// A family in the long-lived stale period is always kept. RFC 9494 Section
++// 4.2 asks for the same check with the LLGR Capability, but the long-lived
++// stale timer of one family cannot be stopped yet.
++func (peer *peer) notPreservedFamilies() (drop []bgp.Family, kept bool) {
++	peer.fsm.lock.Lock()
++	defer peer.fsm.lock.Unlock()
++
++	conf := peer.fsm.pConf.ReadOnly()
++	preserved := make(map[bgp.Family]bool)
++	if caps := peer.fsm.capMap[bgp.BGP_CAP_GRACEFUL_RESTART]; conf.GracefulRestart.State.Enabled && len(caps) > 0 {
++		for _, t := range caps[len(caps)-1].(*bgp.CapGracefulRestart).Tuples {
++			// the Forwarding State (F) bit
++			preserved[bgp.NewFamily(t.AFI, t.SAFI)] = t.Flags&0x80 != 0
++		}
++	}
++	negotiated := peer.fsm.familyMap.Load().(map[bgp.Family]bgp.BGPAddPathMode)
++	for _, a := range conf.AfiSafis {
++		family := a.State.Family
++		switch {
++		case a.LongLivedGracefulRestart.State.Running:
++			kept = true
++		case a.MpGracefulRestart.State.Running:
++			if _, ok := negotiated[family]; ok && preserved[family] {
++				kept = true
++			} else {
++				drop = append(drop, family)
++			}
++		}
++	}
++	return drop, kept
++}
++
+ func (peer *peer) llgrFamilies() ([]bgp.Family, []bgp.Family) {
+ 	conf := peer.fsm.pConf.ReadOnly()
+ 	list := []bgp.Family{}
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index dd7fb04d..33d38a4e 100644
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -1849,6 +1849,27 @@ func (s *BgpServer) stopNeighbor(peer *peer, oldState bgp.FSMState, e *fsmMsg) {
+ 	s.broadcastPeerState(peer, bgp.BGP_FSM_IDLE, oldState, e)
+ }
+ 
++// dropNotPreservedStaleRoutes removes the stale routes that the peer did not
++// preserve, when the session is established again after a graceful restart
++// of the peer. See notPreservedFamilies(). If no stale routes are kept, the
++// restart is over: the peer may not send End-of-RIB markers.
++func (s *BgpServer) dropNotPreservedStaleRoutes(peer *peer) {
++	if !peer.fsm.pConf.ReadOnly().GracefulRestart.State.PeerRestarting {
++		return
++	}
++	drop, kept := peer.notPreservedFamilies()
++	if len(drop) > 0 {
++		pathList := peer.adjRibIn.DropStale(drop)
++		peer.fsm.logger.Debug("withdraw stale routes not preserved",
++			slog.Any("Families", drop),
++			slog.Int("Numbers", len(pathList)))
++		s.propagateUpdate(peer, pathList)
++	}
++	if !kept {
++		peer.stopPeerRestarting()
++	}
++}
++
+ func (s *BgpServer) handleFSMMessage(peer *peer, e *fsmMsg) {
+ 	needStopNeighbor := false
+ 	var oldState bgp.FSMState
+@@ -2046,6 +2067,9 @@ func (s *BgpServer) handleFSMMessage(peer *peer, e *fsmMsg) {
+ 				conf.State.RemoteRouterId,
+ 				peer.fsm.gConf.Config.RouterId, conf.Transport.State.RemoteAddress, conf.Transport.State.LocalAddress)
+ 			peer.peerInfo.Store(peerInfo)
++			s.dropNotPreservedStaleRoutes(peer)
++			// It may have ended the restart of the peer.
++			conf = peer.fsm.pConf.ReadOnly()
+ 
+ 			notLocalRestarting := !conf.GracefulRestart.State.LocalRestarting
+ 			if notLocalRestarting {

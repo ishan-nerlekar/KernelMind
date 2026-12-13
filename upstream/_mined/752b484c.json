@@ -1,0 +1,30 @@
+{
+ "sha": "752b484cfbd2ef83dd248484fd2c13b38e286f61",
+ "subject": "table: handle AS4_AGGREGATOR from a two-octet AS peer as RFC 6793 says",
+ "date": "2026-10-28",
+ "test_files": [
+  "internal/pkg/table/message_test.go"
+ ],
+ "tests": {
+  "./internal/pkg/table": [
+   "TestAggregator4BytesASFromOldSpeaker",
+   "TestAggregator4BytesASes"
+  ]
+ },
+ "before": {
+  "TestAggregator4BytesASFromOldSpeaker": "FAIL",
+  "TestAggregator4BytesASes": "PASS"
+ },
+ "after": {
+  "TestAggregator4BytesASFromOldSpeaker": "PASS",
+  "TestAggregator4BytesASes": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestAggregator4BytesASFromOldSpeaker"
+ ],
+ "pass_to_pass": [
+  "TestAggregator4BytesASes"
+ ],
+ "usable": true
+}

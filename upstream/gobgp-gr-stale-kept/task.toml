@@ -1,0 +1,15 @@
+id = "gobgp-gr-stale-kept"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp 73cb9c42256e992518975196be02a1e2413b217e"
+summary = "server: drop the stale routes that the restarted peer does not preserve"
+starter_fails_on = ["TestHandleFSMMessage_ReestablishDropsNotPreservedStale", "TestHandleFSMMessage_ReestablishKeepsLongLivedStale"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

@@ -1,0 +1,30 @@
+{
+ "sha": "4b289a8591f9c5983ca3e0a8f51a1ec1c0729d92",
+ "subject": "server: compare the AS too when matching a path to its source peer",
+ "date": "2026-10-29",
+ "test_files": [
+  "pkg/server/server_test.go"
+ ],
+ "tests": {
+  "./pkg/server": [
+   "TestFilterpathWitheBGP",
+   "TestFilterpathWitheBGPSameRouterID"
+  ]
+ },
+ "before": {
+  "TestFilterpathWitheBGP": "PASS",
+  "TestFilterpathWitheBGPSameRouterID": "FAIL"
+ },
+ "after": {
+  "TestFilterpathWitheBGP": "PASS",
+  "TestFilterpathWitheBGPSameRouterID": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestFilterpathWitheBGPSameRouterID"
+ ],
+ "pass_to_pass": [
+  "TestFilterpathWitheBGP"
+ ],
+ "usable": true
+}

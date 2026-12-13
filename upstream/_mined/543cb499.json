@@ -1,0 +1,30 @@
+{
+ "sha": "543cb499dd904873fbac6d7847d6ddb3b7a9882a",
+ "subject": "server: do not delete reloaded ROAs with an old lifetime timer",
+ "date": "2026-10-31",
+ "test_files": [
+  "pkg/server/rpki_test.go"
+ ],
+ "tests": {
+  "./pkg/server": [
+   "TestROAManagerEndOfDataStopsLifetimeTimer",
+   "TestROAManagerResetQueryReplacesROAs"
+  ]
+ },
+ "before": {
+  "TestROAManagerEndOfDataStopsLifetimeTimer": "FAIL",
+  "TestROAManagerResetQueryReplacesROAs": "PASS"
+ },
+ "after": {
+  "TestROAManagerEndOfDataStopsLifetimeTimer": "PASS",
+  "TestROAManagerResetQueryReplacesROAs": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestROAManagerEndOfDataStopsLifetimeTimer"
+ ],
+ "pass_to_pass": [
+  "TestROAManagerResetQueryReplacesROAs"
+ ],
+ "usable": true
+}

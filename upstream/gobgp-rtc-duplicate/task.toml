@@ -1,0 +1,15 @@
+id = "gobgp-rtc-duplicate"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp 9297b1945860387c30b3e78bc893e2d25dc815ff"
+summary = "fix(server): suppress VPN updates for duplicate RTC memberships"
+starter_fails_on = ["TestRTCMembershipDuplicateUpdatesAreNoop"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

@@ -1,0 +1,30 @@
+{
+ "sha": "bb831901c860c72815627c160faca601b69348df",
+ "subject": "table: do not mark a stale path stale again",
+ "date": "2026-10-26",
+ "test_files": [
+  "internal/pkg/table/adj_test.go"
+ ],
+ "tests": {
+  "./internal/pkg/table": [
+   "TestStale",
+   "TestStaleAllSkipsStale"
+  ]
+ },
+ "before": {
+  "TestStale": "PASS",
+  "TestStaleAllSkipsStale": "FAIL"
+ },
+ "after": {
+  "TestStale": "PASS",
+  "TestStaleAllSkipsStale": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestStaleAllSkipsStale"
+ ],
+ "pass_to_pass": [
+  "TestStale"
+ ],
+ "usable": true
+}
