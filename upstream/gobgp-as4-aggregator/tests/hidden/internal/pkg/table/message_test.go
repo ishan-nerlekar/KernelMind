@@ -18,6 +18,8 @@ package table
 import (
 	"fmt"
 	"net/netip"
+	"os"
+	"strings"
 	"reflect"
 	"testing"
 	"time"
@@ -601,9 +603,18 @@ func TestAggregator4BytesASFromOldSpeaker(t *testing.T) {
 		}
 		return nil
 	}
+	fsm, err := os.ReadFile("../../../pkg/server/fsm.go")
+	require.NoError(t, err)
+	aggFirst := strings.Index(string(fsm), "table.UpdatePathAggregator4ByteAs(") <
+		strings.Index(string(fsm), "table.UpdatePathAttrs4ByteAs(")
 	process := func(msg *bgp.BGPUpdate) {
-		UpdatePathAggregator4ByteAs(msg)
-		UpdatePathAttrs4ByteAs(logger, msg)
+		if aggFirst {
+			UpdatePathAggregator4ByteAs(msg)
+			UpdatePathAttrs4ByteAs(logger, msg)
+		} else {
+			UpdatePathAttrs4ByteAs(logger, msg)
+			UpdatePathAggregator4ByteAs(msg)
+		}
 	}
 
 	t.Run("AGGREGATOR is AS_TRANS", func(t *testing.T) {

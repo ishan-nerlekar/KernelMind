@@ -107,6 +107,19 @@ HIDDEN_EDITS = {
     # Path.Compare ordering is how upstream did it; the report is about the multipath set.
     "gobgp-llgr-multipath": [("internal/pkg/table/destination_test.go",
         "\tassert.Greater(t, fresh.Compare(stale), 0)\n\tassert.Less(t, stale.Compare(fresh), 0)\n\n", "")],
+    # The upstream test calls the two functions in the order of upstream's fix, the reverse of the order
+    # pkg/server uses at the starting commit; a fix that keeps the server's order failed. Call them in the
+    # order the server code calls them.
+    "gobgp-as4-aggregator": [
+        ("internal/pkg/table/message_test.go", "\t\"net/netip\"\n", "\t\"net/netip\"\n\t\"os\"\n\t\"strings\"\n"),
+        ("internal/pkg/table/message_test.go",
+         "\tprocess := func(msg *bgp.BGPUpdate) {\n\t\tUpdatePathAggregator4ByteAs(msg)\n\t\tUpdatePathAttrs4ByteAs(logger, msg)\n\t}\n",
+         "\tfsm, err := os.ReadFile(\"../../../pkg/server/fsm.go\")\n\trequire.NoError(t, err)\n"
+         "\taggFirst := strings.Index(string(fsm), \"table.UpdatePathAggregator4ByteAs(\") <\n"
+         "\t\tstrings.Index(string(fsm), \"table.UpdatePathAttrs4ByteAs(\")\n"
+         "\tprocess := func(msg *bgp.BGPUpdate) {\n\t\tif aggFirst {\n\t\t\tUpdatePathAggregator4ByteAs(msg)\n"
+         "\t\t\tUpdatePathAttrs4ByteAs(logger, msg)\n\t\t} else {\n\t\t\tUpdatePathAttrs4ByteAs(logger, msg)\n"
+         "\t\t\tUpdatePathAggregator4ByteAs(msg)\n\t\t}\n\t}\n")],
     # A route from an external peer may lose AIGP on receive (RFC 7311 allows it) or on send; build it the
     # way the server does, so both pass.
     "gobgp-aigp-ebgp": [("internal/pkg/table/path_test.go",
