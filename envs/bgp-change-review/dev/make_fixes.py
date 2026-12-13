@@ -18,18 +18,21 @@ def write(kind: str, name: str, doc: str, files: list[str], extra: str = "", exp
           sources: dict[str, str] | None = None) -> None:
     d = TASK / kind / name
     shutil.rmtree(d, ignore_errors=True)
-    (d / "files" / "netgen").mkdir(parents=True)
+    d.mkdir(parents=True)
+    if files:
+        (d / "files" / "netgen").mkdir(parents=True)
     for f in files:
         shutil.copy(FIXED / f"{f}.py", d / "files" / "netgen" / f"{f}.py")
     for rel, text in (sources or {}).items():
         (d / "files" / rel).parent.mkdir(parents=True, exist_ok=True)
         (d / "files" / rel).write_text(text)
+    # git keeps no empty directories, so a control without files must not copy any
+    copy = 'cp -r "$(dirname "$0")/files/." "$APP/"\n' if files or sources else ""
     (d / "solve.sh").write_text(f"""#!/usr/bin/env bash
 # {doc}
 set -euo pipefail
 APP="${{APP_DIR:-/app}}"
-cp -r "$(dirname "$0")/files/." "$APP/"
-{extra}""")
+{copy}{extra}""")
     (d / "solve.sh").chmod(0o755)
     if expect:
         (d / "expect.txt").write_text("\n".join(expect) + "\n")
