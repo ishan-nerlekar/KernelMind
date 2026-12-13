@@ -1,0 +1,34 @@
+"""A provider outage must end the attempt as an infrastructure error (retried on resume), not a fail."""
+from pathlib import Path
+
+import pytest
+
+mini = pytest.importorskip("kernelmind.agents.mini")  # needs mini-swe-agent
+from kernelmind.task import load_task
+
+TASK = Path(__file__).resolve().parents[1] / "envs" / "bgp-best-path"
+
+
+class InternalServerError(Exception):  # same name as litellm's
+    pass
+
+
+class _Raising:
+    def __init__(self, exc):
+        self.exc, self.n_calls, self.cost = exc, 0, 0.0
+
+    def run(self, prompt):
+        raise self.exc
+
+
+@pytest.mark.parametrize("exc,infra", [(InternalServerError("nodename nor servname"), True),
+                                       (ValueError("bad tool call"), False)])
+def test_provider_outage_is_infra(monkeypatch, tmp_path, exc, infra):
+    monkeypatch.setattr(mini, "get_model", lambda *a, **k: None)
+    monkeypatch.setattr(mini, "DefaultAgent", lambda *a, **k: _Raising(exc))
+    agent = mini.MiniAgent("claude-haiku-5-5")
+    if infra:
+        with pytest.raises(InternalServerError):
+            agent.run(None, load_task(TASK), tmp_path)
+    else:
+        assert agent.run(None, load_task(TASK), tmp_path)["exit_status"].startswith("AgentError")

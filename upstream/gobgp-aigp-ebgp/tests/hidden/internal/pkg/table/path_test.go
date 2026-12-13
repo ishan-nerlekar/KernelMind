@@ -1007,6 +1007,11 @@ func TestUpdatePathAttrsAigp(t *testing.T) {
 				bgp.NewPathAttributeAigp([]bgp.AigpTLVInterface{bgp.NewAigpTLVIgpMetric(0)}),
 			}
 			path := NewPath(bgp.RF_IPv4_UC, tt.source, bgp.PathNLRI{NLRI: nlri}, false, attrs, time.Now(), false)
+			if tt.source == external {
+				paths := ProcessMessage(bgp.NewBGPUpdateMessage(nil, attrs, []bgp.PathNLRI{{NLRI: nlri}}), tt.source, time.Now(), false)
+				require.Len(t, paths, 1)
+				path = paths[0]
+			}
 			updated := UpdatePathAttrs(logger, global, tt.info, path)
 
 			assert.Equal(t, tt.want, updated.getPathAttr(bgp.BGP_ATTR_TYPE_AIGP) != nil)

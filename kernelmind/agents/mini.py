@@ -14,6 +14,10 @@ from ..env import Environment
 from ..task import Task
 from . import Agent, BudgetExceeded
 
+# LiteLLM exceptions raised when the provider is unreachable or failing (seen: a network drop mid-run).
+PROVIDER_OUTAGES = {"InternalServerError", "APIConnectionError", "ServiceUnavailableError", "Timeout",
+                    "RateLimitError"}
+
 SUBMIT = "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT"
 
 
@@ -88,6 +92,9 @@ class MiniAgent(Agent):
         except Exception as e:  # model/API errors end the attempt; the verifier still runs
             if "Global cost/call limit exceeded" in str(e):
                 raise BudgetExceeded(str(e)) from e
+            # Provider outages say nothing about the agent: re-raise so the attempt is an infra error, retried on resume.
+            if type(e).__name__ in PROVIDER_OUTAGES:
+                raise
             status = f"AgentError: {type(e).__name__}: {e}"
         return {"exit_status": status, "steps": agent.n_calls, "cost_usd": round(agent.cost, 4),
                 "cost_known": self.priced}

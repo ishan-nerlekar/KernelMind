@@ -97,6 +97,25 @@ def mine(clone: Path, sha: str) -> dict:
 
 
 TASKS = REPO / "upstream"
+# Upstream tests that check an implementation detail rather than the reported behaviour. Found by reading
+# failed attempts whose fix was correct but done another way; each is a grader fairness fix.
+SKIP = {
+    # nlriToPrefix's output for EVPN: a fix in PrefixCondition is just as correct.
+    "gobgp-evpn-prefix-set": ["TestNlriToPrefix"],
+}
+HIDDEN_EDITS = {
+    # Path.Compare ordering is how upstream did it; the report is about the multipath set.
+    "gobgp-llgr-multipath": [("internal/pkg/table/destination_test.go",
+        "\tassert.Greater(t, fresh.Compare(stale), 0)\n\tassert.Less(t, stale.Compare(fresh), 0)\n\n", "")],
+    # A route from an external peer may lose AIGP on receive (RFC 7311 allows it) or on send; build it the
+    # way the server does, so both pass.
+    "gobgp-aigp-ebgp": [("internal/pkg/table/path_test.go",
+        "\t\t\tpath := NewPath(bgp.RF_IPv4_UC, tt.source, bgp.PathNLRI{NLRI: nlri}, false, attrs, time.Now(), false)\n",
+        "\t\t\tpath := NewPath(bgp.RF_IPv4_UC, tt.source, bgp.PathNLRI{NLRI: nlri}, false, attrs, time.Now(), false)\n"
+        "\t\t\tif tt.source == external {\n"
+        "\t\t\t\tpaths := ProcessMessage(bgp.NewBGPUpdateMessage(nil, attrs, []bgp.PathNLRI{{NLRI: nlri}}), tt.source, time.Now(), false)\n"
+        "\t\t\t\trequire.Len(t, paths, 1)\n\t\t\t\tpath = paths[0]\n\t\t\t}\n")],
+}
 # pkg/server's full suite takes over ten minutes; run only the fix's tests there.
 NAMED_ONLY = {"./pkg/server"}
 
@@ -165,6 +184,12 @@ def build(clone: Path, sha: str, task_id: str) -> Path:
         out = hidden / f
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(sh(f"git show {full}:{f}", clone).stdout)
+    for f, old, new in HIDDEN_EDITS.get(task_id, []):
+        body = (hidden / f).read_text()
+        if body.count(old) != 1:
+            raise SystemExit(f"{task_id}: hidden edit for {f} does not match exactly once")
+        (hidden / f).write_text(body.replace(old, new))
+    skip = SKIP.get(task_id, [])
     src = [f for f in sh(f"git diff --name-only {full}^ {full}", clone).stdout.split() if f not in rec["test_files"]]
     (dst / "solution").mkdir()
     (dst / "solution" / "fix.patch").write_text(sh(f"git diff {full}^ {full} -- " + " ".join(src), clone).stdout)
@@ -172,7 +197,9 @@ def build(clone: Path, sha: str, task_id: str) -> Path:
                                                'cd "${APP_DIR:-/app}"\ngit apply --whitespace=nowarn "$(dirname "$0")/fix.patch"\n')
     runs = []
     for pkg, names in rec["tests"].items():
+        names = [n for n in names if n not in skip]
         sel = f" -run '^({'|'.join(names)})$'" if pkg in NAMED_ONLY else ""
+        sel += f" -skip '^({'|'.join(skip)})$'" if skip and pkg not in NAMED_ONLY else ""
         runs.append(f'timeout 900 go test -count=1 -timeout 600s -v{sel} {pkg} >> "$LOGS/go-test.log" 2>&1 || status=1')
     (dst / "tests" / "test.sh").write_text(TEST_SH.format(runs="\n".join(runs)))
     (dst / "environment" / "Dockerfile").write_text(DOCKERFILE.format(pkgs=" ".join(rec["tests"])))
@@ -180,7 +207,7 @@ def build(clone: Path, sha: str, task_id: str) -> Path:
         f.chmod(0o755)
     toml = (f'id = "{task_id}"\ntier = 3\nroot_cause = "upstream-bug"\norigin = "upstream-fix"\nlanguage = "go"\n'
             f'substrate = "gobgp"\ncategory = "networking"\nupstream = "osrg/gobgp {full}"\n'
-            f'summary = {json.dumps(rec["subject"])}\nstarter_fails_on = {json.dumps(rec["fail_to_pass"])}\n\n'
+            f'summary = {json.dumps(rec["subject"])}\nstarter_fails_on = {json.dumps([t for t in rec["fail_to_pass"] if t not in skip])}\n\n'
             f'[limits]\nstep_limit = 150\nagent_timeout_sec = 3600\ntest_timeout_sec = 1200\n')
     (dst / "task.toml").write_text(toml)
     return dst

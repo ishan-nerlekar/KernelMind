@@ -7,7 +7,7 @@ substrate = "gobgp"
 category = "networking"
 upstream = "osrg/gobgp 1c98a37da05047de50cfebd5105245e68ae6342d"
 summary = "table: match prefix sets against EVPN routes"
-starter_fails_on = ["TestNlriToPrefix", "TestPolicyRejectOnlyPrefixSet", "TestPrefixSetMatchEVPN"]
+starter_fails_on = ["TestPolicyRejectOnlyPrefixSet", "TestPrefixSetMatchEVPN"]
 
 [limits]
 step_limit = 150
