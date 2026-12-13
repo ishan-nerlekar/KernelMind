@@ -2,7 +2,9 @@
 # Hidden verifier. Restarts the lab from pristine copies (tests/lab), with only edge1's config taken
 # from the agent's workspace, then checks routing behaviour at the other routers, including routes
 # announced only after the agent finished. Reward 1 only if every check passes.
-set -uo pipefail
+# No pipefail: `rib | grep -q` ends as soon as grep matches, and the SIGPIPE that gives the writer would
+# turn a match into a failure.
+set -u
 APP="${APP_DIR:-/app}"; T="${TESTS_DIR:-/tests}"; LOGS="${LOGS_DIR:-/logs/verifier}"
 mkdir -p "$LOGS"
 export NETLAB_ROOT="$T/lab" NETLAB_EDGE="$APP/net/edge1.toml" NETLAB_LOG=/tmp/km-verify-lab
