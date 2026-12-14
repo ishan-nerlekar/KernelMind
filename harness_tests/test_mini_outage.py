@@ -32,3 +32,12 @@ def test_provider_outage_is_infra(monkeypatch, tmp_path, exc, infra):
             agent.run(None, load_task(TASK), tmp_path)
     else:
         assert agent.run(None, load_task(TASK), tmp_path)["exit_status"].startswith("AgentError")
+
+
+def test_model_price_from_env(monkeypatch):
+    import litellm
+    model = "openrouter/qwen/test-unpriced-model"
+    monkeypatch.setenv("KM_MODEL_PRICE", "0.15,0.60")
+    agent = mini.MiniAgent(model)
+    assert agent.priced
+    assert litellm.cost_per_token(model=model, prompt_tokens=10**6, completion_tokens=10**6) == (0.15, 0.6)

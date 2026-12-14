@@ -2,6 +2,7 @@
 only command execution is routed into our sandboxed Environment."""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import yaml
@@ -55,6 +56,12 @@ class MiniAgent(Agent):
         self.config = yaml.safe_load(config_path.read_text())
         # Local (Ollama) or very new models have no price in LiteLLM's table. Record $0 instead of
         # crashing; the per-attempt step limit still bounds the run.
+        # KM_MODEL_PRICE="<input>,<output>" in USD per million tokens prices a model LiteLLM doesn't know,
+        # so --max-cost and --cost-per-attempt still apply (e.g. Qwen through OpenRouter).
+        if os.environ.get("KM_MODEL_PRICE"):
+            cin, cout = (float(x) / 1e6 for x in os.environ["KM_MODEL_PRICE"].split(","))
+            litellm.register_model({model: {"input_cost_per_token": cin, "output_cost_per_token": cout,
+                                            "litellm_provider": model.split("/", 1)[0], "mode": "chat"}})
         self.priced = model in litellm.model_cost or model.split("/", 1)[-1] in litellm.model_cost
         if not self.priced:
             self.config.setdefault("model", {})["cost_tracking"] = "ignore_errors"
