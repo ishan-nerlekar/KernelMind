@@ -41,3 +41,29 @@ Of the 16 failed attempts, 12 were the benchmark's fault, not the agent's:
 Fixes are in `tools/upstream_bugs.py` (`SKIP`, `HIDDEN_EDITS`) and the instructions. Every grader change was
 checked both ways: the reference still passes, the starter still fails, and the agent's diff that exposed it
 now passes.
+
+## A small open model (Dec 2026): Qwen3-Coder-30B-A3B
+
+| Model | Solved | Attempts | Counted cost |
+|---|---|---|---|
+| openrouter/qwen/qwen3-coder-30b-a3b-instruct | 3 of 44 attempts (6.8%); 3 of 22 tasks at least once | 2 each | $6.67 (priced with `KM_MODEL_PRICE=0.15,0.60`) |
+
+Solved once each: defined-set-replace, llgr-stale-twice, rtc-duplicate. A sample of 6 failures was read against
+the graders, and all 6 were the agent's:
+
+- gr-rejected-withdraw: the plain skip that the upstream commit explains leaves rejected paths in the Adj-RIB-In.
+- aigp-ebgp: a helper that was never called.
+- llgr-multipath: only one of the two code paths fixed.
+- ipv4-mapped-neighbor: only the incoming connection fixed, not the neighbor's state.
+- roa-timer: the ROAs still deleted.
+- gr-stale-kept: the stale routes never dropped.
+
+Two attempts ended in RepeatedFormatError: the model wrote a plan three times without calling a tool. The saved
+responses show real text from two providers, so these count as the model's failures.
+
+Habits seen across the failures: editing a `.backup` copy instead of the real file, leaving scripts and copies in
+the tree, and rewriting whole files.
+
+For RL this is the bottom of the range: Haiku solves 18/22 and Sonnet 22/22, while a 30B coder gets a signal on 3
+tasks at 2 samples. With 8–16 samples per task (GRPO) some more tasks would show up; a mid-size model would land
+nearer the middle.
