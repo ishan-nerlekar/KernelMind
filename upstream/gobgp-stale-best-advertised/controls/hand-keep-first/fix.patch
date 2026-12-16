@@ -1,0 +1,23 @@
+--- a/internal/pkg/table/message.go
++++ b/internal/pkg/table/message.go
+@@ -610,6 +610,9 @@
+ 		if useRemoteID {
+ 			k.Id = path.remoteID
+ 		}
++		if !bgp.IsAddPathEnabled(false, path.GetFamily(), options) {
++			k.Id = 0
++		}
+ 		return k
+ 	}
+ 
+@@ -621,7 +624,9 @@
+ 		if path == nil || path.IsEOR() {
+ 			continue
+ 		}
+-		last[key(path)] = path
++		if _, ok := last[key(path)]; !ok {
++			last[key(path)] = path
++		}
+ 	}
+ 
+ 	m := make(map[bgp.Family]*packer)

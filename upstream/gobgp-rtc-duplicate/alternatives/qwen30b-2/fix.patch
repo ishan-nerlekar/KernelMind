@@ -1,0 +1,13 @@
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index 4e0c6da..737fcde 100644
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -1402,7 +1402,7 @@ func (s *BgpServer) processRTCMembership(peer *peer, path *table.Path) {
+ 
+ 	rtKnownAfter := hasRt(rt)
+ 
+-	if !path.IsWithdraw && rtKnownBefore || path.IsWithdraw && rtKnownAfter {
++	if rtKnownBefore == rtKnownAfter {
+ 		return
+ 	}
+ 

@@ -1,0 +1,24 @@
+diff --git a/internal/pkg/table/policy.go b/internal/pkg/table/policy.go
+index 550dfbe..9ffdad7 100644
+--- a/internal/pkg/table/policy.go
++++ b/internal/pkg/table/policy.go
+@@ -4526,7 +4526,18 @@ func (r *RoutingPolicy) AddDefinedSet(s DefinedSet, replace bool) error {
+ 				return err
+ 			}
+ 		} else {
+-			m[s.Name()] = s
++			// When replace is true, we use proper set replacement logic
++			// to make sure existing policies referencing this set get updated properly
++			if d, ok := m[s.Name()]; ok && replace {
++				// Attempt to use the Replace method to properly update set contents
++				err := d.Replace(s)
++				if err != nil {
++					// Fallback to direct assignment if Replace fails for some reason
++					m[s.Name()] = s
++				}
++			} else {
++				m[s.Name()] = s
++			}
+ 		}
+ 	}
+ 	return nil

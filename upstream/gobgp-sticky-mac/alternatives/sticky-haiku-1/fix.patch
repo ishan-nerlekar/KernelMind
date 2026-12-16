@@ -1,0 +1,57 @@
+diff --git a/internal/pkg/table/table_manager.go b/internal/pkg/table/table_manager.go
+index 01f5ac2..0fa1c0a 100644
+--- a/internal/pkg/table/table_manager.go
++++ b/internal/pkg/table/table_manager.go
+@@ -388,6 +388,11 @@ func (manager *TableManager) handleMacMobility(path *Path) []*Path {
+ 		if !path2.IsLocal() || path2.GetNlri().(*bgp.EVPNNLRI).RouteType != bgp.EVPN_ROUTE_TYPE_MAC_IP_ADVERTISEMENT {
+ 			continue
+ 		}
++		// RFC7432 15.2: a MAC advertised as static (sticky) is not subject
++		// to MAC moves, so a remote advertisement must not withdraw it.
++		if isStickyMacMobilityPath(path2) {
++			continue
++		}
+ 		e2, et2, m2, s2, i2 := f(path2)
+ 		if et1 == et2 && bytes.Equal(m1, m2) && !bytes.Equal(e1.Value, e2.Value) {
+ 			if s1 > s2 || s1 == s2 && i1.Compare(i2) < 0 {
+@@ -398,6 +403,17 @@ func (manager *TableManager) handleMacMobility(path *Path) []*Path {
+ 	return pathList
+ }
+ 
++// isStickyMacMobilityPath reports whether the path carries a MAC Mobility
++// extended community marked sticky (static MAC).
++func isStickyMacMobilityPath(path *Path) bool {
++	for _, ec := range path.GetExtCommunities() {
++		if t, st := ec.GetTypes(); t == bgp.EC_TYPE_EVPN && st == bgp.EC_SUBTYPE_MAC_MOBILITY {
++			return ec.(*bgp.MacMobilityExtended).IsSticky
++		}
++	}
++	return false
++}
++
+ // getTables returns the list of tables for the given routing families.
+ // must be called under read lock
+ func (manager *TableManager) getTables(list ...bgp.Family) []*Table {
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index 2faa55b..6d6fa21 100644
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -2816,7 +2816,17 @@ func (s *BgpServer) fixupApiPath(vrfId string, pathList []*table.Path) error {
+ 					pm := getMacMobilityExtendedCommunity(r.ETag, r.MacAddress, []*table.Path{path})
+ 					if pm == nil {
+ 						path.SetExtCommunities([]bgp.ExtendedCommunityInterface{m}, false)
+-					} else if pm != nil && pm.Sequence < m.Sequence {
++					} else if isSticky := func() bool {
++						for _, ec := range path.GetExtCommunities() {
++							if t, st := ec.GetTypes(); t == bgp.EC_TYPE_EVPN && st == bgp.EC_SUBTYPE_MAC_MOBILITY {
++								return ec.(*bgp.MacMobilityExtended).IsSticky
++							}
++						}
++						return false
++					}(); isSticky {
++						// RFC7432 15.2: a static MAC is not subject to MAC
++						// moves, so its sequence number is not checked.
++					} else if pm.Sequence < m.Sequence {
+ 						return fmt.Errorf("invalid MAC mobility sequence number")
+ 					}
+ 				}

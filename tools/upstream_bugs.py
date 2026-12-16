@@ -131,6 +131,16 @@ HIDDEN_EDITS = {
 }
 # pkg/server's full suite takes over ten minutes; run only the fix's tests there.
 NAMED_ONLY = {"./pkg/server"}
+# ...plus the existing tests of the function the fix changes, so a fix that breaks its other cases fails there too.
+# Found by hand-written wrong fixes the named tests let through (tools/upstream_controls.py).
+# Fix tests that panic on the starter: the log then has no "--- FAIL" line for them, so they cannot be expected there.
+STARTER_PANICS = {"gobgp-llgr-only-family": ["TestHandleFSMMessage_LLGROnlyFamily"]}
+EXTRA_TESTS = {
+    # filterPathFromSourcePeer: the parallel-session and iBGP cases.
+    "gobgp-same-router-id": ["TestFilterpath.*"],
+    # the ROA manager's other lifetime and reload cases.
+    "gobgp-roa-timer": ["TestROAManager.*"],
+}
 
 DOCKERFILE = """FROM golang:1.25-bookworm
 ENV GOTOOLCHAIN=local GOFLAGS=-mod=mod CGO_ENABLED=1
@@ -210,7 +220,7 @@ def build(clone: Path, sha: str, task_id: str) -> Path:
                                                'cd "${APP_DIR:-/app}"\ngit apply --whitespace=nowarn "$(dirname "$0")/fix.patch"\n')
     runs = []
     for pkg, names in rec["tests"].items():
-        names = [n for n in names if n not in skip]
+        names = [n for n in names if n not in skip] + (EXTRA_TESTS.get(task_id, []) if pkg in NAMED_ONLY else [])
         sel = f" -run '^({'|'.join(names)})$'" if pkg in NAMED_ONLY else ""
         sel += f" -skip '^({'|'.join(skip)})$'" if skip and pkg not in NAMED_ONLY else ""
         runs.append(f'timeout 900 go test -count=1 -timeout 600s -v{sel} {pkg} >> "$LOGS/go-test.log" 2>&1 || status=1')
@@ -220,7 +230,7 @@ def build(clone: Path, sha: str, task_id: str) -> Path:
         f.chmod(0o755)
     toml = (f'id = "{task_id}"\ntier = 3\nroot_cause = "upstream-bug"\norigin = "upstream-fix"\nlanguage = "go"\n'
             f'substrate = "gobgp"\ncategory = "networking"\nupstream = "osrg/gobgp {full}"\n'
-            f'summary = {json.dumps(rec["subject"])}\nstarter_fails_on = {json.dumps([t for t in rec["fail_to_pass"] if t not in skip])}\n\n'
+            f'summary = {json.dumps(rec["subject"])}\nstarter_fails_on = {json.dumps([t for t in rec["fail_to_pass"] if t not in skip + STARTER_PANICS.get(task_id, [])])}\n\n'
             f'[limits]\nstep_limit = 150\nagent_timeout_sec = 3600\ntest_timeout_sec = 1200\n')
     (dst / "task.toml").write_text(toml)
     return dst

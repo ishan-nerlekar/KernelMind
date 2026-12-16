@@ -1,0 +1,15 @@
+diff --git a/internal/pkg/table/path.go b/internal/pkg/table/path.go
+index 372b988..c81df14 100644
+--- a/internal/pkg/table/path.go
++++ b/internal/pkg/table/path.go
+@@ -986,7 +986,9 @@ func (path *Path) PrependAsn(asn uint32, repeat uint8, confed bool) {
+ 			if int(repeat)+len(asList) > 255 {
+ 				repeat = uint8(255 - len(asList))
+ 			}
+-			newAsList := append(asns[:int(repeat)], asList...)
++			newAsList := make([]uint32, 0, int(repeat)+len(asList))
++			newAsList = append(newAsList, asns[:int(repeat)]...)
++			newAsList = append(newAsList, asList...)
+ 			asPath.Value[0] = bgp.NewAs4PathParam(segType, newAsList)
+ 			asns = asns[int(repeat):]
+ 		}

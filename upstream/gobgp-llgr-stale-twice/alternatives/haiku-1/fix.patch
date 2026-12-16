@@ -1,0 +1,15 @@
+diff --git a/internal/pkg/table/adj.go b/internal/pkg/table/adj.go
+index 7f70129..bf57ed0 100644
+--- a/internal/pkg/table/adj.go
++++ b/internal/pkg/table/adj.go
+@@ -334,6 +334,10 @@ func (adj *AdjRib) MarkLLGRStaleOrDrop(rfList []bgp.Family) []*Path {
+ 				if !p.IsRejected() {
+ 					pathList = append(pathList, n)
+ 				}
++			} else if p.IsLLGRStale() {
++				// Already stale (sent by the peer or marked by an earlier
++				// restart): leave it as is and do not re-announce it.
++				continue
+ 			} else {
+ 				n := p.Clone(false)
+ 				n.SetRejected(p.IsRejected())

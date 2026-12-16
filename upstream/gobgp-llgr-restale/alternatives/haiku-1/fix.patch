@@ -1,0 +1,16 @@
+diff --git a/internal/pkg/table/adj.go b/internal/pkg/table/adj.go
+index 2487bce..ff58c81 100644
+--- a/internal/pkg/table/adj.go
++++ b/internal/pkg/table/adj.go
+@@ -300,6 +300,11 @@ func (adj *AdjRib) StaleAll(rfList []bgp.Family) []*Path {
+ 	pathList := make([]*Path, 0, adj.Count(rfList))
+ 	adj.walkActive(rfList, func(d *destination) bool {
+ 		for i, p := range d.knownPathList {
++			// A path that is already stale was marked, and propagated,
++			// when it was first marked. Leave it alone.
++			if p.IsStale() {
++				continue
++			}
+ 			n := p.Clone(false)
+ 			n.MarkStale(true)
+ 			n.SetRejected(p.IsRejected())

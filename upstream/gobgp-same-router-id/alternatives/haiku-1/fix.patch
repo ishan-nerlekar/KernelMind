@@ -1,0 +1,17 @@
+diff --git a/pkg/server/peer.go b/pkg/server/peer.go
+index 8e7626f..a6ec11e 100644
+--- a/pkg/server/peer.go
++++ b/pkg/server/peer.go
+@@ -609,7 +609,11 @@ func (peer *peer) filterPathFromSourcePeer(path, old *table.Path) *table.Path {
+ 	// (whichever is not the new best path), we fail to send a withdraw towards
+ 	// B, and the route is "stuck".
+ 	// TODO: considerations for RFC6286
+-	if peer.routerID() != path.GetSource().ID {
++	// Router IDs are only unique within an AS, so a router ID match alone does
++	// not identify the source peer: two eBGP peers in different ASes may share
++	// the same router ID. Parallel sessions to the same router always share the
++	// same remote AS, so also requiring an AS match keeps them working.
++	if src := path.GetSource(); peer.routerID() != src.ID || (!path.IsLocal() && src.AS != peer.AS()) {
+ 		return path
+ 	}
+ 

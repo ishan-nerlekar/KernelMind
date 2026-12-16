@@ -1,0 +1,29 @@
+diff --git a/internal/pkg/table/path.go b/internal/pkg/table/path.go
+index fe8b7ad..84405e4 100644
+--- a/internal/pkg/table/path.go
++++ b/internal/pkg/table/path.go
+@@ -1558,6 +1558,24 @@ func nlriToPrefix(nlri bgp.NLRI) netip.Prefix {
+ 		}
+ 		binary.BigEndian.PutUint64(addr[4:12], rtKey)
+ 		return netip.PrefixFrom(netip.AddrFrom16(addr), int(T.Length))
++	case *bgp.EVPNNLRI:
++		// Handle EVPN routes that carry IP addresses
++		switch route := T.RouteTypeData.(type) {
++		case *bgp.EVPNMacIPAdvertisementRoute:
++			// EVPN Type 2: MAC/IP Advertisement - return the IP address as /32 or /128
++			if route.IPAddress.IsValid() {
++				mask := 32
++				if route.IPAddress.Is6() {
++					mask = 128
++				}
++				return netip.PrefixFrom(route.IPAddress, mask)
++			}
++		case *bgp.EVPNIPPrefixRoute:
++			// EVPN Type 5: IP Prefix Advertisement - return the IP prefix
++			if route.IPPrefix.IsValid() {
++				return netip.PrefixFrom(route.IPPrefix, int(route.IPPrefixLength))
++			}
++		}
+ 	}
+ 	return netip.Prefix{}
+ }

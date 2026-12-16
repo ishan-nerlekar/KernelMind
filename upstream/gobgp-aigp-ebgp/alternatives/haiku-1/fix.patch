@@ -1,0 +1,58 @@
+diff --git a/internal/pkg/table/path.go b/internal/pkg/table/path.go
+index 2896d1b..c84257c 100644
+--- a/internal/pkg/table/path.go
++++ b/internal/pkg/table/path.go
+@@ -341,10 +341,24 @@ func updateLinkLocalNexthop(info *PeerInfo, path *Path) {
+ }
+ 
+ func UpdatePathAttrs(logger *slog.Logger, global *oc.Global, info *PeerInfo, original *Path) *Path {
++	// RFC 7311: AIGP is never sent on an eBGP session other than a
++	// confederation one. It is not a per-session setting in GoBGP, so this is
++	// the default. A route server client is eBGP too, so it is covered as well.
++	stripAigp := original.getPathAttr(bgp.BGP_ATTR_TYPE_AIGP) != nil &&
++		info.PeerType == oc.PEER_TYPE_EXTERNAL && !global.IsConfederationMember(info.AS)
++
+ 	if info.RouteServerClient {
+-		return original
++		if !stripAigp {
++			return original
++		}
++		path := original.Clone(original.IsWithdraw)
++		path.delPathAttr(bgp.BGP_ATTR_TYPE_AIGP)
++		return path
+ 	}
+ 	path := original.Clone(original.IsWithdraw)
++	if stripAigp {
++		path.delPathAttr(bgp.BGP_ATTR_TYPE_AIGP)
++	}
+ 
+ 	for _, a := range path.GetPathAttrs() {
+ 		if _, y := bgp.PathAttrFlags[a.GetType()]; !y {
+diff --git a/internal/pkg/table/table_manager.go b/internal/pkg/table/table_manager.go
+index 210b5ef..7b4ef86 100644
+--- a/internal/pkg/table/table_manager.go
++++ b/internal/pkg/table/table_manager.go
+@@ -60,6 +60,12 @@ func ProcessMessage(m *bgp.BGPMessage, peerInfo *PeerInfo, timestamp time.Time,
+ 	// it is removed too.
+ 	external := peerInfo != nil && peerInfo.PeerType == oc.PEER_TYPE_EXTERNAL && !peerInfo.RouteServerClient
+ 
++	// RFC 7311: AIGP is enabled on iBGP and confederation-eBGP sessions only.
++	// On any other eBGP session it is an unrecognized non-transitive
++	// attribute, so it is ignored when received. Unlike the attributes
++	// above, this holds for a route server client too, as it is still eBGP.
++	aigpOff := peerInfo != nil && peerInfo.PeerType == oc.PEER_TYPE_EXTERNAL && !peerInfo.Confederation
++
+ 	// The next hops are kept out of the path attributes, so all the paths
+ 	// of the update share one attribute list and one hash.
+ 	attrs := make([]bgp.PathAttributeInterface, 0, len(update.PathAttributes))
+@@ -78,6 +84,10 @@ func ProcessMessage(m *bgp.BGPMessage, peerInfo *PeerInfo, timestamp time.Time,
+ 			if !external {
+ 				attrs = append(attrs, attr)
+ 			}
++		case *bgp.PathAttributeAigp:
++			if !aigpOff {
++				attrs = append(attrs, attr)
++			}
+ 		default:
+ 			attrs = append(attrs, attr)
+ 		}

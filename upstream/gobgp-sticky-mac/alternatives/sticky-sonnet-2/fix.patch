@@ -1,0 +1,53 @@
+diff --git a/internal/pkg/table/table_manager.go b/internal/pkg/table/table_manager.go
+index 01f5ac2..fa0a22d 100644
+--- a/internal/pkg/table/table_manager.go
++++ b/internal/pkg/table/table_manager.go
+@@ -352,6 +352,21 @@ func (manager *TableManager) Update(newPath *Path) []*Update {
+ // compare its own IP address with the IP address of the remote PE and
+ // will select the lowest IP.  If its own route is not the best one, it
+ // will withdraw the route.
++func isStickyMac(path *Path) bool {
++	for _, ec := range path.GetExtCommunities() {
++		if m, ok := ec.(*bgp.MacMobilityExtended); ok && m.IsSticky {
++			return true
++		}
++	}
++	return false
++}
++
++// IsStickyMac returns true if the path carries a MAC Mobility extended
++// community marked as static (sticky).
++func IsStickyMac(path *Path) bool {
++	return isStickyMac(path)
++}
++
+ func (manager *TableManager) handleMacMobility(path *Path) []*Path {
+ 	pathList := make([]*Path, 0)
+ 	nlri := path.GetNlri().(*bgp.EVPNNLRI)
+@@ -388,6 +403,10 @@ func (manager *TableManager) handleMacMobility(path *Path) []*Path {
+ 		if !path2.IsLocal() || path2.GetNlri().(*bgp.EVPNNLRI).RouteType != bgp.EVPN_ROUTE_TYPE_MAC_IP_ADVERTISEMENT {
+ 			continue
+ 		}
++		// RFC7432 15.2: a MAC advertised as static is not subject to MAC moves.
++		if isStickyMac(path2) {
++			continue
++		}
+ 		e2, et2, m2, s2, i2 := f(path2)
+ 		if et1 == et2 && bytes.Equal(m1, m2) && !bytes.Equal(e1.Value, e2.Value) {
+ 			if s1 > s2 || s1 == s2 && i1.Compare(i2) < 0 {
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index 2faa55b..043edc1 100644
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -2808,6 +2808,11 @@ func (s *BgpServer) fixupApiPath(vrfId string, pathList []*table.Path) error {
+ 			switch r := nlri.RouteTypeData.(type) {
+ 			case *bgp.EVPNMacIPAdvertisementRoute:
+ 				// MAC Mobility Extended Community
++				// RFC7432 15.2: a static MAC is not subject to MAC moves, so
++				// it is accepted whatever sequence numbers other routes carry.
++				if table.IsStickyMac(path) {
++					continue
++				}
+ 				var paths []*table.Path
+ 				for _, ec := range path.GetRouteTargets() {
+ 					paths = append(paths, s.globalRib.GetPathListWithMac(table.GLOBAL_RIB_NAME, 0, []bgp.Family{bgp.RF_EVPN}, ec, r.MacAddress)...)

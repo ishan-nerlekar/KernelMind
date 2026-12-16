@@ -1,0 +1,31 @@
+diff --git a/internal/pkg/table/table_manager.go b/internal/pkg/table/table_manager.go
+index 01f5ac2..e6687ce 100644
+--- a/internal/pkg/table/table_manager.go
++++ b/internal/pkg/table/table_manager.go
+@@ -359,6 +359,16 @@ func (manager *TableManager) handleMacMobility(path *Path) []*Path {
+ 		return nil
+ 	}
+ 
++	// RFC7432 15.2: a MAC advertised as static (sticky) is not subject to MAC moves.
++	isSticky := func(p *Path) bool {
++		for _, ec := range p.GetExtCommunities() {
++			if m, ok := ec.(*bgp.MacMobilityExtended); ok && m.IsSticky {
++				return true
++			}
++		}
++		return false
++	}
++
+ 	f := func(p *Path) (bgp.EthernetSegmentIdentifier, uint32, net.HardwareAddr, int, netip.Addr) {
+ 		nlri := p.GetNlri().(*bgp.EVPNNLRI)
+ 		d := nlri.RouteTypeData.(*bgp.EVPNMacIPAdvertisementRoute)
+@@ -388,6 +398,9 @@ func (manager *TableManager) handleMacMobility(path *Path) []*Path {
+ 		if !path2.IsLocal() || path2.GetNlri().(*bgp.EVPNNLRI).RouteType != bgp.EVPN_ROUTE_TYPE_MAC_IP_ADVERTISEMENT {
+ 			continue
+ 		}
++		if isSticky(path2) {
++			continue
++		}
+ 		e2, et2, m2, s2, i2 := f(path2)
+ 		if et1 == et2 && bytes.Equal(m1, m2) && !bytes.Equal(e1.Value, e2.Value) {
+ 			if s1 > s2 || s1 == s2 && i1.Compare(i2) < 0 {

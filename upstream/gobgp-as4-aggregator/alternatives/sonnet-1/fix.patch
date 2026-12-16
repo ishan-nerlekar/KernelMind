@@ -1,0 +1,44 @@
+diff --git a/internal/pkg/table/message.go b/internal/pkg/table/message.go
+index ca3704f..5b1a74d 100644
+--- a/internal/pkg/table/message.go
++++ b/internal/pkg/table/message.go
+@@ -144,6 +144,18 @@ func UpdatePathAttrs4ByteAs(logger *slog.Logger, msg *bgp.BGPUpdate) {
+ 		}
+ 	}
+ 
++	// RFC 6793 4.2.3
++	//
++	// If the AGGREGATOR attribute carries an AS number other than AS_TRANS,
++	// AS4_AGGREGATOR and AS4_PATH are ignored.
++	if as4Attr != nil {
++		for _, attr := range msg.PathAttributes {
++			if agg, ok := attr.(*bgp.PathAttributeAggregator); ok && agg.Value.AS != bgp.AS_TRANS {
++				return
++			}
++		}
++	}
++
+ 	if asAttr == nil || as4Attr == nil {
+ 		return
+ 	}
+@@ -297,13 +309,15 @@ func UpdatePathAggregator4ByteAs(msg *bgp.BGPUpdate) error {
+ 		return nil
+ 	}
+ 
+-	if aggAttr == nil && agg4Attr != nil {
+-		return bgp.NewMessageError(bgp.BGP_ERROR_UPDATE_MESSAGE_ERROR, bgp.BGP_ERROR_SUB_MALFORMED_ATTRIBUTE_LIST, nil, "AS4 AGGREGATOR attribute exists, but AGGREGATOR doesn't")
+-	}
+-
+ 	if agg4Attr != nil {
+ 		msg.PathAttributes = append(msg.PathAttributes[:agg4AttrPos], msg.PathAttributes[agg4AttrPos+1:]...)
+-		aggAttr.Value.AS = agg4Attr.Value.AS
++		// RFC 6793 4.2.3
++		//
++		// AS4_AGGREGATOR is used only if AGGREGATOR carries AS_TRANS.
++		// Otherwise (including no AGGREGATOR at all) it is ignored.
++		if aggAttr != nil && aggAttr.Value.AS == bgp.AS_TRANS {
++			aggAttr.Value.AS = agg4Attr.Value.AS
++		}
+ 	}
+ 	return nil
+ }

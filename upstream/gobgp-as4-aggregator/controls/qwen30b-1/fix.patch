@@ -1,0 +1,16 @@
+diff --git a/pkg/packet/bgp/bgp.go b/pkg/packet/bgp/bgp.go
+index 09966e2..7356ebc 100644
+--- a/pkg/packet/bgp/bgp.go
++++ b/pkg/packet/bgp/bgp.go
+@@ -17779,7 +17779,10 @@ func getErrorHandlingFromPathAttribute(t BGPAttrType) ErrorHandling {
+ 	case BGP_ATTR_TYPE_AGGREGATOR:
+ 		return ERROR_HANDLING_ATTRIBUTE_DISCARD
+ 	case BGP_ATTR_TYPE_AS4_AGGREGATOR:
+-		return ERROR_HANDLING_TREAT_AS_WITHDRAW
++		// RFC 6793 4.2.3: In 2-byte AS peer mode, an isolated AS4_AGGREGATOR
++		// (without regular AGGREGATOR) should be treated as an attribute to avoid session reset.
++		// The actual handling according to RFC is to ignore it anyway.
++		return ERROR_HANDLING_ATTRIBUTE_DISCARD
+ 	case BGP_ATTR_TYPE_COMMUNITIES:
+ 		return ERROR_HANDLING_TREAT_AS_WITHDRAW
+ 	case BGP_ATTR_TYPE_ORIGINATOR_ID:

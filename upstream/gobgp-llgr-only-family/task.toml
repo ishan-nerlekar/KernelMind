@@ -7,7 +7,7 @@ substrate = "gobgp"
 category = "networking"
 upstream = "osrg/gobgp 9208bd23d31296808b458ef45e567fdb0e9375c2"
 summary = "gr: keep the routes of a family only in the LLGR Capability"
-starter_fails_on = ["TestHelper_SessionDownLLGROnly", "TestHelper_SessionDownLLGROnlyConsecutive", "TestHelper_SessionDownLLGRWithoutGRFamilies", "TestHandleFSMMessage_LLGROnlyFamily"]
+starter_fails_on = ["TestHelper_SessionDownLLGROnly", "TestHelper_SessionDownLLGROnlyConsecutive", "TestHelper_SessionDownLLGRWithoutGRFamilies"]
 
 [limits]
 step_limit = 150

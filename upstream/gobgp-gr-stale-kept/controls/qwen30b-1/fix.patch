@@ -1,0 +1,18 @@
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index dd7fb04..e7ef949 100644
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -1895,6 +1895,13 @@ func (s *BgpServer) handleFSMMessage(peer *peer, e *fsmMsg) {
+ 
+ 				gracefulFamilies, dropFamilies = peer.forwardingPreservedFamilies()
+ 				s.propagateUpdate(peer, peer.StaleAll(gracefulFamilies))
++                                // Clean up stale routes for families that are no longer preserved
++                                if len(dropFamilies) > 0 {
++                                        staleRoutes := peer.adjRibIn.DropStale(dropFamilies)
++                                        if len(staleRoutes) > 0 {
++                                                s.propagateUpdate(peer, staleRoutes)
++                                        }
++                                }
+ 			} else {
+ 				dropFamilies = peer.configuredRFlist()
+ 			}

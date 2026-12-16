@@ -1,0 +1,56 @@
+diff --git a/internal/pkg/table/table.go b/internal/pkg/table/table.go
+index 211843a..348716d 100644
+--- a/internal/pkg/table/table.go
++++ b/internal/pkg/table/table.go
+@@ -593,23 +593,22 @@ func (t *Table) update(newPath *Path, selectionOptions oc.RouteSelectionOptionsC
+ // update. It must be called immediately after dst.Calculate so that
+ // OldKnownPathList and KnownPathList reflect the state before and after the
+ // change respectively.
++//
++// The index holds every ADD-PATH path (RemoteID != 0) still known for the
++// destination, plus the current best path when it has no path ID. The two
++// kinds are tracked independently, because a best path can change without
++// the paths that carry a path ID changing, and the reverse.
+ func (t *Table) updateVPNIdx(u *Update, newPath, oldPath *Path) {
+ 	if t.vpnIdx == nil {
+ 		return
+ 	}
+-	if newPath.RemoteID() != 0 {
+-		// ADD-PATH: each (source, path-ID) pair is a distinct entry.
+-		// oldPath is the previous path with the same (source, path-ID) returned by
+-		// implicitWithdraw (non-withdrawal) or explicitWithdraw (withdrawal).
+-		if newPath.IsWithdraw {
+-			t.vpnIdx.UnregisterPath(oldPath)
+-		} else {
+-			t.vpnIdx.UnregisterPath(oldPath)
+-			t.vpnIdx.RegisterPath(newPath)
+-		}
+-		return
++	// oldPath is the previous path with the same (source, path-ID) returned by
++	// implicitWithdraw (non-withdrawal) or explicitWithdraw (withdrawal). Only
++	// an ADD-PATH entry is tracked by its own key here; a path without a path
++	// ID is tracked only while it is the best, which is handled below.
++	if oldPath != nil && oldPath.RemoteID() != 0 {
++		t.vpnIdx.UnregisterPath(oldPath)
+ 	}
+-	// No-add-path: track only the best path per NLRI.
+ 	// KnownPathList is sorted by computeKnownBestPath, so [0] is the best.
+ 	var oldBest, newBest *Path
+ 	if len(u.OldKnownPathList) > 0 {
+@@ -618,8 +617,15 @@ func (t *Table) updateVPNIdx(u *Update, newPath, oldPath *Path) {
+ 	if len(u.KnownPathList) > 0 {
+ 		newBest = u.KnownPathList[0]
+ 	}
+-	if oldBest != newBest {
++	if oldBest != newBest && oldBest != nil && oldBest.RemoteID() == 0 {
++		// The old best without a path ID is no longer best. ADD-PATH paths are
++		// never removed here, since they stay in the table.
+ 		t.vpnIdx.UnregisterPath(oldBest)
++	}
++	if !newPath.IsWithdraw && newPath.RemoteID() != 0 {
++		t.vpnIdx.RegisterPath(newPath)
++	}
++	if newBest != nil && newBest.RemoteID() == 0 && newBest != oldBest {
+ 		t.vpnIdx.RegisterPath(newBest)
+ 	}
+ }

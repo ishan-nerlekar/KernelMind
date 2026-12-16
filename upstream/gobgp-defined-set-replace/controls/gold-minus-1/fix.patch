@@ -1,0 +1,15 @@
+--- a/internal/pkg/table/policy.go
++++ b/internal/pkg/table/policy.go
+@@ -4525,9 +4525,9 @@
+ 			if err := d.Append(s); err != nil {
+ 				return err
+ 			}
+-		} else {
+-			m[s.Name()] = s
+-		}
++			return d.Append(s)
++		}
++		m[s.Name()] = s
+ 	}
+ 	return nil
+ }

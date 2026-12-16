@@ -1,0 +1,16 @@
+--- a/internal/pkg/table/message.go
++++ b/internal/pkg/table/message.go
+@@ -218,6 +218,13 @@
+ 		}
+ 	}
+ 
++	kept := newParams[:0]
++	for _, p := range newParams {
++		if len(p.GetAS()) > 0 {
++			kept = append(kept, p)
++		}
++	}
++	newParams = kept
+ 	newIntfParams := make([]bgp.AsPathParamInterface, 0, len(asAttr.Value))
+ 	newIntfParams = append(newIntfParams, newParams...)
+ 

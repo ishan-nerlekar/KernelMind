@@ -1,0 +1,107 @@
+diff --git a/pkg/server/peer.go b/pkg/server/peer.go
+index 9e26615..18f67bd 100644
+--- a/pkg/server/peer.go
++++ b/pkg/server/peer.go
+@@ -528,6 +528,53 @@ func (peer *peer) forwardingPreservedFamilies() ([]bgp.Family, []bgp.Family) {
+ 	return classifyFamilies(peer.configuredRFlist(), list)
+ }
+ 
++// peerPreservedFamilies returns the families for which the peer advertised
++// the Forwarding State (F) bit in the Graceful Restart capability of the
++// current session (RFC 4724 3). When graceful restart is not negotiated, no
++// family is preserved.
++func (peer *peer) peerPreservedFamilies() []bgp.Family {
++	peer.fsm.lock.Lock()
++	grs := peer.fsm.capMap[bgp.BGP_CAP_GRACEFUL_RESTART]
++	peer.fsm.lock.Unlock()
++	if len(grs) == 0 {
++		return nil
++	}
++	cap, ok := grs[len(grs)-1].(*bgp.CapGracefulRestart)
++	if !ok {
++		return nil
++	}
++	list := []bgp.Family{}
++	for _, t := range cap.Tuples {
++		if t.Flags&0x80 != 0 {
++			list = append(list, bgp.NewFamily(t.AFI, t.SAFI))
++		}
++	}
++	return list
++}
++
++// staleFamiliesToDrop returns the configured families whose stale routes must
++// be removed when the session is re-established: the peer did not preserve
++// the forwarding state (family missing, F bit clear or no capability).
++// Families in the long-lived stale period are kept.
++func (peer *peer) staleFamiliesToDrop() []bgp.Family {
++	preserved := peer.peerPreservedFamilies()
++	conf := peer.fsm.pConf.ReadOnly()
++	llgrRunning := map[bgp.Family]bool{}
++	for _, a := range conf.AfiSafis {
++		if a.LongLivedGracefulRestart.State.Running {
++			llgrRunning[a.State.Family] = true
++		}
++	}
++	list := []bgp.Family{}
++	for _, f := range peer.configuredRFlist() {
++		if slices.Contains(preserved, f) || llgrRunning[f] {
++			continue
++		}
++		list = append(list, f)
++	}
++	return list
++}
++
+ func (peer *peer) llgrFamilies() ([]bgp.Family, []bgp.Family) {
+ 	conf := peer.fsm.pConf.ReadOnly()
+ 	list := []bgp.Family{}
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index dd7fb04..a3edea5 100644
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -2047,6 +2047,44 @@ func (s *BgpServer) handleFSMMessage(peer *peer, e *fsmMsg) {
+ 				peer.fsm.gConf.Config.RouterId, conf.Transport.State.RemoteAddress, conf.Transport.State.LocalAddress)
+ 			peer.peerInfo.Store(peerInfo)
+ 
++			if conf.GracefulRestart.State.PeerRestarting {
++				// RFC 4724 4.2
++				// When the session is re-established, the stale routes of
++				// every family for which the peer did not preserve the
++				// forwarding state MUST be removed immediately. Families in
++				// the long-lived stale period are handled by LLGR.
++				if fs := peer.staleFamiliesToDrop(); len(fs) > 0 {
++					if pathList := peer.adjRibIn.DropStale(fs); len(pathList) > 0 {
++						peer.fsm.logger.Debug("withdraw stale routes of families not preserved by the peer",
++							slog.Any("Families", fs),
++							slog.Int("Numbers", len(pathList)))
++						s.notifyAdjInWithdrawWatcher(peer, pathList)
++						s.propagateUpdate(peer, pathList)
++					}
++					peer.fsm.lock.Lock()
++					c := peer.fsm.pConf.ReadCopy()
++					for i, a := range c.AfiSafis {
++						if slices.Contains(fs, a.State.Family) {
++							c.AfiSafis[i].MpGracefulRestart.State.Running = false
++						}
++					}
++					peer.fsm.pConf.Update(&c)
++					peer.fsm.lock.Unlock()
++
++					// nothing is left to wait for: no family is waiting for
++					// EOR or in the long-lived stale period
++					pending := peer.longLivedRunning.Load()
++					for _, a := range peer.fsm.pConf.ReadOnly().AfiSafis {
++						if a.MpGracefulRestart.State.Running || a.LongLivedGracefulRestart.State.Running {
++							pending = true
++						}
++					}
++					if !pending {
++						peer.stopPeerRestarting()
++					}
++				}
++			}
++
+ 			notLocalRestarting := !conf.GracefulRestart.State.LocalRestarting
+ 			if notLocalRestarting {
+ 				// When graceful-restart cap (which means intention

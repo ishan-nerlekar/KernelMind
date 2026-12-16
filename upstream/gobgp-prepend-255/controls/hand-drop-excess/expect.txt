@@ -1,0 +1,2 @@
+TestPathPrependAsnToFullPathAttr
+TestPathPrependAsnToFullSegment

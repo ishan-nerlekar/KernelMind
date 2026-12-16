@@ -1,0 +1,59 @@
+diff --git a/internal/pkg/table/policy.go b/internal/pkg/table/policy.go
+index d54b279..f5c1cd6 100644
+--- a/internal/pkg/table/policy.go
++++ b/internal/pkg/table/policy.go
+@@ -2017,6 +2017,18 @@ func (c *PrefixCondition) Evaluate(path *Path, _ *PolicyOptions) bool {
+ 	pathAfi := pathRf.Afi()
+ 	cAfi := c.set.family.Afi()
+ 
++	if pathRf == bgp.RF_EVPN {
++		// EVPN paths are AFI L2VPN; match them on the IP prefix they carry.
++		r := evpnNlriToPrefix(path.GetNlri())
++		if !r.IsValid() {
++			return false
++		}
++		if c.set.family == bgp.RF_RTC_UC || (r.Addr().Is4() && cAfi != bgp.AFI_IP) || (r.Addr().Is6() && cAfi != bgp.AFI_IP6) {
++			return false
++		}
++		return c.matchPrefix(r)
++	}
++
+ 	if cAfi != pathAfi {
+ 		return false
+ 	}
+@@ -2029,6 +2041,35 @@ func (c *PrefixCondition) Evaluate(path *Path, _ *PolicyOptions) bool {
+ 	if !r.IsValid() {
+ 		return false
+ 	}
++	return c.matchPrefix(r)
++}
++
++// evpnNlriToPrefix returns the IP prefix carried by an EVPN route, or an
++// invalid prefix if the route type does not carry one. Type 5 (IP Prefix)
++// yields its prefix; type 2 (MAC/IP) yields its IP address as a host prefix.
++func evpnNlriToPrefix(nlri bgp.NLRI) netip.Prefix {
++	n, ok := nlri.(*bgp.EVPNNLRI)
++	if !ok {
++		return netip.Prefix{}
++	}
++	switch T := n.RouteTypeData.(type) {
++	case *bgp.EVPNIPPrefixRoute:
++		if !T.IPPrefix.IsValid() {
++			return netip.Prefix{}
++		}
++		return netip.PrefixFrom(T.IPPrefix, int(T.IPPrefixLength))
++	case *bgp.EVPNMacIPAdvertisementRoute:
++		if !T.IPAddress.IsValid() {
++			return netip.Prefix{}
++		}
++		return netip.PrefixFrom(T.IPAddress, T.IPAddress.BitLen())
++	}
++	return netip.Prefix{}
++}
++
++// matchPrefix checks whether r is contained in the set with a mask length
++// within the configured range, and applies the match option.
++func (c *PrefixCondition) matchPrefix(r netip.Prefix) bool {
+ 	addr := r.Masked().Addr()
+ 	masklen := uint8(r.Bits())
+ 	result := false

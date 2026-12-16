@@ -1,0 +1,10 @@
+--- a/pkg/config/oc/default.go
++++ b/pkg/config/oc/default.go
+@@ -109,6 +109,7 @@
+ 		}
+ 	}
+ 
++	n.Config.NeighborAddress = n.Config.NeighborAddress.Unmap()
+ 	if !n.State.NeighborAddress.IsValid() {
+ 		n.State.NeighborAddress = n.Config.NeighborAddress
+ 	}

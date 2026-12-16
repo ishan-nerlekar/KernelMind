@@ -1,0 +1,11 @@
+--- a/internal/pkg/table/path.go
++++ b/internal/pkg/table/path.go
+@@ -986,7 +986,7 @@
+ 			if int(repeat)+len(asList) > 255 {
+ 				repeat = uint8(255 - len(asList))
+ 			}
+-			newAsList := append(asns[:int(repeat)], asList...)
++			newAsList := slices.Concat(asns[:int(repeat)], asList)
+ 			asPath.Value[0] = bgp.NewAs4PathParam(segType, newAsList)
+ 			asns = asns[int(repeat):]
+ 		}

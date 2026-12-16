@@ -1,0 +1,13 @@
+--- a/internal/pkg/table/message.go
++++ b/internal/pkg/table/message.go
+@@ -303,7 +303,9 @@
+ 
+ 	if agg4Attr != nil {
+ 		msg.PathAttributes = append(msg.PathAttributes[:agg4AttrPos], msg.PathAttributes[agg4AttrPos+1:]...)
+-		aggAttr.Value.AS = agg4Attr.Value.AS
++		if aggAttr.Value.AS == bgp.AS_TRANS {
++			aggAttr.Value.AS = agg4Attr.Value.AS
++		}
+ 	}
+ 	return nil
+ }

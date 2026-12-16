@@ -1,0 +1,13 @@
+diff --git a/pkg/server/rpki.go b/pkg/server/rpki.go
+index 9fbe732..2f6ac33 100644
+--- a/pkg/server/rpki.go
++++ b/pkg/server/rpki.go
+@@ -195,7 +195,7 @@ func (m *roaManager) HandleROAEvent(ev *roaEvent) {
+ 		// c) already reconnected and received EndOfData so
+ 		// all stale ROAs were deleted -> timer was cancelled
+ 		// so should not be here.
+-		if client.oldSessionID != client.sessionID {
++		if client.oldSessionID != client.sessionID || !client.endOfData {
+ 			m.logger.Info("Reconnected, ignore timeout",
+ 				slog.String("Topic", "rpki"),
+ 				slog.String("Key", client.host),

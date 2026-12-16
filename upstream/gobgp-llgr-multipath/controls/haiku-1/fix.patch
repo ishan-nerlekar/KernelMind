@@ -1,0 +1,17 @@
+diff --git a/internal/pkg/table/destination.go b/internal/pkg/table/destination.go
+index 7d6e96c..cb854d3 100644
+--- a/internal/pkg/table/destination.go
++++ b/internal/pkg/table/destination.go
+@@ -578,8 +578,11 @@ func getMultiBestPath(id string, pathList []*Path) []*Path {
+ 
+ 	// Attempt to find the first path that is both reachable and worse than the
+ 	// best path. Then return a slice paths from the best to that index.
++	// A LLGR_STALE path must never share the multipath set with a non-stale
++	// best path, even if Compare considers the two equal.
++	bestStale := best.IsLLGRStale()
+ 	index := sort.Search(len(pathList), func(i int) bool {
+-		return pathList[i].IsNexthopInvalid || pathList[i].Compare(best) != 0
++		return pathList[i].IsNexthopInvalid || pathList[i].IsLLGRStale() != bestStale || pathList[i].Compare(best) != 0
+ 	})
+ 	return pathList[:index]
+ }

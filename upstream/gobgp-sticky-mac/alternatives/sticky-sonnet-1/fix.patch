@@ -1,0 +1,58 @@
+diff --git a/internal/pkg/table/table_manager.go b/internal/pkg/table/table_manager.go
+index 01f5ac2..23b030a 100644
+--- a/internal/pkg/table/table_manager.go
++++ b/internal/pkg/table/table_manager.go
+@@ -352,6 +352,17 @@ func (manager *TableManager) Update(newPath *Path) []*Update {
+ // compare its own IP address with the IP address of the remote PE and
+ // will select the lowest IP.  If its own route is not the best one, it
+ // will withdraw the route.
++// isStickyMacIP returns true if the path carries a MAC Mobility extended
++// community with the static (sticky) flag set.
++func isStickyMacIP(p *Path) bool {
++	for _, ec := range p.GetExtCommunities() {
++		if m, ok := ec.(*bgp.MacMobilityExtended); ok && m.IsSticky {
++			return true
++		}
++	}
++	return false
++}
++
+ func (manager *TableManager) handleMacMobility(path *Path) []*Path {
+ 	pathList := make([]*Path, 0)
+ 	nlri := path.GetNlri().(*bgp.EVPNNLRI)
+@@ -388,6 +399,11 @@ func (manager *TableManager) handleMacMobility(path *Path) []*Path {
+ 		if !path2.IsLocal() || path2.GetNlri().(*bgp.EVPNNLRI).RouteType != bgp.EVPN_ROUTE_TYPE_MAC_IP_ADVERTISEMENT {
+ 			continue
+ 		}
++		// RFC 7432 15.2: a MAC advertised as static (sticky) is not subject
++		// to MAC moves, so a remote advertisement never withdraws it.
++		if isStickyMacIP(path2) {
++			continue
++		}
+ 		e2, et2, m2, s2, i2 := f(path2)
+ 		if et1 == et2 && bytes.Equal(m1, m2) && !bytes.Equal(e1.Value, e2.Value) {
+ 			if s1 > s2 || s1 == s2 && i1.Compare(i2) < 0 {
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index 2faa55b..c8f497a 100644
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -2807,6 +2807,19 @@ func (s *BgpServer) fixupApiPath(vrfId string, pathList []*table.Path) error {
+ 		case *bgp.EVPNNLRI:
+ 			switch r := nlri.RouteTypeData.(type) {
+ 			case *bgp.EVPNMacIPAdvertisementRoute:
++				// RFC 7432 15.2: a static (sticky) MAC is not subject to
++				// MAC moves; keep it as given, whatever the sequence
++				// numbers of the other routes for the MAC are.
++				sticky := false
++				for _, ec := range path.GetExtCommunities() {
++					if m, ok := ec.(*bgp.MacMobilityExtended); ok && m.IsSticky {
++						sticky = true
++						break
++					}
++				}
++				if sticky {
++					break
++				}
+ 				// MAC Mobility Extended Community
+ 				var paths []*table.Path
+ 				for _, ec := range path.GetRouteTargets() {

@@ -1,0 +1,74 @@
+diff --git a/internal/pkg/table/table.go b/internal/pkg/table/table.go
+index 211843a..81abef6 100644
+--- a/internal/pkg/table/table.go
++++ b/internal/pkg/table/table.go
+@@ -589,6 +589,11 @@ func (t *Table) update(newPath *Path, selectionOptions oc.RouteSelectionOptionsC
+ 	return u
+ }
+ 
++// updateVPNIdx keeps the vpnIdx in sync with the VPN path table after each
++// update. It must be called immediately after dst.Calculate so that
++// OldKnownPathList and KnownPathList reflect the state before and after the
++// change respectively.
++
+ // updateVPNIdx keeps the vpnIdx in sync with the VPN path table after each
+ // update. It must be called immediately after dst.Calculate so that
+ // OldKnownPathList and KnownPathList reflect the state before and after the
+@@ -597,18 +602,31 @@ func (t *Table) updateVPNIdx(u *Update, newPath, oldPath *Path) {
+ 	if t.vpnIdx == nil {
+ 		return
+ 	}
++	
++	// Special handling for ADD-PATH case
+ 	if newPath.RemoteID() != 0 {
+ 		// ADD-PATH: each (source, path-ID) pair is a distinct entry.
+-		// oldPath is the previous path with the same (source, path-ID) returned by
+-		// implicitWithdraw (non-withdrawal) or explicitWithdraw (withdrawal).
++		// In ADD-PATH mode, we track each path separately, so proper cleanup is crucial.
++		
+ 		if newPath.IsWithdraw {
+-			t.vpnIdx.UnregisterPath(oldPath)
++			// When withdrawing an ADD-PATH path, unregister the specific path
++			if oldPath != nil {
++				t.vpnIdx.UnregisterPath(oldPath)
++			}
+ 		} else {
+-			t.vpnIdx.UnregisterPath(oldPath)
+-			t.vpnIdx.RegisterPath(newPath)
++			// When adding/updating an ADD-PATH path:
++			// If we have an old path with same source/path-ID, remove it
++			if oldPath != nil {
++				t.vpnIdx.UnregisterPath(oldPath)
++			}
++			// Register the new ADD-PATH path
++			if newPath != nil {
++				t.vpnIdx.RegisterPath(newPath)
++			}
+ 		}
+ 		return
+ 	}
++	
+ 	// No-add-path: track only the best path per NLRI.
+ 	// KnownPathList is sorted by computeKnownBestPath, so [0] is the best.
+ 	var oldBest, newBest *Path
+@@ -618,12 +636,17 @@ func (t *Table) updateVPNIdx(u *Update, newPath, oldPath *Path) {
+ 	if len(u.KnownPathList) > 0 {
+ 		newBest = u.KnownPathList[0]
+ 	}
++	
+ 	if oldBest != newBest {
+-		t.vpnIdx.UnregisterPath(oldBest)
+-		t.vpnIdx.RegisterPath(newBest)
++		// Ensure path registrations are accurate in both directions
++		if oldBest != nil {
++			t.vpnIdx.UnregisterPath(oldBest)
++		}
++		if newBest != nil {
++			t.vpnIdx.RegisterPath(newBest)
++		}
+ 	}
+ }
+-
+ // GetDestinations returns snapshots of all destinations in the table.
+ // The snapshots are created while holding shard lock, then the locks are released.
+ // The returned snapshots can be safely used without holding locks.

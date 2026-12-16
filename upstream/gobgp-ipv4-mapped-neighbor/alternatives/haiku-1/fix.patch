@@ -1,0 +1,195 @@
+diff --git a/pkg/config/oc/default.go b/pkg/config/oc/default.go
+index 66211e6..5a5bca7 100644
+--- a/pkg/config/oc/default.go
++++ b/pkg/config/oc/default.go
+@@ -110,7 +110,7 @@ func setDefaultNeighborConfigValuesWithViper(v *viper.Viper, n *Neighbor, g *Glo
+ 	}
+ 
+ 	if !n.State.NeighborAddress.IsValid() {
+-		n.State.NeighborAddress = n.Config.NeighborAddress
++		n.State.NeighborAddress = n.Config.NeighborAddress.Unmap()
+ 	}
+ 
+ 	n.State.PeerAs = n.Config.PeerAs
+@@ -142,7 +142,7 @@ func setDefaultNeighborConfigValuesWithViper(v *viper.Viper, n *Neighbor, g *Glo
+ 		if err != nil {
+ 			return err
+ 		}
+-		n.State.NeighborAddress = netip.MustParseAddr(addr)
++		n.State.NeighborAddress = netip.MustParseAddr(addr).Unmap()
+ 	}
+ 
+ 	if !n.Transport.Config.LocalAddress.IsValid() {
+diff --git a/pkg/config/oc/util.go b/pkg/config/oc/util.go
+index 953c14d..8b2c77e 100644
+--- a/pkg/config/oc/util.go
++++ b/pkg/config/oc/util.go
+@@ -162,7 +162,7 @@ func (n *Neighbor) ExtractNeighborAddress() (string, error) {
+ 			return "", fmt.Errorf("NeighborAddress is not configured")
+ 		}
+ 	}
+-	return addr.String(), nil
++	return addr.Unmap().String(), nil
+ }
+ 
+ func (n *Neighbor) IsAddPathReceiveEnabled(family bgp.Family) bool {
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index cfecf13..1a8d111 100644
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -1850,7 +1850,7 @@ func (s *BgpServer) stopNeighbor(peer *peer, oldState bgp.FSMState, e *fsmMsg) {
+ 	peer.stopGRTimers()
+ 	// Guard against the TOCTOU window between the RUnlock and write-Lock in
+ 	// handleFSMMessage: only delete if the map still holds this exact peer
+-	key := netip.MustParseAddr(peer.ID())
++	key := netip.MustParseAddr(peer.ID()).Unmap()
+ 	ownsNeighbor := s.neighborMap[key] == peer
+ 	if ownsNeighbor {
+ 		delete(s.neighborMap, key)
+@@ -1938,7 +1938,7 @@ func (s *BgpServer) runGRActions(peer *peer, a gr.Actions) {
+ func (s *BgpServer) grTimerExpired(peer *peer, msg string, attrs []any, event func(*gr.Helper) gr.Actions) {
+ 	//nolint: errcheck // the server is stopping
+ 	s.mgmtOperation(func() error {
+-		if s.neighborMap[netip.MustParseAddr(peer.ID())] != peer {
++		if s.neighborMap[netip.MustParseAddr(peer.ID()).Unmap()] != peer {
+ 			return nil
+ 		}
+ 		peer.grMu.Lock()
+@@ -3404,7 +3404,7 @@ func (s *BgpServer) getRib(addr string, family bgp.Family, prefixes []*apiutil.L
+ 			if err != nil {
+ 				return fmt.Errorf("failed to parse address: %v", err)
+ 			}
+-			peer, ok := s.neighborMap[remoteAddr]
++			peer, ok := s.neighborMap[remoteAddr.Unmap()]
+ 			if !ok {
+ 				return fmt.Errorf("neighbor that has %v doesn't exist", addr)
+ 			}
+@@ -3541,7 +3541,7 @@ func (s *BgpServer) getAdjRib(addr string, family bgp.Family, in bool, enableFil
+ 		if err != nil {
+ 			return fmt.Errorf("failed to parse address: %v", err)
+ 		}
+-		peer, ok := s.neighborMap[remoteAddr]
++		peer, ok := s.neighborMap[remoteAddr.Unmap()]
+ 		if !ok {
+ 			return fmt.Errorf("neighbor that has %v doesn't exist", addr)
+ 		}
+@@ -3637,7 +3637,7 @@ func (s *BgpServer) getRibInfo(addr string, family bgp.Family) (info *table.Tabl
+ 			if err != nil {
+ 				return fmt.Errorf("failed to parse address: %v", err)
+ 			}
+-			peer, ok := s.neighborMap[remoteAddr]
++			peer, ok := s.neighborMap[remoteAddr.Unmap()]
+ 			if !ok {
+ 				return fmt.Errorf("neighbor that has %v doesn't exist", remoteAddr)
+ 			}
+@@ -3668,7 +3668,7 @@ func (s *BgpServer) getAdjRibInfo(addr string, family bgp.Family, in bool) (info
+ 		if err != nil {
+ 			return fmt.Errorf("failed to parse address: %v", err)
+ 		}
+-		peer, ok := s.neighborMap[remoteAddr]
++		peer, ok := s.neighborMap[remoteAddr.Unmap()]
+ 		if !ok {
+ 			return fmt.Errorf("neighbor that has %v doesn't exist", remoteAddr)
+ 		}
+@@ -3856,6 +3856,9 @@ func (s *BgpServer) ListPeer(ctx context.Context, r *api.ListPeerRequest, fn fun
+ 	var l []*api.Peer
+ 	err := s.mgmtOperation(func() error {
+ 		address := r.Address
++		if a, err := netip.ParseAddr(address); err == nil {
++			address = a.Unmap().String()
++		}
+ 		getAdvertised := r.EnableAdvertised
+ 		l = make([]*api.Peer, 0, len(s.neighborMap))
+ 		for k, peer := range s.neighborMap {
+@@ -3994,7 +3997,8 @@ func (s *BgpServer) addNeighbor(c *oc.Neighbor) error {
+ 	if err != nil {
+ 		return fmt.Errorf("failed to parse IP address: %v", err)
+ 	}
+-	if _, y := s.neighborMap[ipAddr]; y {
++	ipAddr = ipAddr.Unmap()
++	if _, y := s.neighborMap[ipAddr.Unmap()]; y {
+ 		return fmt.Errorf("can't overwrite the existing peer: %s", addr)
+ 	}
+ 
+@@ -4043,7 +4047,7 @@ func (s *BgpServer) addNeighbor(c *oc.Neighbor) error {
+ 	s.logger.Info("Add a peer configuration",
+ 		slog.String("Topic", "Peer"),
+ 		slog.String("Key", addr))
+-	s.neighborMap[ipAddr] = peer
++	s.neighborMap[ipAddr.Unmap()] = peer
+ 	s.rebuildLocalClusterIDs()
+ 	if c.GracefulRestart.State.LocalRestarting {
+ 		s.restartPeerAdded(peer, c)
+@@ -4322,7 +4326,8 @@ func (s *BgpServer) deleteNeighbor(c *oc.Neighbor, code, subcode uint8, sendNoti
+ 	if err != nil {
+ 		return fmt.Errorf("failed to parse IP address: %v", err)
+ 	}
+-	n, y := s.neighborMap[ipAddr]
++	ipAddr = ipAddr.Unmap()
++	n, y := s.neighborMap[ipAddr.Unmap()]
+ 	if !y {
+ 		return fmt.Errorf("can't delete a peer configuration for %s", addr)
+ 	}
+@@ -4524,7 +4529,7 @@ func (s *BgpServer) updateNeighbor(c *oc.Neighbor) (needsSoftResetIn bool, err e
+ 		return needsSoftResetIn, err
+ 	}
+ 
+-	peer, ok := s.neighborMap[netip.MustParseAddr(addr)]
++	peer, ok := s.neighborMap[netip.MustParseAddr(addr).Unmap()]
+ 	if !ok {
+ 		return needsSoftResetIn, fmt.Errorf("neighbor that has %v doesn't exist", addr)
+ 	}
+@@ -4596,7 +4601,7 @@ func (s *BgpServer) updateNeighbor(c *oc.Neighbor) (needsSoftResetIn bool, err e
+ 		}
+ 		// addNeighbor recorded c, which is already merged here. Put back what
+ 		// the caller passed.
+-		if added, ok := s.neighborMap[netip.MustParseAddr(addr)]; ok {
++		if added, ok := s.neighborMap[netip.MustParseAddr(addr).Unmap()]; ok {
+ 			added.configuredConf = configuredConf
+ 		}
+ 		return needsSoftResetIn, nil
+@@ -4688,7 +4693,7 @@ func (s *BgpServer) addrToPeers(addr string) (l []*peer, err error) {
+ 	if err != nil {
+ 		return l, fmt.Errorf("failed to parse address: %v", err)
+ 	}
+-	p, found := s.neighborMap[remoteAddr]
++	p, found := s.neighborMap[remoteAddr.Unmap()]
+ 	if !found {
+ 		return l, fmt.Errorf("neighbor that has %v doesn't exist", addr)
+ 	}
+@@ -5087,7 +5092,7 @@ func (s *BgpServer) toPolicyInfo(name string, dir api.PolicyDirection) (string,
+ 		if err != nil {
+ 			return "", table.POLICY_DIRECTION_NONE, nil, fmt.Errorf("failed to parse address: %v", err)
+ 		}
+-		peer, ok := s.neighborMap[remoteAddr]
++		peer, ok := s.neighborMap[remoteAddr.Unmap()]
+ 		if !ok {
+ 			return "", table.POLICY_DIRECTION_NONE, nil, fmt.Errorf("not found peer %s", name)
+ 		}
+@@ -5751,7 +5756,7 @@ func WatchUpdate(current bool, peerAddress string, peerGroup string) WatchOption
+ 				if !ok || ev == nil {
+ 					return false
+ 				}
+-				if len(peerAddress) > 0 && ev.Neighbor.State.NeighborAddress == netip.MustParseAddr(peerAddress) {
++				if len(peerAddress) > 0 && ev.Neighbor.State.NeighborAddress == netip.MustParseAddr(peerAddress).Unmap().Unmap() {
+ 					return true
+ 				}
+ 				if len(peerGroup) > 0 && ev.Neighbor.State.PeerGroup == peerGroup {
+@@ -5786,7 +5791,7 @@ func WatchPostUpdate(current bool, peerAddress string, peerGroup string) WatchOp
+ 				if !ok || ev == nil {
+ 					return false
+ 				}
+-				if len(peerAddress) > 0 && ev.Neighbor != nil && ev.Neighbor.State.NeighborAddress == netip.MustParseAddr(peerAddress) {
++				if len(peerAddress) > 0 && ev.Neighbor != nil && ev.Neighbor.State.NeighborAddress == netip.MustParseAddr(peerAddress).Unmap().Unmap() {
+ 					return true
+ 				}
+ 				if len(peerGroup) > 0 && ev.Neighbor != nil && ev.Neighbor.State.PeerGroup == peerGroup {
+@@ -6054,7 +6059,7 @@ func (s *BgpServer) watch(opts ...WatchOption) (*watcher, error) {
+ 					// create copy which can be access to without mutex
+ 					var configNeighbor *oc.Neighbor
+ 					peerAddress := peerInfo.Address
+-					if peer, ok := s.neighborMap[peerAddress]; ok {
++					if peer, ok := s.neighborMap[peerAddress.Unmap()]; ok {
+ 						configNeighbor = w.s.toConfig(peer, false)
+ 					}
+ 					ev := &watchEventUpdate{

@@ -1,0 +1,12 @@
+--- a/internal/pkg/table/adj.go
++++ b/internal/pkg/table/adj.go
+@@ -300,6 +300,9 @@
+ 	pathList := make([]*Path, 0, adj.Count(rfList))
+ 	adj.walkActive(rfList, func(d *destination) bool {
+ 		for i, p := range d.knownPathList {
++			if p.IsLLGRStale() {
++				continue
++			}
+ 			n := p.Clone(false)
+ 			n.MarkStale(true)
+ 			n.SetRejected(p.IsRejected())

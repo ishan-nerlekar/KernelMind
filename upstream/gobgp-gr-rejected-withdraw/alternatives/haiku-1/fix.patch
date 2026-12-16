@@ -1,0 +1,65 @@
+diff --git a/internal/pkg/table/adj.go b/internal/pkg/table/adj.go
+index 970af59..a47863e 100644
+--- a/internal/pkg/table/adj.go
++++ b/internal/pkg/table/adj.go
+@@ -246,17 +246,23 @@ func (adj *AdjRib) Drop(rfList []bgp.Family) []*Path {
+ 
+ func (adj *AdjRib) DropStale(rfList []bgp.Family) []*Path {
+ 	pathList := make([]*Path, 0, adj.Count(rfList))
++	removals := make([]*Path, 0, adj.Count(rfList))
+ 	adj.walk(rfList, func(d *destination) bool {
+ 		for _, p := range d.knownPathList {
+ 			if p.IsStale() {
+ 				w := p.Clone(true)
+ 				w.SetDropped(true)
+-				pathList = append(pathList, w)
++				removals = append(removals, w)
++				// Rejected paths were never installed in the local RIB; they
++				// are removed from the Adj-RIB-In but must not be withdrawn.
++				if !p.IsRejected() {
++					pathList = append(pathList, w)
++				}
+ 			}
+ 		}
+ 		return false
+ 	})
+-	adj.Update(pathList)
++	adj.Update(removals)
+ 	return pathList
+ }
+ 
+@@ -279,12 +285,18 @@ func (adj *AdjRib) StaleAll(rfList []bgp.Family) []*Path {
+ 
+ func (adj *AdjRib) MarkLLGRStaleOrDrop(rfList []bgp.Family) []*Path {
+ 	pathList := make([]*Path, 0, adj.Count(rfList))
++	updates := make([]*Path, 0, adj.Count(rfList))
+ 	adj.walkActive(rfList, func(d *destination) bool {
+ 		for i, p := range d.knownPathList {
+ 			if p.HasNoLLGR() {
+ 				n := p.Clone(true)
+ 				n.SetDropped(true)
+-				pathList = append(pathList, n)
++				updates = append(updates, n)
++				// Rejected paths were never installed in the local RIB; they
++				// are removed from the Adj-RIB-In but must not be withdrawn.
++				if !p.IsRejected() {
++					pathList = append(pathList, n)
++				}
+ 			} else {
+ 				n := p.Clone(false)
+ 				n.SetRejected(p.IsRejected())
+@@ -293,12 +305,13 @@ func (adj *AdjRib) MarkLLGRStaleOrDrop(rfList []bgp.Family) []*Path {
+ 					d.knownPathList[i] = n
+ 				} else {
+ 					pathList = append(pathList, n)
++					updates = append(updates, n)
+ 				}
+ 			}
+ 		}
+ 		return false
+ 	})
+-	adj.Update(pathList)
++	adj.Update(updates)
+ 	return pathList
+ }
+ 

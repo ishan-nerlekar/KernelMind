@@ -1,0 +1,11 @@
+--- a/internal/pkg/table/policy.go
++++ b/internal/pkg/table/policy.go
+@@ -1535,7 +1535,7 @@
+ 	}
+ 
+ 	if _regexpCommunity2.MatchString(arg) {
+-		return regexp.Compile(fmt.Sprintf("^%s$", arg))
++		return regexp.Compile(strings.ReplaceAll(arg, ".", `\.`))
+ 	}
+ 
+ 	for i, v := range bgp.WellKnownCommunityNameMap {

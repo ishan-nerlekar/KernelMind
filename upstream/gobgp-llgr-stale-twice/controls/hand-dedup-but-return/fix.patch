@@ -1,0 +1,13 @@
+--- a/internal/pkg/table/adj.go
++++ b/internal/pkg/table/adj.go
+@@ -337,7 +337,9 @@
+ 			} else {
+ 				n := p.Clone(false)
+ 				n.SetRejected(p.IsRejected())
+-				n.SetCommunities([]uint32{uint32(bgp.COMMUNITY_LLGR_STALE)}, false)
++				if !p.IsLLGRStale() {
++					n.SetCommunities([]uint32{uint32(bgp.COMMUNITY_LLGR_STALE)}, false)
++				}
+ 				if p.IsRejected() {
+ 					d.knownPathList[i] = n
+ 				} else {

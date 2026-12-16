@@ -1,0 +1,52 @@
+diff --git a/internal/pkg/table/destination.go b/internal/pkg/table/destination.go
+index 7d6e96c..e71ae0d 100644
+--- a/internal/pkg/table/destination.go
++++ b/internal/pkg/table/destination.go
+@@ -576,12 +576,41 @@ func getMultiBestPath(id string, pathList []*Path) []*Path {
+ 	}
+ 	best := pathList[0]
+ 
+-	// Attempt to find the first path that is both reachable and worse than the
+-	// best path. Then return a slice paths from the best to that index.
+-	index := sort.Search(len(pathList), func(i int) bool {
+-		return pathList[i].IsNexthopInvalid || pathList[i].Compare(best) != 0
+-	})
+-	return pathList[:index]
++	// When selecting multipath candidates, we must ensure that stale paths  
++	// are not mixed with fresh paths at the same priority level.
++	// This prevents an ECMP subset from containing both stale and non-stale paths.
++	// We do this by filtering all the candidates to respect staleness consistency.
++
++	var validPaths []*Path
++	
++	// Include the best (first) path regardless of staleness
++	validPaths = append(validPaths, best)
++	
++	// Process remaining paths to see what qualifies for the same multipath group
++	for i := 1; i < len(pathList); i++ {
++		path := pathList[i]
++		
++		// Stop if path is unreachable
++		if path.IsNexthopInvalid {
++			break
++		}
++		
++		// If the comparison score differs from best path, this isn't part of the same group
++		if path.Compare(best) != 0 {
++			break
++		}
++		
++		// Only add paths that share the same staleness status as best
++		if best.IsLLGRStale() == path.IsLLGRStale() {
++			validPaths = append(validPaths, path)
++		} else {
++			// Different staleness means this path shouldn't join the group,
++			// even though other criteria are equal
++			break
++		}
++	}
++
++	return validPaths
+ }
+ 
+ func (u *Update) GetWithdrawnPath() []*Path {

@@ -67,3 +67,32 @@ the tree, and rewriting whole files.
 For RL this is the bottom of the range: Haiku solves 18/22 and Sonnet 22/22, while a 30B coder gets a signal on 3
 tasks at 2 samples. With 8–16 samples per task (GRPO) some more tasks would show up; a mid-size model would land
 nearer the middle.
+
+## Every grader checked both ways (Dec 2026)
+
+Each task now carries fixes that must pass (`alternatives/`) and wrong-but-plausible fixes that must fail
+(`controls/`, with the checks they fail in `expect.txt`), so `kernelmind validate` proves the grader in both directions.
+Built by `tools/upstream_fixes.py` (`collect` → `verify` → `place`), every verdict taken again against the current graders:
+
+- **Alternatives:** the Haiku, Sonnet and Qwen fixes that pass, written differently from upstream's (1–3 per task).
+- **Controls**, from three sources, each required to fail on a named test (a fix that only fails to build tests nothing
+  about the grader and is left out):
+  - the agents' failed attempts, their changes to the repo's own `.go` files only;
+  - "gold minus block": upstream's fix with one change block put back (comment-only blocks skipped);
+  - hand-written wrong fixes (`tools/upstream_controls.py`): right place, wrong rule.
+
+18 of 22 tasks have at least one alternative and three controls. Four have fewer: ext-community-dot (2), roa-timer (2),
+rtc-duplicate (2), same-router-id (1).
+
+What the check found, besides the 12 grader faults of the first screen:
+
+| Kind | Where | What it means |
+|---|---|---|
+| Wrong fix accepted | roa-timer `hand-restart-timer` | Restarting the lifetime timer at every disconnect passes. Upstream's own commit says that lets a flapping session keep stale ROAs forever, and the report says so too; no test checks it. |
+| Wrong fix accepted | rtc-duplicate `hand-withdraw-if-unknown-before` | Withdraws VPN routes when a membership another origin AS still holds is withdrawn; no test has two origin ASes. |
+| Accepted, unclear if wrong | same-router-id `hand-compare-address`, `hand-skip-ebgp` | Comparing neighbor addresses, or skipping the check for eBGP, passes even with every `TestFilterpath*` test. Whether either is observably wrong needs a parallel-session test. |
+| Accepted, not wrong | ext-community-dot `hand-first-dot-only`, `hand-asdot-only` | Escaping only some dots passes. For valid printed route targets no other value can match, so these are equivalent fixes, not grader holes. |
+| Part of upstream's fix no test checks | as4-path-merge, defined-set-replace, evpn-prefix-set, gr-rejected-withdraw, llgr-only-family, roa-timer (`client.timer = nil`), vpn-index-addpath | Reverting that block of the upstream fix still passes every test. |
+
+For same-router-id and roa-timer the graded `pkg/server` tests now include the other tests of the function the fix
+changes (`EXTRA_TESTS` in `tools/upstream_bugs.py`). That did not catch the wrong fixes above: a new test is needed.

@@ -1,0 +1,12 @@
+--- a/internal/pkg/table/adj.go
++++ b/internal/pkg/table/adj.go
+@@ -327,6 +327,9 @@
+ 	pathList := make([]*Path, 0, size)
+ 	adj.walkActive(rfList, func(d *destination) bool {
+ 		for i, p := range d.knownPathList {
++			if p.IsLLGRStale() {
++				continue
++			}
+ 			if p.HasNoLLGR() {
+ 				n := p.Clone(true)
+ 				n.SetDropped(true)

@@ -1,0 +1,120 @@
+diff --git a/pkg/server/peer.go b/pkg/server/peer.go
+index 9e26615..141a183 100644
+--- a/pkg/server/peer.go
++++ b/pkg/server/peer.go
+@@ -528,6 +528,55 @@ func (peer *peer) forwardingPreservedFamilies() ([]bgp.Family, []bgp.Family) {
+ 	return classifyFamilies(peer.configuredRFlist(), list)
+ }
+ 
++// forwardingPreservedByRestartedPeer returns the families for which the peer
++// reported in the Graceful Restart capability of the current session that it
++// preserved its forwarding state (RFC 4724 3, Forwarding State bit).
++func (peer *peer) forwardingPreservedByRestartedPeer() []bgp.Family {
++	peer.fsm.lock.Lock()
++	defer peer.fsm.lock.Unlock()
++
++	list := []bgp.Family{}
++	conf := peer.fsm.pConf.ReadOnly()
++	var cap *bgp.CapGracefulRestart
++	if caps := peer.fsm.capMap[bgp.BGP_CAP_GRACEFUL_RESTART]; len(caps) > 0 {
++		cap, _ = caps[len(caps)-1].(*bgp.CapGracefulRestart)
++	}
++	for _, a := range conf.AfiSafis {
++		if s := a.MpGracefulRestart.State; !s.Enabled || !s.Received {
++			continue
++		}
++		if cap != nil {
++			forwarding := false
++			for _, t := range cap.Tuples {
++				if bgp.NewFamily(t.AFI, t.SAFI) == a.State.Family && t.Flags&0x80 != 0 {
++					forwarding = true
++					break
++				}
++			}
++			if !forwarding {
++				continue
++			}
++		}
++		list = append(list, a.State.Family)
++	}
++	return list
++}
++
++// longLivedStaleFamilies returns the families that are in a long-lived stale
++// period.
++func (peer *peer) longLivedStaleFamilies() []bgp.Family {
++	peer.fsm.lock.Lock()
++	defer peer.fsm.lock.Unlock()
++
++	list := []bgp.Family{}
++	for _, a := range peer.fsm.pConf.ReadOnly().AfiSafis {
++		if a.LongLivedGracefulRestart.State.Running {
++			list = append(list, a.State.Family)
++		}
++	}
++	return list
++}
++
+ func (peer *peer) llgrFamilies() ([]bgp.Family, []bgp.Family) {
+ 	conf := peer.fsm.pConf.ReadOnly()
+ 	list := []bgp.Family{}
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index dd7fb04..1a1daa6 100644
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -1954,6 +1954,9 @@ func (s *BgpServer) handleFSMMessage(peer *peer, e *fsmMsg) {
+ 				s.propagateUpdate(peer, pathList)
+ 
+ 				for _, f := range llgr {
++					// mark the family as in the long-lived stale period
++					// right away, not from the timer goroutine
++					peer.llgrRestartTimerStarted(f)
+ 					endCh := make(chan struct{})
+ 					peer.fsm.lock.Lock()
+ 					peer.llgrEndChs = append(peer.llgrEndChs, endCh)
+@@ -2047,6 +2050,45 @@ func (s *BgpServer) handleFSMMessage(peer *peer, e *fsmMsg) {
+ 				peer.fsm.gConf.Config.RouterId, conf.Transport.State.RemoteAddress, conf.Transport.State.LocalAddress)
+ 			peer.peerInfo.Store(peerInfo)
+ 
++			// RFC 4724 4.2
++			// When the session is re-established, the Receiving Speaker
++			// MUST immediately remove the stale routes of every address
++			// family for which the peer did not preserve its forwarding
++			// state (family missing, F bit clear, or no capability).
++			// Families in a long-lived stale period follow the LLGR rules.
++			if conf.GracefulRestart.State.PeerRestarting {
++				preserved := peer.forwardingPreservedByRestartedPeer()
++				llgrStale := peer.longLivedStaleFamilies()
++				var removeFamilies []bgp.Family
++				for _, f := range peer.configuredRFlist() {
++					if !slices.Contains(preserved, f) && !slices.Contains(llgrStale, f) {
++						removeFamilies = append(removeFamilies, f)
++					}
++				}
++				if len(removeFamilies) > 0 {
++					peer.fsm.lock.Lock()
++					c := peer.fsm.pConf.ReadCopy()
++					for i, af := range c.AfiSafis {
++						if slices.Contains(removeFamilies, af.State.Family) {
++							c.AfiSafis[i].MpGracefulRestart.State.Running = false
++						}
++					}
++					peer.fsm.pConf.Update(&c)
++					peer.fsm.lock.Unlock()
++
++					if pathList := peer.adjRibIn.DropStale(removeFamilies); len(pathList) > 0 {
++						peer.fsm.logger.Debug("withdraw stale routes of the families not preserved by the peer",
++							slog.Any("Families", removeFamilies),
++							slog.Int("Numbers", len(pathList)))
++						s.notifyAdjInWithdrawWatcher(peer, pathList)
++						s.propagateUpdate(peer, pathList)
++					}
++				}
++				if len(preserved) == 0 && len(llgrStale) == 0 {
++					peer.stopPeerRestarting()
++				}
++			}
++
+ 			notLocalRestarting := !conf.GracefulRestart.State.LocalRestarting
+ 			if notLocalRestarting {
+ 				// When graceful-restart cap (which means intention

@@ -1,0 +1,135 @@
+diff --git a/internal/pkg/gr/helper.go b/internal/pkg/gr/helper.go
+index c459b9a..f1152d0 100644
+--- a/internal/pkg/gr/helper.go
++++ b/internal/pkg/gr/helper.go
+@@ -219,29 +219,51 @@ func (h *Helper) SessionDown(n Negotiated) Actions {
+ 	h.up = false
+ 	var a Actions
+ 	// families maps each family whose routes are kept as stale to its
+-	// LLST, or zero.
++	// LLST, or zero. It holds the families of the Graceful Restart
++	// Capability.
+ 	var families map[bgp.Family]uint32
++	// llgrOnly maps each family that is only in the Long-Lived Graceful
++	// Restart Capability, with a non-zero LLST, to its LLST.
++	var llgrOnly map[bgp.Family]uint32
+ 	var restartTime time.Duration
+ 	if n.GR != nil {
+ 		families = make(map[bgp.Family]uint32)
+ 		llgr := n.llgrTuples()
+-		for f := range n.grFamilies() {
++		gr := n.grFamilies()
++		for f := range gr {
+ 			if t, ok := llgr[f]; ok {
+ 				families[f] = t.RestartTime
+ 			} else {
+ 				families[f] = 0
+ 			}
+ 		}
++		// RFC 9494 Section 4.1: a family that is only in the LLGR
++		// Capability skips the conventional graceful restart and goes
++		// straight to the long-lived stale period. Some implementations
++		// (FRR, for one) advertise a family this way to skip the
++		// conventional graceful restart.
++		for f, t := range llgr {
++			if _, ok := gr[f]; !ok && t.RestartTime > 0 {
++				if llgrOnly == nil {
++					llgrOnly = make(map[bgp.Family]uint32)
++				}
++				llgrOnly[f] = t.RestartTime
++			}
++		}
+ 		restartTime = time.Duration(n.GR.Time) * time.Second
+ 	}
+ 	// The session ended before the last restart was over. The caller
+-	// removes the routes of a family that is not in families.
++	// removes the routes of a family that is not kept.
+ 	for f, r := range h.families {
+-		if _, ok := families[f]; !ok {
+-			h.untrack(f, r, &a)
++		if _, ok := families[f]; ok {
++			continue
+ 		}
++		if _, ok := llgrOnly[f]; ok {
++			continue
++		}
++		h.untrack(f, r, &a)
+ 	}
+-	if len(families) > 0 && h.families == nil {
++	if (len(families) > 0 || len(llgrOnly) > 0) && h.families == nil {
+ 		h.families = make(map[bgp.Family]*restartingFamily)
+ 	}
+ 	stale := false
+@@ -277,6 +299,27 @@ func (h *Helper) SessionDown(n Negotiated) Actions {
+ 			a.MarkLLGRStale = append(a.MarkLLGRStale, f)
+ 		}
+ 	}
++	for f, llst := range llgrOnly {
++		r, ok := h.families[f]
++		if !ok {
++			h.startLLGR(f, llst, &a)
++			continue
++		}
++		switch r.phase {
++		case Stale:
++			// The previous session was a conventional graceful restart of
++			// the family. A consecutive restart deletes its stale routes
++			// (RFC 4724 Section 4.2), and the routes of the session that
++			// ended become LLGR stale.
++			a.DropStale = append(a.DropStale, f)
++			r.phase = LLGRStale
++			r.llst = llst
++			h.startLLGRTimer(f, r, &a)
++		case LLGRStale:
++			// The LLST timer is not updated (RFC 9494 Section 4.2).
++			a.MarkLLGRStale = append(a.MarkLLGRStale, f)
++		}
++	}
+ 	if stale {
+ 		h.restartTimerID = h.newTimerID()
+ 		a.StartRestartTimer = &RestartTimer{Duration: restartTime, ID: h.restartTimerID}
+@@ -284,6 +327,26 @@ func (h *Helper) SessionDown(n Negotiated) Actions {
+ 	return a
+ }
+ 
++// startLLGR puts family f, which has no stale routes yet, in the long-lived
++// stale period with the LLST llst.
++func (h *Helper) startLLGR(f bgp.Family, llst uint32, a *Actions) {
++	r := &restartingFamily{phase: LLGRStale, llst: llst}
++	h.families[f] = r
++	h.startLLGRTimer(f, r, a)
++}
++
++// startLLGRTimer starts the LLST timer of family f in r. Its routes are
++// marked LLGR stale.
++func (h *Helper) startLLGRTimer(f bgp.Family, r *restartingFamily, a *Actions) {
++	r.llgrTimerID = h.newTimerID()
++	a.MarkLLGRStale = append(a.MarkLLGRStale, f)
++	a.StartLLGRTimers = append(a.StartLLGRTimers, LLGRTimer{
++		Family:   f,
++		Duration: time.Duration(r.llst) * time.Second,
++		ID:       r.llgrTimerID,
++	})
++}
++
+ // TimerExpired is called when the Restart Time timer id expires before the
+ // session is established again. RFC 4724 Section 4.2: "If the session does
+ // not get re-established within the "Restart Time" that the peer advertised
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index 363ea70..db3dc7b 100644
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -2221,9 +2221,10 @@ func (s *BgpServer) handleFSMMessage(peer *peer, e *fsmMsg) {
+ 			s.restartEvent(func(r *gr.Restart) gr.RestartActions {
+ 				return r.PeerDown(peer.ID())
+ 			})
+-			// The routes of the families that are not kept as stale are
+-			// removed below.
+-			_, dropFamilies := classifyFamilies(peer.configuredRFlist(), a.MarkStale)
++			// The routes of the families that are not kept as stale or
++			// long-lived stale are removed below.
++			kept := append(slices.Clone(a.MarkStale), a.MarkLLGRStale...)
++			_, dropFamilies := classifyFamilies(peer.configuredRFlist(), kept)
+ 
+ 			// Always clear EndOfRibReceived state on PeerDown
+ 			peer.fsm.lock.Lock()

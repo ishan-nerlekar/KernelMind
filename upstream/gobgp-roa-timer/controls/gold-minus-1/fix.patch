@@ -1,0 +1,10 @@
+--- a/pkg/server/rpki.go
++++ b/pkg/server/rpki.go
+@@ -188,6 +188,7 @@
+ 	case roaRTR:
+ 		m.handleRTRMsg(client, &client.state, ev.Data)
+ 	case roaLifetimeout:
++		client.timer = nil
+ 		// a) already reconnected but hasn't received
+ 		// EndOfData -> needs to delete stale ROAs
+ 		// b) not reconnected -> needs to delete stale ROAs

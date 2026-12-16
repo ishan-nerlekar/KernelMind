@@ -1,0 +1,16 @@
+diff --git a/internal/pkg/table/path.go b/internal/pkg/table/path.go
+index 2896d1b..5fd87ff 100644
+--- a/internal/pkg/table/path.go
++++ b/internal/pkg/table/path.go
+@@ -1240,6 +1240,11 @@ func (path *Path) RemoveLocalPref() {
+ 		path.delPathAttr(bgp.BGP_ATTR_TYPE_LOCAL_PREF)
+ 	}
+ }
++func (path *Path) RemoveAigp() {
++	if path.getPathAttr(bgp.BGP_ATTR_TYPE_AIGP) != nil {
++		path.delPathAttr(bgp.BGP_ATTR_TYPE_AIGP)
++	}
++}
+ 
+ func (path *Path) GetOriginatorID() netip.Addr {
+ 	if attr := path.getPathAttr(bgp.BGP_ATTR_TYPE_ORIGINATOR_ID); attr != nil {

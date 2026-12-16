@@ -1,0 +1,16 @@
+--- a/internal/pkg/table/path.go
++++ b/internal/pkg/table/path.go
+@@ -340,6 +340,13 @@
+ 	path.SetNexthop(globalNexthop)
+ }
+ 
++// aigpSession reports whether AIGP is enabled on the session with the peer,
++// which is the RFC 7311 default: every session but a non-confederation eBGP
++// one. A local path has no session and keeps the attribute.
++func aigpSession(info *PeerInfo) bool {
++	return info.PeerType != oc.PEER_TYPE_EXTERNAL || info.Confederation
++}
++
+ func UpdatePathAttrs(logger *slog.Logger, global *oc.Global, info *PeerInfo, original *Path) *Path {
+ 	if info.RouteServerClient {
+ 		return original

@@ -1,0 +1,43 @@
+diff --git a/internal/pkg/table/policy.go b/internal/pkg/table/policy.go
+index 550dfbe..452fe5a 100644
+--- a/internal/pkg/table/policy.go
++++ b/internal/pkg/table/policy.go
+@@ -4527,11 +4527,38 @@ func (r *RoutingPolicy) AddDefinedSet(s DefinedSet, replace bool) error {
+ 			}
+ 		} else {
+ 			m[s.Name()] = s
++			if replace {
++				r.rebindConditions(s)
++			}
+ 		}
+ 	}
+ 	return nil
+ }
+ 
++// rebindConditions makes every existing condition that refers to the
++// defined set s (same type and name) point at s. Conditions cache the set
++// pointer when a statement is added, so replacing the set in the map alone
++// would leave them matching the stale contents.
++func (r *RoutingPolicy) rebindConditions(s DefinedSet) {
++	rebind := func(st *Statement) {
++		for _, c := range st.Conditions {
++			cs := c.Set()
++			if cs == nil || cs.Type() != s.Type() || cs.Name() != s.Name() {
++				continue
++			}
++			_ = r.validateCondition(c)
++		}
++	}
++	for _, p := range r.policyMap {
++		for _, st := range p.Statements {
++			rebind(st)
++		}
++	}
++	for _, st := range r.statementMap {
++		rebind(st)
++	}
++}
++
+ func (r *RoutingPolicy) DeleteDefinedSet(a DefinedSet, all bool) (err error) {
+ 	r.mu.Lock()
+ 	defer r.mu.Unlock()

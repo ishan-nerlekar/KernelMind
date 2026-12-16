@@ -9,7 +9,7 @@ find . -name '*_test.go' -not -path './.git/*' -delete
 cp -r "$T/visible/." "$APP/"
 cp -r "$T/hidden/." "$APP/"
 status=0
-timeout 900 go test -count=1 -timeout 600s -v -run '^(TestFilterpathWitheBGP|TestFilterpathWitheBGPSameRouterID)$' ./pkg/server >> "$LOGS/go-test.log" 2>&1 || status=1
+timeout 900 go test -count=1 -timeout 600s -v -run '^(TestFilterpathWitheBGP|TestFilterpathWitheBGPSameRouterID|TestFilterpath.*)$' ./pkg/server >> "$LOGS/go-test.log" 2>&1 || status=1
 failed=$(grep -oE '^[[:space:]]*--- FAIL: [A-Za-z0-9_]+' "$LOGS/go-test.log" | awk '{print $3}' | sort -u | tr '\n' ' ')
 grep -qE '\[(build|setup) failed\]' "$LOGS/go-test.log" && failed="$failed build_failed"
 grep -q 'panic: test timed out' "$LOGS/go-test.log" && failed="$failed test_timeout"

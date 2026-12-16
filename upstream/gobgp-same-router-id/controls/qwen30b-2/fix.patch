@@ -1,0 +1,24 @@
+diff --git a/internal/pkg/table/destination.go b/internal/pkg/table/destination.go
+index 5f64d6e..aafc73a 100644
+--- a/internal/pkg/table/destination.go
++++ b/internal/pkg/table/destination.go
+@@ -897,6 +897,19 @@ func compareByRouterID(path1, path2 *Path, selectionOptions oc.RouteSelectionOpt
+ 	// If both router ids are same/equal we cannot decide.
+ 	// This case is possible since router ids are arbitrary.
+ 	if id1 == id2 {
++		// For eBGP peers with identical router IDs, we distinguish by peer address
++		// This ensures proper propagation between different eBGP peers that share a router ID
++		if !path1.IsIBGP() && !path2.IsIBGP() {
++			addr1 := path1.GetSource().Address
++			addr2 := path2.GetSource().Address
++			if addr1.IsValid() && addr2.IsValid() {
++				if addr1.Compare(addr2) < 0 {
++					return path1, nil
++				} else {
++					return path2, nil
++				}
++			}
++		}
+ 		return nil, nil
+ 	} else if id1 < id2 {
+ 		return path1, nil

@@ -1,0 +1,12 @@
+--- a/internal/pkg/table/policy.go
++++ b/internal/pkg/table/policy.go
+@@ -4521,6 +4521,9 @@
+ 	if m, ok := r.definedSetMap[s.Type()]; !ok {
+ 		return fmt.Errorf("invalid defined-set type: %d", s.Type())
+ 	} else {
++		if replace {
++			delete(m, s.Name())
++		}
+ 		if d, ok := m[s.Name()]; ok && !replace {
+ 			if err := d.Append(s); err != nil {
+ 				return err

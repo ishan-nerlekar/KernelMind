@@ -1,0 +1,11 @@
+--- a/internal/pkg/table/adj.go
++++ b/internal/pkg/table/adj.go
+@@ -334,6 +334,8 @@
+ 				if !p.IsRejected() {
+ 					pathList = append(pathList, n)
+ 				}
++			} else if p.IsStale() {
++				continue
+ 			} else {
+ 				n := p.Clone(false)
+ 				n.SetRejected(p.IsRejected())

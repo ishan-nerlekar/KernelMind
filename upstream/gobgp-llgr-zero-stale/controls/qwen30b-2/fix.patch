@@ -1,0 +1,15 @@
+diff --git a/pkg/server/fsm.go b/pkg/server/fsm.go
+index 4d944c2..df0415a 100644
+--- a/pkg/server/fsm.go
++++ b/pkg/server/fsm.go
+@@ -2386,7 +2386,9 @@ func (h *fsmHandler) established(ctx context.Context) (bgp.FSMState, *fsmStateRe
+ 				break
+ 			}
+ 			n := fsm.grNegotiated()
+-			if !n.HasFamilies() {
++                // RFC 9494 Section 4.2: if GR and LLGR capabilities exist with zero restart times,
++                // there are no restart procedures. Do not treat connection as collision.
++			if n.GR == nil && n.LLGR == nil {
+ 				conn.Close()
+ 				fsm.logger.Warn("Closed an accepted connection", slog.String("State", fsm.state.String()))
+ 				break

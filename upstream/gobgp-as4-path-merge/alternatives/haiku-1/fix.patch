@@ -1,0 +1,93 @@
+diff --git a/internal/pkg/table/message.go b/internal/pkg/table/message.go
+index c8ced52..8ab8400 100644
+--- a/internal/pkg/table/message.go
++++ b/internal/pkg/table/message.go
+@@ -135,16 +135,9 @@ func UpdatePathAttrs4ByteAs(logger *slog.Logger, msg *bgp.BGPUpdate) {
+ 	}
+ 
+ 	asLen := 0
+-	asConfedLen := 0
+ 	asParams := make([]bgp.AsPathParamInterface, 0, len(asAttr.Value))
+ 	for _, param := range asAttr.Value {
+ 		asLen += param.ASLen()
+-		switch param.GetType() {
+-		case bgp.BGP_ASPATH_ATTR_TYPE_CONFED_SET:
+-			asConfedLen++
+-		case bgp.BGP_ASPATH_ATTR_TYPE_CONFED_SEQ:
+-			asConfedLen += len(param.GetAS())
+-		}
+ 		asParams = append(asParams, param)
+ 	}
+ 
+@@ -177,45 +170,53 @@ func UpdatePathAttrs4ByteAs(logger *slog.Logger, msg *bgp.BGPUpdate) {
+ 		}
+ 	}
+ 
+-	if asLen+asConfedLen < as4Len {
++	// RFC 6793 4.2.3: confederation segments carry no hops (ASLen is 0) and
++	// are only ever at the leading edge of AS_PATH, so they are always kept.
++	if asLen < as4Len {
+ 		logger.Warn("AS4_PATH is longer than AS_PATH. ignore AS4_PATH",
+ 			slog.String("Topic", "Table"))
+ 		return
+ 	}
+ 
+-	keepNum := asLen + asConfedLen - as4Len
++	keepNum := asLen - as4Len
+ 
+ 	newParams := make([]bgp.AsPathParamInterface, 0, len(asAttr.Value))
+ 	for _, param := range asParams {
+-		if keepNum-param.ASLen() >= 0 {
++		switch param.GetType() {
++		case bgp.BGP_ASPATH_ATTR_TYPE_CONFED_SEQ, bgp.BGP_ASPATH_ATTR_TYPE_CONFED_SET:
++			newParams = append(newParams, param)
++			continue
++		}
++		if keepNum <= 0 {
++			break
++		}
++		if param.ASLen() <= keepNum {
+ 			newParams = append(newParams, param)
+ 			keepNum -= param.ASLen()
+ 		} else {
+-			// only SEQ param reaches here
++			// only SEQ param reaches here (SET always has ASLen 1 <= keepNum)
+ 			newParams = append(newParams, bgp.NewAs4PathParam(param.GetType(), param.GetAS()[:keepNum]))
+ 			keepNum = 0
+ 		}
+-
+-		if keepNum <= 0 {
+-			break
+-		}
+ 	}
+ 
+ 	for _, param := range as4Params {
+-		lastParam := newParams[len(newParams)-1]
+-		lastParamAS := lastParam.GetAS()
+ 		paramType := param.GetType()
+ 		paramAS := param.GetAS()
+-		if paramType == lastParam.GetType() && paramType == bgp.BGP_ASPATH_ATTR_TYPE_SEQ {
+-			if len(lastParamAS)+len(paramAS) > 255 {
+-				newParams[len(newParams)-1] = bgp.NewAs4PathParam(paramType, append(lastParamAS, paramAS[:255-len(lastParamAS)]...))
+-				newParams = append(newParams, bgp.NewAs4PathParam(paramType, paramAS[255-len(lastParamAS):]))
+-			} else {
+-				newParams[len(newParams)-1] = bgp.NewAs4PathParam(paramType, append(lastParamAS, paramAS...))
++		if len(newParams) > 0 {
++			lastParam := newParams[len(newParams)-1]
++			lastParamAS := lastParam.GetAS()
++			if paramType == lastParam.GetType() && paramType == bgp.BGP_ASPATH_ATTR_TYPE_SEQ {
++				if len(lastParamAS)+len(paramAS) > 255 {
++					newParams[len(newParams)-1] = bgp.NewAs4PathParam(paramType, append(lastParamAS, paramAS[:255-len(lastParamAS)]...))
++					newParams = append(newParams, bgp.NewAs4PathParam(paramType, paramAS[255-len(lastParamAS):]))
++				} else {
++					newParams[len(newParams)-1] = bgp.NewAs4PathParam(paramType, append(lastParamAS, paramAS...))
++				}
++				continue
+ 			}
+-		} else {
+-			newParams = append(newParams, param)
+ 		}
++		newParams = append(newParams, param)
+ 	}
+ 
+ 	newIntfParams := make([]bgp.AsPathParamInterface, 0, len(asAttr.Value))

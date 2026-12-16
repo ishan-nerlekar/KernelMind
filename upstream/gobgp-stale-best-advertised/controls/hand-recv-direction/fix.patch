@@ -1,0 +1,12 @@
+--- a/internal/pkg/table/message.go
++++ b/internal/pkg/table/message.go
+@@ -610,6 +610,9 @@
+ 		if useRemoteID {
+ 			k.Id = path.remoteID
+ 		}
++		if !bgp.IsAddPathEnabled(true, path.GetFamily(), options) {
++			k.Id = 0
++		}
+ 		return k
+ 	}
+ 

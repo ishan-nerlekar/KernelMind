@@ -1,0 +1,17 @@
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index cfecf13..104c1cc 100644
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -422,7 +422,12 @@ func (s *BgpServer) passConnToPeer(conn net.Conn) {
+ 	addr, _ := netip.AddrFromSlice(tcpAddr.IP)
+ 	addr = addr.WithZone(tcpAddr.Zone)
+ 
++	// For IPv4-mapped connection addresses, also check the bare IPv4 variant
+ 	peer, found := s.neighborMap[addr]
++	if !found {
++		unmapped := addr.Unmap()
++		peer, found = s.neighborMap[unmapped]
++	}
+ 	if found {
+ 		adminStateNotUp := peer.AdminState() != adminStateUp
+ 		if adminStateNotUp {

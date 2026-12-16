@@ -1,0 +1,51 @@
+diff --git a/internal/pkg/table/destination.go b/internal/pkg/table/destination.go
+index 7d6e96c..9c935cc 100644
+--- a/internal/pkg/table/destination.go
++++ b/internal/pkg/table/destination.go
+@@ -574,14 +574,42 @@ func getMultiBestPath(id string, pathList []*Path) []*Path {
+ 		// No reachable next hop found, so we return an empty slice.
+ 		return []*Path{}
+ 	}
+-	best := pathList[0]
++	
++	// Check if there are any non-stale paths (fresh paths)
++	hasFresh := false
++	for _, path := range pathList {
++		if !path.IsLLGRStale() {
++			hasFresh = true
++			break
++		}
++	}
++	
++	// If there are fresh paths, exclude all stale ones from multipath calculations
++	var validPaths []*Path
++	if hasFresh {
++		for _, path := range pathList {
++			if !path.IsLLGRStale() {
++				validPaths = append(validPaths, path)
++			}
++		}
++	} else {
++		// No fresh paths - all are stale, so include all paths
++		validPaths = pathList
++	}
++	
++	// No valid paths left after filtering - return empty
++	if len(validPaths) == 0 {
++		return []*Path{}
++	}
++	
++	best := validPaths[0]
+ 
+ 	// Attempt to find the first path that is both reachable and worse than the
+ 	// best path. Then return a slice paths from the best to that index.
+-	index := sort.Search(len(pathList), func(i int) bool {
+-		return pathList[i].IsNexthopInvalid || pathList[i].Compare(best) != 0
++	index := sort.Search(len(validPaths), func(i int) bool {
++		return validPaths[i].IsNexthopInvalid || validPaths[i].Compare(best) != 0
+ 	})
+-	return pathList[:index]
++	return validPaths[:index]
+ }
+ 
+ func (u *Update) GetWithdrawnPath() []*Path {

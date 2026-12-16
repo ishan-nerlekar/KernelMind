@@ -1,0 +1,30 @@
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index cfecf13..eb05e4c 100644
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -415,15 +415,16 @@ func (s *BgpServer) passConnToPeer(conn net.Conn) {
+ 		s.logger.Warn("Failed to get TCPAddr from RemoteAddr",
+ 			slog.String("Topic", "Server"),
+ 			slog.String("Remote Addr", remoteAddr.String()),
+-		)
+-		conn.Close()
+-		return
+-	}
+-	addr, _ := netip.AddrFromSlice(tcpAddr.IP)
+-	addr = addr.WithZone(tcpAddr.Zone)
+-
+-	peer, found := s.neighborMap[addr]
+-	if found {
++\taddrForLookup := addr
++\tif addr.Is4In6() {
++\t\taddrForLookup = addr.Unmap()
++\t}
++
++\tpeer, found := s.neighborMap[addrForLookup]
++\tif !found && addr != addrForLookup {
++\t\t// Try original address if unmapped version didn't match
++\t\tpeer, found = s.neighborMap[addr]
++\t}
+ 		adminStateNotUp := peer.AdminState() != adminStateUp
+ 		if adminStateNotUp {
+ 			peer.fsm.logger.Debug("New connection for non admin-state-up peer", slog.String("Admin State", peer.AdminState().String()))

@@ -1,0 +1,25 @@
+diff --git a/internal/pkg/table/policy.go b/internal/pkg/table/policy.go
+index 31a605e..0706eb3 100644
+--- a/internal/pkg/table/policy.go
++++ b/internal/pkg/table/policy.go
+@@ -1526,7 +1526,7 @@ func ParseExtCommunity(arg string) (bgp.ExtendedCommunityInterface, error) {
+ 	return bgp.ParseExtendedCommunity(subtype, value)
+ }
+ 
+-var _regexpCommunity2 = regexp.MustCompile(`^(\d+.)*\d+:\d+$`)
++var _regexpCommunity2 = regexp.MustCompile(`^(\d+\.)*\d+:\d+$`)
+ 
+ func ParseCommunityRegexp(arg string) (*regexp.Regexp, error) {
+ 	i, err := strconv.ParseUint(arg, 10, 32)
+@@ -1534,8 +1534,10 @@ func ParseCommunityRegexp(arg string) (*regexp.Regexp, error) {
+ 		return regexp.Compile(fmt.Sprintf("^%d:%d$", i>>16, i&0x0000ffff))
+ 	}
+ 
++	// A literal with dotted parts (asdot ASN or dotted-IPv4 global admin)
++	// must be matched as text: an unescaped '.' would match any character.
+ 	if _regexpCommunity2.MatchString(arg) {
+-		return regexp.Compile(fmt.Sprintf("^%s$", arg))
++		return regexp.Compile(fmt.Sprintf("^%s$", regexp.QuoteMeta(arg)))
+ 	}
+ 
+ 	for i, v := range bgp.WellKnownCommunityNameMap {

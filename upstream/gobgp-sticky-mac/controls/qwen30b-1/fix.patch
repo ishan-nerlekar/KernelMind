@@ -1,0 +1,13 @@
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index 2faa55b..035c072 100644
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -2816,7 +2816,7 @@ func (s *BgpServer) fixupApiPath(vrfId string, pathList []*table.Path) error {
+ 					pm := getMacMobilityExtendedCommunity(r.ETag, r.MacAddress, []*table.Path{path})
+ 					if pm == nil {
+ 						path.SetExtCommunities([]bgp.ExtendedCommunityInterface{m}, false)
+-					} else if pm != nil && pm.Sequence < m.Sequence {
++					} else if pm != nil && pm.Sequence < m.Sequence && !(pm.IsSticky && path.IsLocal()) {
+ 						return fmt.Errorf("invalid MAC mobility sequence number")
+ 					}
+ 				}

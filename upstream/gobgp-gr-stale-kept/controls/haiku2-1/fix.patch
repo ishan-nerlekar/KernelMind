@@ -1,0 +1,36 @@
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index dd7fb04..2910d4c 100644
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -2047,6 +2047,31 @@ func (s *BgpServer) handleFSMMessage(peer *peer, e *fsmMsg) {
+ 				peer.fsm.gConf.Config.RouterId, conf.Transport.State.RemoteAddress, conf.Transport.State.LocalAddress)
+ 			peer.peerInfo.Store(peerInfo)
+ 
++			// RFC 4724 4.2
++			// The peer re-established the session after a restart. Stale routes of
++			// every family the peer did not preserve in its new OPEN (family missing,
++			// F bit clear, or no graceful restart capability) must be removed now.
++			// The peer may never send End-of-RIB for those families, so waiting for
++			// it would keep the stale routes for the whole session. Families in a
++			// long-lived stale period follow the LLGR rules and are kept.
++			if conf.GracefulRestart.State.PeerRestarting {
++				_, notPreserved := peer.forwardingPreservedFamilies()
++				llgr, _ := peer.llgrFamilies()
++				dropFamilies := make([]bgp.Family, 0, len(notPreserved))
++				for _, f := range notPreserved {
++					if peer.longLivedRunning.Load() && slices.Contains(llgr, f) {
++						continue
++					}
++					dropFamilies = append(dropFamilies, f)
++				}
++				if pathList := peer.adjRibIn.DropStale(dropFamilies); len(pathList) > 0 {
++					peer.fsm.logger.Debug("withdraw stale routes of families not preserved by peer",
++						slog.Any("Families", dropFamilies),
++						slog.Int("Numbers", len(pathList)))
++					s.propagateUpdate(peer, pathList)
++				}
++			}
++
+ 			notLocalRestarting := !conf.GracefulRestart.State.LocalRestarting
+ 			if notLocalRestarting {
+ 				// When graceful-restart cap (which means intention

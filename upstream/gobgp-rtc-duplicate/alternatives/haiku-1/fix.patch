@@ -1,0 +1,16 @@
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index 4e0c6da..288bbf8 100644
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -1402,7 +1402,10 @@ func (s *BgpServer) processRTCMembership(peer *peer, path *table.Path) {
+ 
+ 	rtKnownAfter := hasRt(rt)
+ 
+-	if !path.IsWithdraw && rtKnownBefore || path.IsWithdraw && rtKnownAfter {
++	// RFC 4684 section 6: only a change in whether the peer is interested in this
++	// RT requires VPN updates. Repeated announcements or withdrawals of a
++	// membership that does not change the interest state are no-ops.
++	if rtKnownBefore == rtKnownAfter {
+ 		return
+ 	}
+ 

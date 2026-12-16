@@ -1,0 +1,78 @@
+diff --git a/pkg/server/peer.go b/pkg/server/peer.go
+index 9e26615..c93290d 100644
+--- a/pkg/server/peer.go
++++ b/pkg/server/peer.go
+@@ -528,6 +528,48 @@ func (peer *peer) forwardingPreservedFamilies() ([]bgp.Family, []bgp.Family) {
+ 	return classifyFamilies(peer.configuredRFlist(), list)
+ }
+ 
++// staleFamiliesToDrop returns the configured families whose stale routes must
++// be removed as soon as the session is re-established (RFC 4724 4.2): the
++// families the peer did not preserve in its current OPEN, that is the family
++// is missing, its Forwarding State (F) bit is clear, or the peer no longer
++// advertises graceful restart. Families in a long-lived stale period are kept,
++// since they follow the LLGR rules.
++func (peer *peer) staleFamiliesToDrop() []bgp.Family {
++	preserved := make(map[bgp.Family]bool)
++	conf := peer.fsm.pConf.ReadOnly()
++	if conf.GracefulRestart.Config.Enabled {
++		peer.fsm.lock.Lock()
++		if gr := peer.fsm.capMap[bgp.BGP_CAP_GRACEFUL_RESTART]; len(gr) > 0 {
++			if c, ok := gr[len(gr)-1].(*bgp.CapGracefulRestart); ok {
++				for _, t := range c.Tuples {
++					if t.Flags&0x80 != 0 {
++						preserved[bgp.NewFamily(t.AFI, t.SAFI)] = true
++					}
++				}
++			}
++		}
++		peer.fsm.lock.Unlock()
++	}
++
++	list := []bgp.Family{}
++	for _, f := range peer.configuredRFlist() {
++		if preserved[f] {
++			continue
++		}
++		llgrRunning := false
++		for _, a := range conf.AfiSafis {
++			if a.State.Family == f && a.LongLivedGracefulRestart.State.Running {
++				llgrRunning = true
++				break
++			}
++		}
++		if !llgrRunning {
++			list = append(list, f)
++		}
++	}
++	return list
++}
++
+ func (peer *peer) llgrFamilies() ([]bgp.Family, []bgp.Family) {
+ 	conf := peer.fsm.pConf.ReadOnly()
+ 	list := []bgp.Family{}
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index dd7fb04..e25356e 100644
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -2049,6 +2049,20 @@ func (s *BgpServer) handleFSMMessage(peer *peer, e *fsmMsg) {
+ 
+ 			notLocalRestarting := !conf.GracefulRestart.State.LocalRestarting
+ 			if notLocalRestarting {
++				// RFC 4724 4.2
++				// The stale routes of a family the peer did not preserve
++				// (F bit clear, family missing, or no graceful restart
++				// capability) will never be refreshed by the peer, and it
++				// may never send End-of-RIB for them. Remove them now.
++				if stale := peer.staleFamiliesToDrop(); len(stale) > 0 {
++					if pathList := peer.adjRibIn.DropStale(stale); len(pathList) > 0 {
++						peer.fsm.logger.Debug("withdraw stale routes of families not preserved by peer",
++							slog.Any("Families", stale),
++							slog.Int("Numbers", len(pathList)))
++						s.propagateUpdate(peer, pathList)
++					}
++				}
++
+ 				// When graceful-restart cap (which means intention
+ 				// of sending EOR) and route-target address family are negotiated,
+ 				// send route-target NLRIs first, and wait to send others

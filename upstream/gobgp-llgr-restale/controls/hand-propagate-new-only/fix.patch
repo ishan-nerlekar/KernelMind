@@ -1,0 +1,11 @@
+--- a/internal/pkg/table/adj.go
++++ b/internal/pkg/table/adj.go
+@@ -304,7 +304,7 @@
+ 			n.MarkStale(true)
+ 			n.SetRejected(p.IsRejected())
+ 			d.knownPathList[i] = n
+-			if !n.IsRejected() {
++			if !n.IsRejected() && !p.IsStale() {
+ 				pathList = append(pathList, n)
+ 			}
+ 		}

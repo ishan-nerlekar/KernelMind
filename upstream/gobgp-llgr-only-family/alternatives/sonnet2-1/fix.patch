@@ -1,0 +1,64 @@
+diff --git a/internal/pkg/gr/helper.go b/internal/pkg/gr/helper.go
+index c459b9a..85c76df 100644
+--- a/internal/pkg/gr/helper.go
++++ b/internal/pkg/gr/helper.go
+@@ -221,17 +221,30 @@ func (h *Helper) SessionDown(n Negotiated) Actions {
+ 	// families maps each family whose routes are kept as stale to its
+ 	// LLST, or zero.
+ 	var families map[bgp.Family]uint32
++	// llgrOnly is the set of families that are in the Long-Lived Graceful
++	// Restart Capability with a non-zero LLST, and not in the Graceful
++	// Restart Capability. RFC 9494 Section 4.1: such a family skips the
++	// conventional graceful restart procedure, and goes to the long-lived
++	// stale procedure at once.
++	llgrOnly := make(map[bgp.Family]bool)
+ 	var restartTime time.Duration
+ 	if n.GR != nil {
+ 		families = make(map[bgp.Family]uint32)
+ 		llgr := n.llgrTuples()
+-		for f := range n.grFamilies() {
++		grf := n.grFamilies()
++		for f := range grf {
+ 			if t, ok := llgr[f]; ok {
+ 				families[f] = t.RestartTime
+ 			} else {
+ 				families[f] = 0
+ 			}
+ 		}
++		for f, t := range llgr {
++			if _, ok := grf[f]; !ok && t.RestartTime > 0 {
++				families[f] = t.RestartTime
++				llgrOnly[f] = true
++			}
++		}
+ 		restartTime = time.Duration(n.GR.Time) * time.Second
+ 	}
+ 	// The session ended before the last restart was over. The caller
+@@ -248,6 +261,27 @@ func (h *Helper) SessionDown(n Negotiated) Actions {
+ 	for f, llst := range families {
+ 		a.MarkStale = append(a.MarkStale, f)
+ 		r, ok := h.families[f]
++		if llgrOnly[f] {
++			if !ok || r.phase == Stale {
++				if ok {
++					// The routes of the previous restart are stale of
++					// the conventional phase: they are not kept.
++					a.DropStale = append(a.DropStale, f)
++				}
++				r = &restartingFamily{phase: LLGRStale, llst: llst, llgrTimerID: h.newTimerID()}
++				h.families[f] = r
++				a.MarkLLGRStale = append(a.MarkLLGRStale, f)
++				a.StartLLGRTimers = append(a.StartLLGRTimers, LLGRTimer{
++					Family:   f,
++					Duration: time.Duration(llst) * time.Second,
++					ID:       r.llgrTimerID,
++				})
++				continue
++			}
++			// Consecutive restart: the timer is not updated, as below.
++			a.MarkLLGRStale = append(a.MarkLLGRStale, f)
++			continue
++		}
+ 		if !ok {
+ 			h.families[f] = &restartingFamily{phase: Stale, llst: llst}
+ 			stale = true

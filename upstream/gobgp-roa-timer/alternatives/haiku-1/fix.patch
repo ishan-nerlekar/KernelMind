@@ -1,0 +1,75 @@
+diff --git a/pkg/server/rpki.go b/pkg/server/rpki.go
+index 9fbe732..5d2a11d 100644
+--- a/pkg/server/rpki.go
++++ b/pkg/server/rpki.go
+@@ -55,6 +55,10 @@ type roaEvent struct {
+ 	Data      []byte
+ 	conn      *net.TCPConn
+ 	timestamp time.Time
++	// gen identifies the lifetime timer that produced a roaLifetimeout
++	// event, so that events from timers which were since cancelled or
++	// superseded can be recognized and ignored.
++	gen uint64
+ }
+ 
+ type roaManager struct {
+@@ -145,11 +149,12 @@ func (m *roaManager) ReceiveROA() chan *roaEvent {
+ 	return m.eventCh
+ }
+ 
+-func (c *roaClient) lifetimeout() {
++func (c *roaClient) lifetimeout(gen uint64) {
+ 	c.eventCh <- &roaEvent{
+ 		EventType: roaLifetimeout,
+ 		Src:       c.host,
+ 		timestamp: time.Now(),
++		gen:       gen,
+ 	}
+ }
+ 
+@@ -175,8 +180,18 @@ func (m *roaManager) HandleROAEvent(ev *roaEvent) {
+ 		client.pendingROAs = make([]*table.ROA, 0)
+ 		client.state.RpkiMessages = oc.RpkiMessages{}
+ 		client.conn = nil
++		// a previous lifetime timer may still be armed (e.g. the session
++		// dropped again before End of Data). Cancel it so that it cannot
++		// delete the ROAs later on.
++		if client.timer != nil {
++			client.timer.Stop()
++		}
++		client.timerGen++
++		gen := client.timerGen
++		client.timer = time.AfterFunc(time.Duration(client.lifetime)*time.Second, func() {
++			client.lifetimeout(gen)
++		})
+ 		go client.tryConnect()
+-		client.timer = time.AfterFunc(time.Duration(client.lifetime)*time.Second, client.lifetimeout)
+ 		client.oldSessionID = client.sessionID
+ 	case roaConnected:
+ 		m.logger.Info("ROA server is connected",
+@@ -194,8 +209,15 @@ func (m *roaManager) HandleROAEvent(ev *roaEvent) {
+ 		//
+ 		// c) already reconnected and received EndOfData so
+ 		// all stale ROAs were deleted -> timer was cancelled
+-		// so should not be here.
+-		if client.oldSessionID != client.sessionID {
++		// so should not be here. The timer may have fired just
++		// before being cancelled, so ignore events from timers
++		// that are no longer the current one.
++		if client.timer == nil || ev.gen != client.timerGen {
++			m.logger.Debug("Ignore stale ROA lifetime timeout",
++				slog.String("Topic", "rpki"),
++				slog.String("Key", client.host),
++			)
++		} else if client.oldSessionID != client.sessionID {
+ 			m.logger.Info("Reconnected, ignore timeout",
+ 				slog.String("Topic", "rpki"),
+ 				slog.String("Key", client.host),
+@@ -349,6 +371,7 @@ type roaClient struct {
+ 	oldSessionID uint16
+ 	serialNumber uint32
+ 	timer        *time.Timer
++	timerGen     uint64
+ 	lifetime     int64
+ 	endOfData    bool
+ 	resetQuery   bool // waiting for the End of Data answering a Reset Query

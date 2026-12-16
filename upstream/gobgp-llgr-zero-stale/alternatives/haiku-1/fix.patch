@@ -1,0 +1,38 @@
+diff --git a/internal/pkg/gr/gr.go b/internal/pkg/gr/gr.go
+index f2c4446..c2ee6b2 100644
+--- a/internal/pkg/gr/gr.go
++++ b/internal/pkg/gr/gr.go
+@@ -55,10 +55,30 @@ type Negotiated struct {
+ 	LLGR *bgp.CapLongLivedGracefulRestart
+ }
+ 
+-// HasFamilies reports whether n has one or more families in its Graceful
+-// Restart Capability or its Long-Lived Graceful Restart Capability.
++// HasFamilies reports whether n has restart procedures for one or more
++// families: a family in its Graceful Restart Capability with a nonzero
++// Restart Time, or a family in its Long-Lived Graceful Restart Capability
++// with a nonzero Long-Lived Stale Time. RFC 9494 Section 4.2: "the GR Restart
++// Time shall be deemed zero for those AFIs/SAFIs that are not listed". A
++// peer whose GR and LLGR times are both zero for every family has no restart
++// procedures, so HasFamilies reports false for it, even when it lists
++// families.
+ func (n *Negotiated) HasFamilies() bool {
+-	return len(n.grFamilies()) > 0 || len(n.llgrTuples()) > 0
++	llgr := n.llgrTuples()
++	for f := range n.grFamilies() {
++		if n.GR.Time != 0 {
++			return true
++		}
++		if t, ok := llgr[f]; ok && t.RestartTime != 0 {
++			return true
++		}
++	}
++	for _, t := range llgr {
++		if t.RestartTime != 0 {
++			return true
++		}
++	}
++	return false
+ }
+ 
+ // grFamilies returns the families that n negotiated and that are in its

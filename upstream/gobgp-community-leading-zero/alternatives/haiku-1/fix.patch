@@ -1,0 +1,75 @@
+diff --git a/internal/pkg/table/policy.go b/internal/pkg/table/policy.go
+index 7b1b841..9e09f6f 100644
+--- a/internal/pkg/table/policy.go
++++ b/internal/pkg/table/policy.go
+@@ -1103,11 +1103,31 @@ func anchoredBody(s string) (body string, ok bool) {
+ 	return s[1 : len(s)-1], true
+ }
+ 
++// isCanonicalDecimal reports whether s is a non-empty run of ASCII digits that
++// is written exactly the way the number would be printed: no sign, no
++// whitespace and no leading zeros (other than "0" itself). Regexp literals are
++// matched against printed communities, so only such literals can safely be
++// promoted to a numeric fast path.
++func isCanonicalDecimal(s string) bool {
++	if s == "" {
++		return false
++	}
++	for i := 0; i < len(s); i++ {
++		if s[i] < '0' || s[i] > '9' {
++			return false
++		}
++	}
++	return s == "0" || s[0] != '0'
++}
++
+ func parseExactASColonLocal(body string, localBits int) (asn uint16, local uint32, ok bool) {
+ 	idx := strings.IndexByte(body, ':')
+ 	if idx <= 0 || idx != strings.LastIndexByte(body, ':') {
+ 		return 0, 0, false
+ 	}
++	if !isCanonicalDecimal(body[:idx]) || !isCanonicalDecimal(body[idx+1:]) {
++		return 0, 0, false
++	}
+ 	asn64, err1 := strconv.ParseUint(body[:idx], 10, 16)
+ 	loc64, err2 := strconv.ParseUint(body[idx+1:], 10, localBits)
+ 	if err1 != nil || err2 != nil {
+@@ -1135,18 +1155,23 @@ func isWildcardLocal(s string) bool {
+ }
+ 
+ func parseLocalAdminSet(rhs string) (*localAdminBitmap, bool) {
+-	rhs = strings.TrimSpace(rhs)
+ 	var locals []uint16
+ 	switch {
+ 	case strings.HasPrefix(rhs, "(") && strings.HasSuffix(rhs, ")"):
+ 		for _, tok := range strings.Split(rhs[1:len(rhs)-1], "|") {
+-			n, err := strconv.ParseUint(strings.TrimSpace(tok), 10, 16)
++			if !isCanonicalDecimal(tok) {
++				return nil, false
++			}
++			n, err := strconv.ParseUint(tok, 10, 16)
+ 			if err != nil {
+ 				return nil, false
+ 			}
+ 			locals = append(locals, uint16(n))
+ 		}
+ 	default:
++		if !isCanonicalDecimal(rhs) {
++			return nil, false
++		}
+ 		n, err := strconv.ParseUint(rhs, 10, 16)
+ 		if err != nil {
+ 			return nil, false
+@@ -1217,7 +1242,11 @@ func extractLiteralASN(s string) (uint16, bool) {
+ 	if idx <= 0 {
+ 		return 0, false
+ 	}
+-	asn, err := strconv.ParseUint(s[start:start+idx], 10, 16)
++	lit := s[start : start+idx]
++	if !isCanonicalDecimal(lit) {
++		return 0, false
++	}
++	asn, err := strconv.ParseUint(lit, 10, 16)
+ 	return uint16(asn), err == nil
+ }
+ 
