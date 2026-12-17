@@ -1,0 +1,23 @@
+{
+ "sha": "cd8b65cdb74d9170c96441091ebf9607d7f6c6c7",
+ "subject": "gretap: fix swapped IKey and OKey when parsing",
+ "date": "2026-10-22",
+ "test_files": [
+  "link_test.go"
+ ],
+ "tests": {
+  "./.": [
+   "TestLinkAddDelGretap"
+  ]
+ },
+ "before": {
+  "TestLinkAddDelGretap": "FAIL"
+ },
+ "after": {
+  "TestLinkAddDelGretap": "FAIL"
+ },
+ "build_errors": [],
+ "fail_to_pass": [],
+ "pass_to_pass": [],
+ "usable": false
+}

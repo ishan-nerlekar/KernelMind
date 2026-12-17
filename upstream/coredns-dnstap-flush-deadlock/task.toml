@@ -1,0 +1,15 @@
+id = "coredns-dnstap-flush-deadlock"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 974d693e6fe8280ae0f4bb758b9f018feec5a47f"
+summary = "plugin/dnstap: fix self-deadlock in listener broadcast on client flush error (#8260)"
+starter_fails_on = ["TestListenerDnstapFlushErrorNoDeadlock"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

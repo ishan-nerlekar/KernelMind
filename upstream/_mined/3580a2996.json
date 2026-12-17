@@ -1,0 +1,26 @@
+{
+ "sha": "3580a2996e989a80930391b301453a9c52339fac",
+ "subject": "plugin/trace: recognize Zipkin URL schemes by prefix (#8625)",
+ "date": "2026-10-13",
+ "test_files": [
+  "plugin/trace/setup_test.go"
+ ],
+ "tests": {
+  "./plugin/trace": [
+   "TestTraceParse"
+  ]
+ },
+ "before": {
+  "TestTraceParse": "BUILD"
+ },
+ "after": {
+  "TestTraceParse": "BUILD"
+ },
+ "build_errors": [
+  "/root/go/pkg/mod/github.com/minio/simdjson-go@v0.4.5/parsed_serialize.go:31:2: github.com/klauspost/compress@v1.19.1: Get \"https://storage.googleapis.com/proxy-golang-org-prod/923b7617d98e455b-github.com:klauspost:compress-v1.19.1.zip?Expires=1797612067&GoogleAccessId=gcs-urlsigner-prod%40golang-modproxy.iam.gserviceaccount.com&Signature=C4M8LU93rJbuzEIM6zuPAzLPYi2kZbfMQAQpl3zM7QB%2F%2FrofewKMQEk4j6S272MMeWI1ZfOQg7sY1zIzfgSpHydf%2BdKeFifGMoyC8FSGvHMdGSQMam44QPCkF8NSgVUBPVjkQKmjh7RlTvL%2Fy9Hfcpxox4lABEJSoRY4M63XDZqM69JDL%2BMGgQkt0dyhuyxqIW%2FcVrFCSYfYqwVUDADmxsy24Z%2BUkbKhgSOx7itmVHzT9DDT%2B7F0WpcueUywJEpVuN9o5oyCQ6bC03BfF%2BmuNtnOZGb6DuN%2FwxuoMuA%2FHJ7Urmk2ZWxeMjEWEdZH5gjOaRqp2gpKAlDuX21BctgEZg%3D%3D\": Forbidden (agent proxy: no rule or network setting allows this host)",
+  "/root/go/pkg/mod/github.com/minio/simdjson-go@v0.4.5/parsed_serialize.go:32:2: github.com/klauspost/compress@v1.19.1: Get \"https://storage.googleapis.com/proxy-golang-org-prod/923b7617d98e455b-github.com:klauspost:compress-v1.19.1.zip?Expires=1797612067&GoogleAccessId=gcs-urlsigner-prod%40golang-modproxy.iam.gserviceaccount.com&Signature=C4M8LU93rJbuzEIM6zuPAzLPYi2kZbfMQAQpl3zM7QB%2F%2FrofewKMQEk4j6S272MMeWI1ZfOQg7sY1zIzfgSpHydf%2BdKeFifGMoyC8FSGvHMdGSQMam44QPCkF8NSgVUBPVjkQKmjh7RlTvL%2Fy9Hfcpxox4lABEJSoRY4M63XDZqM69JDL%2BMGgQkt0dyhuyxqIW%2FcVrFCSYfYqwVUDADmxsy24Z%2BUkbKhgSOx7itmVHzT9DDT%2B7F0WpcueUywJEpVuN9o5oyCQ6bC03BfF%2BmuNtnOZGb6DuN%2FwxuoMuA%2FHJ7Urmk2ZWxeMjEWEdZH5gjOaRqp2gpKAlDuX21BctgEZg%3D%3D\": Forbidden (agent proxy: no rule or network setting allows this host)"
+ ],
+ "fail_to_pass": [],
+ "pass_to_pass": [],
+ "usable": false
+}

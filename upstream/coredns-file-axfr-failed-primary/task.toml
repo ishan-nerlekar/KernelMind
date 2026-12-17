@@ -1,0 +1,15 @@
+id = "coredns-file-axfr-failed-primary"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 3a52659cb8813b763eb8b98ac664b7f364c6f10a"
+summary = "plugin/file: Fixes multi-primary AXFR zone contamination (#8367)"
+starter_fails_on = ["TestTransferInDoesNotMergeRecordsFromFailedPrimary"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

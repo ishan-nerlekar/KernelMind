@@ -1,0 +1,14 @@
+diff --git a/plugin/transfer/transfer.go b/plugin/transfer/transfer.go
+index dc59f5dff..8718b2091 100644
+--- a/plugin/transfer/transfer.go
++++ b/plugin/transfer/transfer.go
+@@ -128,6 +128,9 @@ func (t *Transfer) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Ms
+ 	batchSize := 0
+ 	var soa *dns.SOA
+ 	for records := range pchan {
++		if len(records) == 0 {
++			continue
++		}
+ 		if x, ok := records[0].(*dns.SOA); ok && soa == nil {
+ 			soa = x
+ 		}

@@ -1,0 +1,25 @@
+{
+ "sha": "e5053d50ad49b74b755c4eca88e8766f277fa3d8",
+ "subject": "plugin/file: Fix panic on zero-valued SOA refresh (#8276)",
+ "date": "2026-07-13",
+ "test_files": [
+  "plugin/file/secondary_test.go"
+ ],
+ "tests": {
+  "./plugin/file": [
+   "TestUpdateWithZeroSOATimers"
+  ]
+ },
+ "before": {
+  "TestUpdateWithZeroSOATimers": "FAIL"
+ },
+ "after": {
+  "TestUpdateWithZeroSOATimers": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestUpdateWithZeroSOATimers"
+ ],
+ "pass_to_pass": [],
+ "usable": true
+}

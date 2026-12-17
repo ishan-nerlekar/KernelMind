@@ -1,0 +1,30 @@
+{
+ "sha": "7df9238255c13b5972bcfc7b4f318b26c1906691",
+ "subject": "plugin/kubernetes: fix AXFR panic when nsAddrs returns multiple records (#8256)",
+ "date": "2026-07-09",
+ "test_files": [
+  "plugin/kubernetes/xfr_test.go"
+ ],
+ "tests": {
+  "./plugin/kubernetes": [
+   "TestKubernetesAXFRMultipleNSAddrs",
+   "TestKubernetesIXFRCurrent"
+  ]
+ },
+ "before": {
+  "TestKubernetesAXFRMultipleNSAddrs": "FAIL",
+  "TestKubernetesIXFRCurrent": "PASS"
+ },
+ "after": {
+  "TestKubernetesAXFRMultipleNSAddrs": "PASS",
+  "TestKubernetesIXFRCurrent": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestKubernetesAXFRMultipleNSAddrs"
+ ],
+ "pass_to_pass": [
+  "TestKubernetesIXFRCurrent"
+ ],
+ "usable": true
+}

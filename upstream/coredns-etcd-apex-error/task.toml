@@ -1,0 +1,15 @@
+id = "coredns-etcd-apex-error"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 4b26cced32717eac6dd725e308d7415c8b9db147"
+summary = "plugin/etcd: avoid apex fallback on backend errors (#8465)"
+starter_fails_on = ["TestCheckForApexBackendError"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

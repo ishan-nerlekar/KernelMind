@@ -1,0 +1,33 @@
+{
+ "sha": "25eb456b57ef7bfd64e2d2338adb1d8f973e5238",
+ "subject": "plugin/file: fix less is not up to RFC 1034 and 4034 (#8503)",
+ "date": "2026-09-16",
+ "test_files": [
+  "plugin/file/tree/less_test.go"
+ ],
+ "tests": {
+  "./plugin/file/tree": [
+   "TestLess",
+   "TestLess_ConcurrentNameAccess",
+   "TestLess_EdgeCases"
+  ]
+ },
+ "before": {
+  "TestLess": "BUILD",
+  "TestLess_ConcurrentNameAccess": "BUILD",
+  "TestLess_EdgeCases": "BUILD"
+ },
+ "after": {
+  "TestLess": "PASS",
+  "TestLess_ConcurrentNameAccess": "PASS",
+  "TestLess_EdgeCases": "PASS"
+ },
+ "build_errors": [
+  "plugin/file/tree/less_test.go:222:6: doDDD redeclared in this block",
+  "plugin/file/tree/less_test.go:234:6: isDigit redeclared in this block",
+  "plugin/file/tree/less_test.go:235:6: dddToByte redeclared in this block"
+ ],
+ "fail_to_pass": [],
+ "pass_to_pass": [],
+ "usable": false
+}

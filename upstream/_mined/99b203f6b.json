@@ -1,0 +1,30 @@
+{
+ "sha": "99b203f6bbf91311b774ee7afc517aeb48c41635",
+ "subject": "plugin/k8s_external: Fixes a nil pointer dereference panic when upstream lookup returns no response (#8518)",
+ "date": "2026-09-05",
+ "test_files": [
+  "plugin/k8s_external/external_test.go"
+ ],
+ "tests": {
+  "./plugin/k8s_external": [
+   "TestExternal",
+   "TestExternalCNAMENilUpstreamResponse"
+  ]
+ },
+ "before": {
+  "TestExternal": "PASS",
+  "TestExternalCNAMENilUpstreamResponse": "FAIL"
+ },
+ "after": {
+  "TestExternal": "PASS",
+  "TestExternalCNAMENilUpstreamResponse": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestExternalCNAMENilUpstreamResponse"
+ ],
+ "pass_to_pass": [
+  "TestExternal"
+ ],
+ "usable": true
+}

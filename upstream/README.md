@@ -1,8 +1,9 @@
 # Upstream bug tasks
 
-Real bug fixes from [osrg/gobgp](https://github.com/osrg/gobgp), turned into tasks the way SWE-bench does it:
+Real bug fixes from [osrg/gobgp](https://github.com/osrg/gobgp) (22 tasks), [coredns/coredns](https://github.com/coredns/coredns)
+(34) and [vishvananda/netlink](https://github.com/vishvananda/netlink) (1), turned into tasks the way SWE-bench does it:
 the repo at the fix's parent (no history), a symptom report as the instruction, the fix's own tests as the
-hidden tests, and the fix as the reference solution. All fixes are from July to November 2026.
+hidden tests, and the fix as the reference solution. All fixes are from July to December 2026.
 
 Each candidate passed `tools/upstream_bugs.py mine`: the fix's tests compile on the parent (so the hidden
 tests need no API the agent can't guess), at least one fails there, and all pass on the fix.
@@ -11,7 +12,9 @@ tests need no API the agent can't guess), at least one fails there, and all pass
 The repo snapshots are not committed. Rebuild them from a clone:
 
     git clone https://github.com/osrg/gobgp ../gobgp-src
-    python3 tools/upstream_bugs.py build-all ../gobgp-src
+    git clone https://github.com/coredns/coredns ../coredns-src
+    git clone https://github.com/vishvananda/netlink ../netlink-src
+    python3 tools/upstream_bugs.py build-all ../gobgp-src ../coredns-src ../netlink-src
     kernelmind run --agent mini --model <model> --tasks-dir upstream --attempts 1 ...
 
 Selection: one cheap attempt per task first; tasks the cheap model solves are dropped, the rest go to a
@@ -111,3 +114,19 @@ from a replaced timer), 1 fails with the restart-every-drop fix. Upstream's test
 Haiku's earlier pass was the same fix: 2 of the 4 Claude attempts on this task wrote a fix GoBGP's own tests accept. roa-timer had no
 correct agent fix left, so its alternative is hand-written (`ALTERNATIVES` in `tools/upstream_controls.py`: replace
 the timer on every drop, keeping the first drop's deadline).
+
+## CoreDNS and netlink (Dec 2026)
+
+`mine` ran on 50 CoreDNS and 3 netlink fix commits from July to mid-December 2026 (features and refactors skipped by
+hand): 35 usable. Of the rest, 9 have tests that call an API the fix added, 4 need a Go toolchain or module this
+workspace could not download (Go 1.26.9; may work elsewhere), 4 have tests that don't all pass on the fix here, and
+2 race fixes only fail under `-race`. Each usable fix has a symptom report written from the commit and its tests.
+Where a hidden test checks something the symptom alone doesn't fix (a log line's wording, a function returning nil
+or an error rather than ignoring the input), the report states it.
+
+All 35: the starter fails on the fix's tests and the reference passes (local check, Go 1.26.8). In
+coredns-k8s-axfr-multi-ns the starter crashes the test binary (send on a closed channel), so it is expected to fail
+as `test_binary_failed`. Graded packages run in full (`go test ./plugin/<name>`), so a fix that breaks the plugin's
+other tests fails.
+
+Not yet done for these: alternatives and controls (after a cheap screen, for the tasks that survive it).

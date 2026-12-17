@@ -1,0 +1,28 @@
+{
+ "sha": "1c4c566b6c11462f4b0cd9507247df10e2bb3d5a",
+ "subject": "ipset: avoid panic on non-errno errors",
+ "date": "2026-08-30",
+ "test_files": [
+  "ipset_linux_test.go"
+ ],
+ "tests": {
+  "./.": [
+   "TestIpsetError",
+   "TestIpsetExecuteReturnsNonErrno"
+  ]
+ },
+ "before": {
+  "TestIpsetError": "BUILD",
+  "TestIpsetExecuteReturnsNonErrno": "BUILD"
+ },
+ "after": {
+  "TestIpsetError": "PASS",
+  "TestIpsetExecuteReturnsNonErrno": "PASS"
+ },
+ "build_errors": [
+  "./ipset_linux_test.go:35:14: undefined: ipsetError"
+ ],
+ "fail_to_pass": [],
+ "pass_to_pass": [],
+ "usable": false
+}

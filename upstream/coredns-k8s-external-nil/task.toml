@@ -1,0 +1,15 @@
+id = "coredns-k8s-external-nil"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 99b203f6bbf91311b774ee7afc517aeb48c41635"
+summary = "plugin/k8s_external: Fixes a nil pointer dereference panic when upstream lookup returns no response (#8518)"
+starter_fails_on = ["TestExternalCNAMENilUpstreamResponse"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

@@ -1,0 +1,30 @@
+{
+ "sha": "8f2d1cb7f448a0574fee64f6b2027cc9440539b6",
+ "subject": "plugin/cache: don't cache or panic on responses with no question (#8467)",
+ "date": "2026-09-19",
+ "test_files": [
+  "plugin/cache/cache_test.go"
+ ],
+ "tests": {
+  "./plugin/cache": [
+   "TestCacheWriteMsgNilResponse",
+   "TestKeyEmptyQuestion"
+  ]
+ },
+ "before": {
+  "TestCacheWriteMsgNilResponse": "PASS",
+  "TestKeyEmptyQuestion": "FAIL"
+ },
+ "after": {
+  "TestCacheWriteMsgNilResponse": "PASS",
+  "TestKeyEmptyQuestion": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestKeyEmptyQuestion"
+ ],
+ "pass_to_pass": [
+  "TestCacheWriteMsgNilResponse"
+ ],
+ "usable": true
+}

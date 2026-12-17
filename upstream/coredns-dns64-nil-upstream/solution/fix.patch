@@ -1,0 +1,22 @@
+diff --git a/plugin/dns64/dns64.go b/plugin/dns64/dns64.go
+index 01d98923b..f8efdfd9f 100644
+--- a/plugin/dns64/dns64.go
++++ b/plugin/dns64/dns64.go
+@@ -6,6 +6,7 @@ package dns64
+ import (
+ 	"context"
+ 	"errors"
++	"fmt"
+ 	"net"
+ 	"time"
+ 
+@@ -122,6 +123,9 @@ func (d *DNS64) DoDNS64(ctx context.Context, w dns.ResponseWriter, r *dns.Msg, o
+ 	if err != nil {
+ 		return nil, err
+ 	}
++	if resp == nil {
++		return nil, fmt.Errorf("dns64: upstream returned no response")
++	}
+ 	out := d.Synthesize(r, origResponse, resp)
+ 	return out, nil
+ }

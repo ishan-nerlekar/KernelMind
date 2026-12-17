@@ -33,7 +33,7 @@ MAX_MUTANTS = 6
 
 
 def tasks() -> list[Path]:
-    return sorted(p for p in TASKS.glob("gobgp-*/") if (p / "task.toml").exists())
+    return sorted(p for p in TASKS.glob("*/") if (p / "task.toml").exists())
 
 
 def source_only(diff: str, app: Path) -> str:

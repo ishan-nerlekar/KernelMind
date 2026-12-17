@@ -1,0 +1,20 @@
+diff --git a/plugin/auto/walk.go b/plugin/auto/walk.go
+index 4967fcff0..5a46682bd 100644
+--- a/plugin/auto/walk.go
++++ b/plugin/auto/walk.go
+@@ -44,12 +44,14 @@ func (a Auto) Walk() error {
+ 		cleanPath := filepath.Clean(path)
+ 		if previous, ok := seen[origin]; ok && previous != cleanPath {
+ 			log.Warningf("Multiple zone files match origin %q: using %q instead of %q", origin, path, previous)
++			toDelete[origin] = false
++			return nil
+ 		}
+ 		seen[origin] = cleanPath
+ 
+ 		if z, ok := a.Z[origin]; ok {
+ 			toDelete[origin] = false
+-			z.SetFile(path)
++			z.SetFile(cleanPath)
+ 			return nil
+ 		}
+ 

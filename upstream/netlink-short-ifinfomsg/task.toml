@@ -1,0 +1,15 @@
+id = "netlink-short-ifinfomsg"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "netlink"
+category = "networking"
+upstream = "vishvananda/netlink e0e26cd6138f4fab04b2db9a8b216d5d7e772a00"
+summary = "nl: do not panic on truncated IfInfomsg"
+starter_fails_on = ["TestDeserializeIfInfomsgShortBuffer"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

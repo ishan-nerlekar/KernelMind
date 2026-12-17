@@ -1,0 +1,15 @@
+id = "coredns-forward-pack-error-retry"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 96ec17d5c6657e7355612dbf8bb81ea05bc83e09"
+summary = "plugin/forward: Fix incorrect retry of local DNS message serialization failures (#8313)"
+starter_fails_on = ["TestForwardDoesNotRetryLocalPackError"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

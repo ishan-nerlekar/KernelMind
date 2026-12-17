@@ -1,0 +1,15 @@
+id = "coredns-dns64-prefix-len"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns e88652562073a30dadac02bbafaf589ebec77cdf"
+summary = "plugin/dns64: reject unsupported prefix lengths (#8611)"
+starter_fails_on = ["TestSetupDns64PrefixLengths"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

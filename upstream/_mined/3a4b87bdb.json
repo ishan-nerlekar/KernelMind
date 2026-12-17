@@ -1,0 +1,31 @@
+{
+ "sha": "3a4b87bdb42b72d5ee059d5f82a4ac6036c35baa",
+ "subject": "fix(8201): restore old behavior forward plugin continue on empty conf file (#8203)",
+ "date": "2026-07-02",
+ "test_files": [
+  "plugin/forward/resolve_test.go",
+  "plugin/forward/setup_test.go"
+ ],
+ "tests": {
+  "./plugin/forward": [
+   "TestClassifyToAddrs",
+   "TestMultiForward"
+  ]
+ },
+ "before": {
+  "TestClassifyToAddrs": "FAIL",
+  "TestMultiForward": "PASS"
+ },
+ "after": {
+  "TestClassifyToAddrs": "PASS",
+  "TestMultiForward": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestClassifyToAddrs"
+ ],
+ "pass_to_pass": [
+  "TestMultiForward"
+ ],
+ "usable": true
+}

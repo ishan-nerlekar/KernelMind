@@ -1,0 +1,44 @@
+{
+ "sha": "9fb1859b23b5865e9419c8dda1733230f65d3808",
+ "subject": "fix(reload): broadcast shutdown signal (#8504)",
+ "date": "2026-09-07",
+ "test_files": [
+  "plugin/reload/reload_test.go"
+ ],
+ "tests": {
+  "./plugin/reload": [
+   "TestHookIgnoresNonStartupEvent",
+   "TestReloadStateShutdownIsIdempotent",
+   "TestSetupCreatesIndependentReloadStates",
+   "TestShutdownGate",
+   "TestShutdownRequestedBroadcastsClosedSignal"
+  ]
+ },
+ "before": {
+  "TestHookIgnoresNonStartupEvent": "BUILD",
+  "TestReloadStateShutdownIsIdempotent": "BUILD",
+  "TestSetupCreatesIndependentReloadStates": "BUILD",
+  "TestShutdownGate": "BUILD",
+  "TestShutdownRequestedBroadcastsClosedSignal": "BUILD"
+ },
+ "after": {
+  "TestHookIgnoresNonStartupEvent": "PASS",
+  "TestReloadStateShutdownIsIdempotent": "PASS",
+  "TestSetupCreatesIndependentReloadStates": "PASS",
+  "TestShutdownGate": "PASS",
+  "TestShutdownRequestedBroadcastsClosedSignal": "PASS"
+ },
+ "build_errors": [
+  "plugin/reload/reload_test.go:34:23: cannot use q (variable of type chan struct{}) as <-chan bool value in argument to shutdownRequested",
+  "plugin/reload/reload_test.go:38:24: cannot use q (variable of type chan struct{}) as <-chan bool value in argument to shutdownRequested",
+  "plugin/reload/reload_test.go:57:24: cannot use quit (variable of type chan struct{}) as <-chan bool value in argument to shutdownRequested",
+  "plugin/reload/reload_test.go:61:24: cannot use quit (variable of type chan struct{}) as <-chan bool value in argument to shutdownRequested",
+  "plugin/reload/reload_test.go:72:23: undefined: reloadStorageKey",
+  "plugin/reload/reload_test.go:81:23: undefined: reloadStorageKey",
+  "plugin/reload/reload_test.go:89:19: state1.shutdown undefined (type *reload has no field or method shutdown)",
+  "plugin/reload/reload_test.go:99:11: undefined: newReload"
+ ],
+ "fail_to_pass": [],
+ "pass_to_pass": [],
+ "usable": false
+}

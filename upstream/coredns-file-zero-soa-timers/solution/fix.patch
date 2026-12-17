@@ -1,0 +1,17 @@
+diff --git a/plugin/file/secondary.go b/plugin/file/secondary.go
+index 5dcc550fd..6e710a3d0 100644
+--- a/plugin/file/secondary.go
++++ b/plugin/file/secondary.go
+@@ -152,9 +152,9 @@ Restart:
+ 		return nil
+ 	}
+ 	soa := z.getSOA()
+-	refresh := time.Second * time.Duration(soa.Refresh)
+-	retry := time.Second * time.Duration(soa.Retry)
+-	expire := time.Second * time.Duration(soa.Expire)
++	refresh := time.Second * time.Duration(max(soa.Refresh, 1))
++	retry := time.Second * time.Duration(max(soa.Retry, 1))
++	expire := time.Second * time.Duration(max(soa.Expire, 1))
+ 
+ 	refreshTicker := time.NewTicker(refresh)
+ 	retryTicker := time.NewTicker(retry)

@@ -1,0 +1,15 @@
+id = "coredns-hosts-oversized-log"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 14ed42bd1fa7feda51aea0aac7bf396c57bb2f2e"
+summary = "plugin/hosts: don't drop over-long fields silently (#8551)"
+starter_fails_on = ["TestInitInlineReportsItsOwnSource", "TestParseLogsOversizedField", "TestParseLogsOversizedFieldSpanningReads"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

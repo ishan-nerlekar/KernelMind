@@ -1,0 +1,30 @@
+{
+ "sha": "c2e309e2e4ab1bd90d5c4ab73b918d735a41a8e6",
+ "subject": "plugin/cache: Prevents a nil pointer dereference panic in the cache prefetch (#8512)",
+ "date": "2026-09-03",
+ "test_files": [
+  "plugin/cache/cache_test.go"
+ ],
+ "tests": {
+  "./plugin/cache": [
+   "TestCacheWriteMsgNilResponse",
+   "TestServeFromStaleCacheFetchVerifyTimeoutMetadataIsolation"
+  ]
+ },
+ "before": {
+  "TestCacheWriteMsgNilResponse": "FAIL",
+  "TestServeFromStaleCacheFetchVerifyTimeoutMetadataIsolation": "PASS"
+ },
+ "after": {
+  "TestCacheWriteMsgNilResponse": "PASS",
+  "TestServeFromStaleCacheFetchVerifyTimeoutMetadataIsolation": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestCacheWriteMsgNilResponse"
+ ],
+ "pass_to_pass": [
+  "TestServeFromStaleCacheFetchVerifyTimeoutMetadataIsolation"
+ ],
+ "usable": true
+}

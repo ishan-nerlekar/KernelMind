@@ -1,0 +1,30 @@
+{
+ "sha": "4ebf66a74e9911e18f708cca6d47de2931990a21",
+ "subject": "plugin/forward: Fix incorrect failover counter reset (#8277)",
+ "date": "2026-07-13",
+ "test_files": [
+  "plugin/forward/forward_test.go"
+ ],
+ "tests": {
+  "./plugin/forward": [
+   "TestForwardFailoverStopsAfterAllUpstreams",
+   "TestForward_NextOnNodata"
+  ]
+ },
+ "before": {
+  "TestForwardFailoverStopsAfterAllUpstreams": "FAIL",
+  "TestForward_NextOnNodata": "PASS"
+ },
+ "after": {
+  "TestForwardFailoverStopsAfterAllUpstreams": "PASS",
+  "TestForward_NextOnNodata": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestForwardFailoverStopsAfterAllUpstreams"
+ ],
+ "pass_to_pass": [
+  "TestForward_NextOnNodata"
+ ],
+ "usable": true
+}

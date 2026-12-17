@@ -1,0 +1,15 @@
+id = "coredns-file-zero-soa-timers"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns e5053d50ad49b74b755c4eca88e8766f277fa3d8"
+summary = "plugin/file: Fix panic on zero-valued SOA refresh (#8276)"
+starter_fails_on = ["TestUpdateWithZeroSOATimers"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

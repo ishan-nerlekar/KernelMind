@@ -1,0 +1,30 @@
+{
+ "sha": "56f7c09311dce3d2bc141cf0b549071daafd186e",
+ "subject": "fix(rewrite): preserve original request during rewrites (#8235)",
+ "date": "2026-07-23",
+ "test_files": [
+  "plugin/rewrite/rewrite_test.go"
+ ],
+ "tests": {
+  "./plugin/rewrite": [
+   "TestRewriteEDNS0RevertDoesNotLeakThroughScrubWriter",
+   "TestRewriteEDNS0Unset"
+  ]
+ },
+ "before": {
+  "TestRewriteEDNS0RevertDoesNotLeakThroughScrubWriter": "FAIL",
+  "TestRewriteEDNS0Unset": "PASS"
+ },
+ "after": {
+  "TestRewriteEDNS0RevertDoesNotLeakThroughScrubWriter": "PASS",
+  "TestRewriteEDNS0Unset": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestRewriteEDNS0RevertDoesNotLeakThroughScrubWriter"
+ ],
+ "pass_to_pass": [
+  "TestRewriteEDNS0Unset"
+ ],
+ "usable": true
+}

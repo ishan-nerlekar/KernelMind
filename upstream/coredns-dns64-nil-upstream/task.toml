@@ -1,0 +1,15 @@
+id = "coredns-dns64-nil-upstream"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns f1d835aa5123055d830195d4ed0ebe059078ff9a"
+summary = "plugin/dns64: Fixes a nil pointer dereference panic in dns64 during response (#8511)"
+starter_fails_on = ["TestDNS64NilUpstreamResponse"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

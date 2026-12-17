@@ -1,0 +1,25 @@
+{
+ "sha": "fe9dffcd13e33d31da68541bc1e121656513aaf5",
+ "subject": "plugin/rewrite: Fixes a nil pointer dereference panic in ResponseReverter.WriteMsg (#8519)",
+ "date": "2026-09-05",
+ "test_files": [
+  "plugin/rewrite/reverter_test.go"
+ ],
+ "tests": {
+  "./plugin/rewrite": [
+   "TestResponseReverterWriteMsgNilResponse"
+  ]
+ },
+ "before": {
+  "TestResponseReverterWriteMsgNilResponse": "FAIL"
+ },
+ "after": {
+  "TestResponseReverterWriteMsgNilResponse": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestResponseReverterWriteMsgNilResponse"
+ ],
+ "pass_to_pass": [],
+ "usable": true
+}

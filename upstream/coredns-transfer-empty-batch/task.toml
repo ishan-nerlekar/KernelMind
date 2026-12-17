@@ -1,0 +1,15 @@
+id = "coredns-transfer-empty-batch"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns ab318db7b4a3a19273852ed627f54888198c8efb"
+summary = "plugin/transfer: Fix panic in CoreDNS transfer plugin caused by empty DNS record (#8207)"
+starter_fails_on = ["TestTransferEmptyBatch"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

@@ -1,0 +1,15 @@
+id = "coredns-cache-soa-less-nodata"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns e073d1c05b2a8c71349a783905be0596648e4dec"
+summary = "plugin/cache: do not cache SOA-less NODATA responses (#8232)"
+starter_fails_on = ["TestCacheInsertion"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

@@ -3,7 +3,7 @@
 
     python3 tools/upstream_bugs.py mine <clone> <sha>...    # writes results/upstream-bugs/<sha>.json
     python3 tools/upstream_bugs.py build <clone> <sha> <id>  # upstream/<id>/ from a usable candidate
-    python3 tools/upstream_bugs.py build-all <clone>         # rebuild every upstream/<id>/ from its task.toml
+    python3 tools/upstream_bugs.py build-all <clone>...      # rebuild every upstream/<id>/ from its task.toml
 
 `build` keeps upstream/<id>/instruction.md (the symptom report, written by hand) and writes the rest:
 the repo at the fix's parent with no history, the fix's tests as hidden tests, the fix as the reference.
@@ -134,7 +134,9 @@ NAMED_ONLY = {"./pkg/server"}
 # ...plus the existing tests of the function the fix changes, so a fix that breaks its other cases fails there too.
 # Found by hand-written wrong fixes the named tests let through (tools/upstream_controls.py).
 # Fix tests that panic on the starter: the log then has no "--- FAIL" line for them, so they cannot be expected there.
-STARTER_PANICS = {"gobgp-llgr-only-family": ["TestHandleFSMMessage_LLGROnlyFamily"]}
+# When no other test is left to expect, the starter is expected to crash the test binary instead.
+STARTER_PANICS = {"gobgp-llgr-only-family": ["TestHandleFSMMessage_LLGROnlyFamily"],
+                  "coredns-k8s-axfr-multi-ns": ["TestKubernetesAXFRMultipleNSAddrs"]}
 EXTRA_TESTS = {
     # filterPathFromSourcePeer: the parallel-session and iBGP cases.
     "gobgp-same-router-id": ["TestFilterpath.*"],
@@ -146,7 +148,7 @@ EXTRA_TESTS = {
 # into the task's hidden tests. Their names go into EXTRA_TESTS.
 NEW_TESTS = Path(__file__).parent / "upstream_tests"
 
-DOCKERFILE = """FROM golang:1.25-bookworm
+DOCKERFILE = """FROM golang:{go}-bookworm
 ENV GOTOOLCHAIN=local GOFLAGS=-mod=mod CGO_ENABLED=1
 WORKDIR /app
 COPY app/go.mod app/go.sum /app/
@@ -183,6 +185,18 @@ printf '{{"checks_total": %s, "checks_passed": %s, "failed_checks": %s}}\n' "$to
 if [ "$status" -eq 0 ]; then echo 1 > "$LOGS/reward.txt"; else echo 0 > "$LOGS/reward.txt"; fi
 grep -E '^(ok|FAIL|---)' "$LOGS/go-test.log" | grep -v -- '--- PASS' | tail -n 20
 """
+
+
+def origin(clone: Path) -> str:
+    """owner/name of the clone's GitHub origin, e.g. osrg/gobgp."""
+    url = sh("git remote get-url origin", clone).stdout.strip()
+    return re.sub(r"\.git$", "", url).split("github.com/")[-1].strip(":/")
+
+
+def go_image(app: Path) -> str:
+    """The golang image tag for the repo's go directive (go 1.26.3 -> 1.26)."""
+    v = re.search(r"^go (\d+\.\d+)", (app / "go.mod").read_text(), re.M)
+    return v.group(1) if v else "1.25"
 
 
 def build(clone: Path, sha: str, task_id: str) -> Path:
@@ -231,23 +245,28 @@ def build(clone: Path, sha: str, task_id: str) -> Path:
         sel += f" -skip '^({'|'.join(skip)})$'" if skip and pkg not in NAMED_ONLY else ""
         runs.append(f'timeout 900 go test -count=1 -timeout 600s -v{sel} {pkg} >> "$LOGS/go-test.log" 2>&1 || status=1')
     (dst / "tests" / "test.sh").write_text(TEST_SH.format(runs="\n".join(runs)))
-    (dst / "environment" / "Dockerfile").write_text(DOCKERFILE.format(pkgs=" ".join(rec["tests"])))
+    (dst / "environment" / "Dockerfile").write_text(DOCKERFILE.format(go=go_image(app), pkgs=" ".join(rec["tests"])))
     for f in (dst / "tests" / "test.sh", dst / "solution" / "solve.sh"):
         f.chmod(0o755)
+    expect = [t for t in rec["fail_to_pass"] if t not in skip + STARTER_PANICS.get(task_id, [])] or ["test_binary_failed"]
     toml = (f'id = "{task_id}"\ntier = 3\nroot_cause = "upstream-bug"\norigin = "upstream-fix"\nlanguage = "go"\n'
-            f'substrate = "gobgp"\ncategory = "networking"\nupstream = "osrg/gobgp {full}"\n'
-            f'summary = {json.dumps(rec["subject"])}\nstarter_fails_on = {json.dumps([t for t in rec["fail_to_pass"] if t not in skip + STARTER_PANICS.get(task_id, [])])}\n\n'
+            f'substrate = "{origin(clone).split("/")[-1]}"\ncategory = "networking"\nupstream = "{origin(clone)} {full}"\n'
+            f'summary = {json.dumps(rec["subject"])}\nstarter_fails_on = {json.dumps(expect)}\n\n'
             f'[limits]\nstep_limit = 150\nagent_timeout_sec = 3600\ntest_timeout_sec = 1200\n')
     (dst / "task.toml").write_text(toml)
     return dst
 
 
 def main() -> None:
-    if len(sys.argv) == 3 and sys.argv[1] == "build-all":
+    if len(sys.argv) >= 3 and sys.argv[1] == "build-all":
         import tomllib
+        clones = {origin(c): c for c in (Path(a).resolve() for a in sys.argv[2:])}
         for toml in sorted(TASKS.glob("*/task.toml")):
-            sha = tomllib.loads(toml.read_text())["upstream"].split()[1][:8]
-            print(build(Path(sys.argv[2]).resolve(), sha, toml.parent.name), flush=True)
+            repo, sha = tomllib.loads(toml.read_text())["upstream"].split()
+            if repo not in clones:
+                print(f"skip {toml.parent.name}: no clone of {repo} given", flush=True)
+                continue
+            print(build(clones[repo], sha[:8], toml.parent.name), flush=True)
         return
     if len(sys.argv) == 5 and sys.argv[1] == "build":
         print(build(Path(sys.argv[2]).resolve(), sys.argv[3], sys.argv[4]))

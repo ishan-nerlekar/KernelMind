@@ -1,0 +1,15 @@
+id = "coredns-k8s-axfr-multi-ns"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 7df9238255c13b5972bcfc7b4f318b26c1906691"
+summary = "plugin/kubernetes: fix AXFR panic when nsAddrs returns multiple records (#8256)"
+starter_fails_on = ["test_binary_failed"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

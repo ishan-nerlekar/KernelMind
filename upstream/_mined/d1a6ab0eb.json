@@ -1,0 +1,25 @@
+{
+ "sha": "d1a6ab0eb93e715bcb6efe46d658a1a275c555fe",
+ "subject": "plugin/auto: fix inverted arguments in duplicate-origin warning (#8317)",
+ "date": "2026-07-21",
+ "test_files": [
+  "plugin/auto/walk_test.go"
+ ],
+ "tests": {
+  "./plugin/auto": [
+   "TestWalkWarnsForDuplicateOrigin"
+  ]
+ },
+ "before": {
+  "TestWalkWarnsForDuplicateOrigin": "FAIL"
+ },
+ "after": {
+  "TestWalkWarnsForDuplicateOrigin": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestWalkWarnsForDuplicateOrigin"
+ ],
+ "pass_to_pass": [],
+ "usable": true
+}

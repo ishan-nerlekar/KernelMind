@@ -1,0 +1,15 @@
+id = "coredns-auto-first-file"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 5cab9853cd80e5a996489a23de17c97cc7ecc944"
+summary = "fix(auto): keep first matching zone file for duplicate origins (#8216)"
+starter_fails_on = ["TestWalkKeepsFirstMatchingFileForOrigin"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

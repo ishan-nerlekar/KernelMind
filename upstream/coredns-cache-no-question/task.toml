@@ -1,0 +1,15 @@
+id = "coredns-cache-no-question"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 8f2d1cb7f448a0574fee64f6b2027cc9440539b6"
+summary = "plugin/cache: don't cache or panic on responses with no question (#8467)"
+starter_fails_on = ["TestKeyEmptyQuestion"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

@@ -1,0 +1,30 @@
+{
+ "sha": "3a52659cb8813b763eb8b98ac664b7f364c6f10a",
+ "subject": "plugin/file: Fixes multi-primary AXFR zone contamination (#8367)",
+ "date": "2026-07-30",
+ "test_files": [
+  "plugin/file/secondary_test.go"
+ ],
+ "tests": {
+  "./plugin/file": [
+   "TestTransferInDoesNotMergeRecordsFromFailedPrimary",
+   "TestUpdateWithZeroSOATimers"
+  ]
+ },
+ "before": {
+  "TestTransferInDoesNotMergeRecordsFromFailedPrimary": "FAIL",
+  "TestUpdateWithZeroSOATimers": "PASS"
+ },
+ "after": {
+  "TestTransferInDoesNotMergeRecordsFromFailedPrimary": "PASS",
+  "TestUpdateWithZeroSOATimers": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestTransferInDoesNotMergeRecordsFromFailedPrimary"
+ ],
+ "pass_to_pass": [
+  "TestUpdateWithZeroSOATimers"
+ ],
+ "usable": true
+}

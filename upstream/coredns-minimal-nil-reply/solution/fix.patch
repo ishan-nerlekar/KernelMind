@@ -1,0 +1,14 @@
+diff --git a/plugin/minimal/minimal.go b/plugin/minimal/minimal.go
+index 0bac6a373..b067395b2 100644
+--- a/plugin/minimal/minimal.go
++++ b/plugin/minimal/minimal.go
+@@ -26,6 +26,9 @@ func (m *minimalHandler) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *
+ 	if err != nil {
+ 		return rcode, err
+ 	}
++	if nw.Msg == nil {
++		return rcode, nil
++	}
+ 
+ 	ty, _ := response.Typify(nw.Msg, time.Now().UTC())
+ 	cl := response.Classify(ty)

@@ -1,0 +1,26 @@
+{
+ "sha": "d895d15a56b8aef3c6244bc8b3607352c2291fc2",
+ "subject": "plugin/route53: don't list the last page of records twice (#8876)",
+ "date": "2026-12-09",
+ "test_files": [
+  "plugin/route53/route53_test.go"
+ ],
+ "tests": {
+  "./plugin/route53": [
+   "TestMaybeUnescape",
+   "TestUpdateZonesListsEachPageOnce"
+  ]
+ },
+ "before": {
+  "TestMaybeUnescape": "FAIL",
+  "TestUpdateZonesListsEachPageOnce": "FAIL"
+ },
+ "after": {
+  "TestMaybeUnescape": "FAIL",
+  "TestUpdateZonesListsEachPageOnce": "FAIL"
+ },
+ "build_errors": [],
+ "fail_to_pass": [],
+ "pass_to_pass": [],
+ "usable": false
+}

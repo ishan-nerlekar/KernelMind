@@ -1,0 +1,102 @@
+{
+ "sha": "84a93a0b89b6952f2596ba14d8c088ad23eb66aa",
+ "subject": "plugin/file: reject SOA owners that do not match the zone (#8555)",
+ "date": "2026-09-17",
+ "test_files": [
+  "plugin/auto/walk_test.go",
+  "plugin/file/dname_test.go",
+  "plugin/file/file_test.go",
+  "plugin/file/reload_test.go",
+  "plugin/file/setup_test.go",
+  "plugin/sign/nsec_test.go",
+  "test/erratic_autopath_test.go",
+  "test/file_reload_test.go"
+ ],
+ "tests": {
+  "./plugin/auto": [
+   "TestWalk",
+   "TestWalkSOAOrigin"
+  ],
+  "./plugin/file": [
+   "TestFileParse",
+   "TestFileParseRelativeZones",
+   "TestFileParseSOAOrigin",
+   "TestLookupDNAMEDNSSEC",
+   "TestParseLaterSOAOrigin",
+   "TestParseNoSOA",
+   "TestParseReload",
+   "TestParseSOAOrigin",
+   "TestZoneReloadSOAChange",
+   "TestZoneReloadSOAOrigin"
+  ],
+  "./plugin/sign": [
+   "TestNames"
+  ],
+  "./test": [
+   "TestAutoPathErraticNotLoaded",
+   "TestLookupAutoPathErratic",
+   "TestZoneReload"
+  ]
+ },
+ "before": {
+  "TestWalk": "PASS",
+  "TestWalkSOAOrigin": "FAIL",
+  "TestFileParse": "PASS",
+  "TestFileParseRelativeZones": "PASS",
+  "TestFileParseSOAOrigin": "FAIL",
+  "TestLookupDNAMEDNSSEC": "FAIL",
+  "TestParseLaterSOAOrigin": "FAIL",
+  "TestParseNoSOA": "PASS",
+  "TestParseReload": "PASS",
+  "TestParseSOAOrigin": "FAIL",
+  "TestZoneReloadSOAChange": "PASS",
+  "TestZoneReloadSOAOrigin": "FAIL",
+  "TestNames": "PASS",
+  "TestAutoPathErraticNotLoaded": "BUILD",
+  "TestLookupAutoPathErratic": "BUILD",
+  "TestZoneReload": "BUILD"
+ },
+ "after": {
+  "TestWalk": "PASS",
+  "TestWalkSOAOrigin": "PASS",
+  "TestFileParse": "PASS",
+  "TestFileParseRelativeZones": "PASS",
+  "TestFileParseSOAOrigin": "PASS",
+  "TestLookupDNAMEDNSSEC": "MISSING",
+  "TestParseLaterSOAOrigin": "PASS",
+  "TestParseNoSOA": "PASS",
+  "TestParseReload": "PASS",
+  "TestParseSOAOrigin": "PASS",
+  "TestZoneReloadSOAChange": "PASS",
+  "TestZoneReloadSOAOrigin": "PASS",
+  "TestNames": "PASS",
+  "TestAutoPathErraticNotLoaded": "BUILD",
+  "TestLookupAutoPathErratic": "BUILD",
+  "TestZoneReload": "BUILD"
+ },
+ "build_errors": [
+  "plugin/azure/azure.go:16:2: github.com/Azure/azure-sdk-for-go@v68.0.0+incompatible: Get \"https://storage.googleapis.com/proxy-golang-org-prod/751ff6e9130177f7-github.com:Azure:azure-sdk-for-go-v68.0.0+incompatible.zip?Expires=1797612359&GoogleAccessId=gcs-urlsigner-prod%40golang-modproxy.iam.gserviceaccount.com&Signature=sSL09oRkSP7sog3JkggLxpY1gTGrrEIWoyMGZ8FBOB74lKP27dy3zSwDgfwkCLuQe9YoqnonUU9RHy7mD%2FXxaSwW5MeNOMC1KB%2F5zBoc6hipWyfT0BxSvde6OzWNkT%2BUjs2zf1nl3G4VW68im5II%2FEmdlY7OyVs209A5G0pKrsA2DJVs6f81TwT6pbXX%2FoMTAd7TI%2FECJhZtqtnGdRRBjyJFonTBQsrHH2UFZESW5RYB3OtoVql%2BDhLEIeFt%2Fdn3ER46hxFckVuGrNs2QJIhOTXJ12iAETIE3vjsVPTJNxCg1ssROh8Nc06Rsqz50pq1OVRFz07LYSTtGhNj0y2aWg%3D%3D\": Forbidden (agent proxy: no rule or network setting allows this host)",
+  "plugin/azure/azure.go:17:2: github.com/Azure/azure-sdk-for-go@v68.0.0+incompatible: Get \"https://storage.googleapis.com/proxy-golang-org-prod/751ff6e9130177f7-github.com:Azure:azure-sdk-for-go-v68.0.0+incompatible.zip?Expires=1797612359&GoogleAccessId=gcs-urlsigner-prod%40golang-modproxy.iam.gserviceaccount.com&Signature=sSL09oRkSP7sog3JkggLxpY1gTGrrEIWoyMGZ8FBOB74lKP27dy3zSwDgfwkCLuQe9YoqnonUU9RHy7mD%2FXxaSwW5MeNOMC1KB%2F5zBoc6hipWyfT0BxSvde6OzWNkT%2BUjs2zf1nl3G4VW68im5II%2FEmdlY7OyVs209A5G0pKrsA2DJVs6f81TwT6pbXX%2FoMTAd7TI%2FECJhZtqtnGdRRBjyJFonTBQsrHH2UFZESW5RYB3OtoVql%2BDhLEIeFt%2Fdn3ER46hxFckVuGrNs2QJIhOTXJ12iAETIE3vjsVPTJNxCg1ssROh8Nc06Rsqz50pq1OVRFz07LYSTtGhNj0y2aWg%3D%3D\": Forbidden (agent proxy: no rule or network setting allows this host)",
+  "plugin/clouddns/clouddns.go:20:2: google.golang.org/api@v0.297.0: Get \"https://storage.googleapis.com/proxy-golang-org-prod/3c5b4d5beaa0bf4a-google.golang.org:api-v0.297.0.zip?Expires=1797601941&GoogleAccessId=gcs-urlsigner-prod%40golang-modproxy.iam.gserviceaccount.com&Signature=U0JG1r6X54zI4cyea5Tc8zJ%2BLKq4LxCLBY192ibXxNdORFAT36wF1%2FD9E%2FZA%2FiR6Jj2G%2FayoTgSA0CqL8jKZn2n1qBQyF0fbaaC54bfnJpN7yPZZMZNjsO6aI%2FJkxJ%2BTSsD5erAiflynNyAOZmBBmSRSnHq%2F22JxI2w%2BB3x4drjSMu%2BXli0vUxti9LEDe%2FSC%2F2cd29OivhCtqIKNnU3MxVjh1Cd33VDN4yhnTKZ26f8Wye5JsGRTHQQoaAUX5HGWY7Fq5mjC%2B%2B4qDXs8dnEhYQJC5yiQ6NAvrzPaJGW0wg5BUHU3rgvTsmxHIu6SazyLQEXYZzteN4cgK7lBlphTDg%3D%3D\": Forbidden (agent proxy: no rule or network setting allows this host)",
+  "plugin/clouddns/setup.go:18:2: google.golang.org/api@v0.297.0: Get \"https://storage.googleapis.com/proxy-golang-org-prod/3c5b4d5beaa0bf4a-google.golang.org:api-v0.297.0.zip?Expires=1797601941&GoogleAccessId=gcs-urlsigner-prod%40golang-modproxy.iam.gserviceaccount.com&Signature=U0JG1r6X54zI4cyea5Tc8zJ%2BLKq4LxCLBY192ibXxNdORFAT36wF1%2FD9E%2FZA%2FiR6Jj2G%2FayoTgSA0CqL8jKZn2n1qBQyF0fbaaC54bfnJpN7yPZZMZNjsO6aI%2FJkxJ%2BTSsD5erAiflynNyAOZmBBmSRSnHq%2F22JxI2w%2BB3x4drjSMu%2BXli0vUxti9LEDe%2FSC%2F2cd29OivhCtqIKNnU3MxVjh1Cd33VDN4yhnTKZ26f8Wye5JsGRTHQQoaAUX5HGWY7Fq5mjC%2B%2B4qDXs8dnEhYQJC5yiQ6NAvrzPaJGW0wg5BUHU3rgvTsmxHIu6SazyLQEXYZzteN4cgK7lBlphTDg%3D%3D\": Forbidden (agent proxy: no rule or network setting allows this host)",
+  "/root/go/pkg/mod/github.com/minio/simdjson-go@v0.4.5/parsed_serialize.go:31:2: github.com/klauspost/compress@v1.19.1: Get \"https://storage.googleapis.com/proxy-golang-org-prod/923b7617d98e455b-github.com:klauspost:compress-v1.19.1.zip?Expires=1797611606&GoogleAccessId=gcs-urlsigner-prod%40golang-modproxy.iam.gserviceaccount.com&Signature=bvSQHPuF1xdMO7mG%2BSep4b6zC5XscAk9bJciKGszQ0iP0jed%2FKcyiA9E4NI%2FrckxmUEOA8AaiNRGgXGhDEMgo0Zal33RMp5oIgFFLLzRrqzWnqMLqEI8fMnm%2BYZxBmgaYDbwPfLsQIUuFXP3dCdttoXtwgBMr8qEAy6IROSMRxdH9ANRGyHjmo%2Fs%2FjDmI50XkH4puW8Bt%2BDKU8zQGslzVTNr9LfMzoOkNBp07aFyJqr27midhzP3T0gD9O6UyvcBJUp7SjgrzNmGHfbMdNnOGTvX9owvxxBStlNco9Vkreoy%2B%2BRNYc2ddzgK9LQ93pKHpnEoQIIq0xp4xsUdC3PSFg%3D%3D\": Forbidden (agent proxy: no rule or network setting allows this host)",
+  "/root/go/pkg/mod/github.com/minio/simdjson-go@v0.4.5/parsed_serialize.go:32:2: github.com/klauspost/compress@v1.19.1: Get \"https://storage.googleapis.com/proxy-golang-org-prod/923b7617d98e455b-github.com:klauspost:compress-v1.19.1.zip?Expires=1797611606&GoogleAccessId=gcs-urlsigner-prod%40golang-modproxy.iam.gserviceaccount.com&Signature=bvSQHPuF1xdMO7mG%2BSep4b6zC5XscAk9bJciKGszQ0iP0jed%2FKcyiA9E4NI%2FrckxmUEOA8AaiNRGgXGhDEMgo0Zal33RMp5oIgFFLLzRrqzWnqMLqEI8fMnm%2BYZxBmgaYDbwPfLsQIUuFXP3dCdttoXtwgBMr8qEAy6IROSMRxdH9ANRGyHjmo%2Fs%2FjDmI50XkH4puW8Bt%2BDKU8zQGslzVTNr9LfMzoOkNBp07aFyJqr27midhzP3T0gD9O6UyvcBJUp7SjgrzNmGHfbMdNnOGTvX9owvxxBStlNco9Vkreoy%2B%2BRNYc2ddzgK9LQ93pKHpnEoQIIq0xp4xsUdC3PSFg%3D%3D\": Forbidden (agent proxy: no rule or network setting allows this host)"
+ ],
+ "fail_to_pass": [
+  "TestWalkSOAOrigin",
+  "TestFileParseSOAOrigin",
+  "TestParseLaterSOAOrigin",
+  "TestParseSOAOrigin",
+  "TestZoneReloadSOAOrigin"
+ ],
+ "pass_to_pass": [
+  "TestWalk",
+  "TestFileParse",
+  "TestFileParseRelativeZones",
+  "TestParseNoSOA",
+  "TestParseReload",
+  "TestZoneReloadSOAChange",
+  "TestNames"
+ ],
+ "usable": false
+}

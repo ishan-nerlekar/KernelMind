@@ -1,0 +1,15 @@
+id = "coredns-file-closer-ent-wildcard"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 38e26f25c459cf36bd954a181ff79efebd2f5e87"
+summary = "plugin/file: do not expand wildcard across a closer empty non-terminal (#8223)"
+starter_fails_on = ["TestLookupWildcardRespectsCloserEmptyNonTerminal"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

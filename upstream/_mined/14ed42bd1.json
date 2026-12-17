@@ -1,0 +1,38 @@
+{
+ "sha": "14ed42bd1fa7feda51aea0aac7bf396c57bb2f2e",
+ "subject": "plugin/hosts: don't drop over-long fields silently (#8551)",
+ "date": "2026-09-15",
+ "test_files": [
+  "plugin/hosts/hostsfile_test.go"
+ ],
+ "tests": {
+  "./plugin/hosts": [
+   "TestInitInlineReportsItsOwnSource",
+   "TestParseLogsOversizedField",
+   "TestParseLogsOversizedFieldSpanningReads",
+   "TestParseLongLineWithComment"
+  ]
+ },
+ "before": {
+  "TestInitInlineReportsItsOwnSource": "FAIL",
+  "TestParseLogsOversizedField": "FAIL",
+  "TestParseLogsOversizedFieldSpanningReads": "FAIL",
+  "TestParseLongLineWithComment": "PASS"
+ },
+ "after": {
+  "TestInitInlineReportsItsOwnSource": "PASS",
+  "TestParseLogsOversizedField": "PASS",
+  "TestParseLogsOversizedFieldSpanningReads": "PASS",
+  "TestParseLongLineWithComment": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestInitInlineReportsItsOwnSource",
+  "TestParseLogsOversizedField",
+  "TestParseLogsOversizedFieldSpanningReads"
+ ],
+ "pass_to_pass": [
+  "TestParseLongLineWithComment"
+ ],
+ "usable": true
+}

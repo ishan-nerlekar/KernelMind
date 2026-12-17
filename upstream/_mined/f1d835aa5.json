@@ -1,0 +1,25 @@
+{
+ "sha": "f1d835aa5123055d830195d4ed0ebe059078ff9a",
+ "subject": "plugin/dns64: Fixes a nil pointer dereference panic in dns64 during response (#8511)",
+ "date": "2026-09-02",
+ "test_files": [
+  "plugin/dns64/dns64_test.go"
+ ],
+ "tests": {
+  "./plugin/dns64": [
+   "TestDNS64NilUpstreamResponse"
+  ]
+ },
+ "before": {
+  "TestDNS64NilUpstreamResponse": "FAIL"
+ },
+ "after": {
+  "TestDNS64NilUpstreamResponse": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestDNS64NilUpstreamResponse"
+ ],
+ "pass_to_pass": [],
+ "usable": true
+}

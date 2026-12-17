@@ -1,0 +1,30 @@
+{
+ "sha": "96ec17d5c6657e7355612dbf8bb81ea05bc83e09",
+ "subject": "plugin/forward: Fix incorrect retry of local DNS message serialization failures (#8313)",
+ "date": "2026-07-19",
+ "test_files": [
+  "plugin/forward/forward_test.go"
+ ],
+ "tests": {
+  "./plugin/forward": [
+   "TestForwardDoesNotRetryLocalPackError",
+   "TestForwardFailoverStopsAfterAllUpstreams"
+  ]
+ },
+ "before": {
+  "TestForwardDoesNotRetryLocalPackError": "FAIL",
+  "TestForwardFailoverStopsAfterAllUpstreams": "PASS"
+ },
+ "after": {
+  "TestForwardDoesNotRetryLocalPackError": "PASS",
+  "TestForwardFailoverStopsAfterAllUpstreams": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestForwardDoesNotRetryLocalPackError"
+ ],
+ "pass_to_pass": [
+  "TestForwardFailoverStopsAfterAllUpstreams"
+ ],
+ "usable": true
+}

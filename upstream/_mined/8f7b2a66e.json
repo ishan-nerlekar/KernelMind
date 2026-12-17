@@ -1,0 +1,30 @@
+{
+ "sha": "8f7b2a66ea3ad55c46a369755a010048e01b1bdd",
+ "subject": "plugin/cache: Fix timed stale caused refreshes (#8587)",
+ "date": "2026-09-30",
+ "test_files": [
+  "plugin/cache/serve_stale_recheck_test.go"
+ ],
+ "tests": {
+  "./plugin/cache": [
+   "TestServeStaleFailureRecheckVerifyTimeoutCoalesces",
+   "TestServeStaleVerifyTimeoutCoalescesWithoutFailureRecheck"
+  ]
+ },
+ "before": {
+  "TestServeStaleFailureRecheckVerifyTimeoutCoalesces": "PASS",
+  "TestServeStaleVerifyTimeoutCoalescesWithoutFailureRecheck": "FAIL"
+ },
+ "after": {
+  "TestServeStaleFailureRecheckVerifyTimeoutCoalesces": "PASS",
+  "TestServeStaleVerifyTimeoutCoalescesWithoutFailureRecheck": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestServeStaleVerifyTimeoutCoalescesWithoutFailureRecheck"
+ ],
+ "pass_to_pass": [
+  "TestServeStaleFailureRecheckVerifyTimeoutCoalesces"
+ ],
+ "usable": true
+}

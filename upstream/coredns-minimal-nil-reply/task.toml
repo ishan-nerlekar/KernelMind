@@ -1,0 +1,15 @@
+id = "coredns-minimal-nil-reply"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 88ab058ba296a253cc43ace070e717a54ac01b9a"
+summary = "plugin/minimal: Fixes a nil pointer dereference panic in minimal prefetch response processing (#8506)"
+starter_fails_on = ["TestMinimizeResponseNilMsgPanic"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

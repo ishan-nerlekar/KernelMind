@@ -1,0 +1,15 @@
+id = "coredns-tsig-echo-error"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 540e2f325f6ca5526df3cce44e03819bcbca20d3"
+summary = "plugin/tsig: don't echo client's TSIG.Error if verification is successful (#8215)"
+starter_fails_on = ["TestServeDNSTsigErrors"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

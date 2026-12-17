@@ -1,0 +1,29 @@
+{
+ "sha": "9bf5de8e9297446f68178f566481b9fa188e8545",
+ "subject": "plugin/hosts: fix data race between lookups and reload (#8253)",
+ "date": "2026-07-09",
+ "test_files": [
+  "plugin/hosts/hostsfile_test.go"
+ ],
+ "tests": {
+  "./plugin/hosts": [
+   "TestHostCacheModification",
+   "TestLookupStaticHostReloadRace"
+  ]
+ },
+ "before": {
+  "TestHostCacheModification": "PASS",
+  "TestLookupStaticHostReloadRace": "PASS"
+ },
+ "after": {
+  "TestHostCacheModification": "PASS",
+  "TestLookupStaticHostReloadRace": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [],
+ "pass_to_pass": [
+  "TestHostCacheModification",
+  "TestLookupStaticHostReloadRace"
+ ],
+ "usable": false
+}

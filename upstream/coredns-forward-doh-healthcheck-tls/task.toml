@@ -1,0 +1,15 @@
+id = "coredns-forward-doh-healthcheck-tls"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns e16e829181f2f843c08649312ae7257bbc7c3713"
+summary = "plugin/forward: Fix issue in DoH health checks used a default TLS instead of the configured CA (#8279)"
+starter_fails_on = ["TestSetupDOHHealthcheckTLSConfig"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

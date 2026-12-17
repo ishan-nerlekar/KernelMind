@@ -1,0 +1,15 @@
+id = "coredns-ready-shutdown-lock"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 5ac0ca4fadbc5f817c67139651353f1294b52b16"
+summary = "fix(ready): release lock before server shutdown (#8526)"
+starter_fails_on = ["TestReadyShutdownDoesNotHoldLockWhileWaitingForHandlers"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

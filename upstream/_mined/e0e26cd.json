@@ -1,0 +1,30 @@
+{
+ "sha": "e0e26cd6138f4fab04b2db9a8b216d5d7e772a00",
+ "subject": "nl: do not panic on truncated IfInfomsg",
+ "date": "2026-08-30",
+ "test_files": [
+  "nl/nl_linux_test.go"
+ ],
+ "tests": {
+  "./nl": [
+   "TestDeserializeIfInfomsgShortBuffer",
+   "TestIfInfomsgDeserializeSerialize"
+  ]
+ },
+ "before": {
+  "TestDeserializeIfInfomsgShortBuffer": "FAIL",
+  "TestIfInfomsgDeserializeSerialize": "PASS"
+ },
+ "after": {
+  "TestDeserializeIfInfomsgShortBuffer": "PASS",
+  "TestIfInfomsgDeserializeSerialize": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestDeserializeIfInfomsgShortBuffer"
+ ],
+ "pass_to_pass": [
+  "TestIfInfomsgDeserializeSerialize"
+ ],
+ "usable": true
+}

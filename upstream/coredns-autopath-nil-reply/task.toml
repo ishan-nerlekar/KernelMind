@@ -1,0 +1,15 @@
+id = "coredns-autopath-nil-reply"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns b564fcd86942aff59c7ac64f5f770fb3fd47cbe7"
+summary = "plugin/autopath: Fixes a nil pointer dereference panic in autopath during search path walk (#8517)"
+starter_fails_on = ["TestAutoPathNilMsgFromNext"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

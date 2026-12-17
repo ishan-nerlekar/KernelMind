@@ -1,0 +1,30 @@
+{
+ "sha": "d74404f8acc77755a6d7459562c21ef2c5759004",
+ "subject": "plugin/file: handle empty non-terminal wildcard sources (#8386)",
+ "date": "2026-08-04",
+ "test_files": [
+  "plugin/file/wildcard_test.go"
+ ],
+ "tests": {
+  "./plugin/file": [
+   "TestLookupEmptyNonTerminalWildcard",
+   "TestLookupWildcardRespectsCloserEmptyNonTerminal"
+  ]
+ },
+ "before": {
+  "TestLookupEmptyNonTerminalWildcard": "FAIL",
+  "TestLookupWildcardRespectsCloserEmptyNonTerminal": "PASS"
+ },
+ "after": {
+  "TestLookupEmptyNonTerminalWildcard": "PASS",
+  "TestLookupWildcardRespectsCloserEmptyNonTerminal": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestLookupEmptyNonTerminalWildcard"
+ ],
+ "pass_to_pass": [
+  "TestLookupWildcardRespectsCloserEmptyNonTerminal"
+ ],
+ "usable": true
+}

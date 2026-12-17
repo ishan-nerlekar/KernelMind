@@ -1,0 +1,15 @@
+id = "coredns-forward-failover-loop"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 4ebf66a74e9911e18f708cca6d47de2931990a21"
+summary = "plugin/forward: Fix incorrect failover counter reset (#8277)"
+starter_fails_on = ["TestForwardFailoverStopsAfterAllUpstreams"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

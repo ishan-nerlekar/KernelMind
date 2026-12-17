@@ -1,0 +1,15 @@
+id = "coredns-hosts-long-line"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 85aa27cd9c3cfbf13299c517f11a47a79be3c1c9"
+summary = "plugin/hosts: don't drop entries after an over-long line (#8496)"
+starter_fails_on = ["TestParseLineLongerThanDefaultScanBuffer"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

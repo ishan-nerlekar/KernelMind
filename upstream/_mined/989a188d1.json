@@ -1,0 +1,30 @@
+{
+ "sha": "989a188d13593632742c2fe6161c6c0f0d351d1a",
+ "subject": "plugin/forward: Fix UDP forwarding so a malformed upstream datagram wont block valid ones later (#8287)",
+ "date": "2026-07-21",
+ "test_files": [
+  "plugin/pkg/proxy/proxy_test.go"
+ ],
+ "tests": {
+  "./plugin/pkg/proxy": [
+   "TestProxyMalformedUDPThenValid",
+   "TestShouldTruncateResponse"
+  ]
+ },
+ "before": {
+  "TestProxyMalformedUDPThenValid": "FAIL",
+  "TestShouldTruncateResponse": "PASS"
+ },
+ "after": {
+  "TestProxyMalformedUDPThenValid": "PASS",
+  "TestShouldTruncateResponse": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestProxyMalformedUDPThenValid"
+ ],
+ "pass_to_pass": [
+  "TestShouldTruncateResponse"
+ ],
+ "usable": true
+}

@@ -1,0 +1,29 @@
+{
+ "sha": "897b4ce64369def506754d58084a53d0b239adaf",
+ "subject": "plugin/azure: don't hold zMu across zone Lookup (#8447)",
+ "date": "2026-08-17",
+ "test_files": [
+  "plugin/azure/azure_test.go"
+ ],
+ "tests": {
+  "./plugin/azure": [
+   "TestAzure",
+   "TestServeDNSDoesNotHoldLockDuringUpstreamLookup"
+  ]
+ },
+ "before": {
+  "TestAzure": "BUILD",
+  "TestServeDNSDoesNotHoldLockDuringUpstreamLookup": "BUILD"
+ },
+ "after": {
+  "TestAzure": "BUILD",
+  "TestServeDNSDoesNotHoldLockDuringUpstreamLookup": "BUILD"
+ },
+ "build_errors": [
+  "plugin/azure/azure.go:16:2: github.com/Azure/azure-sdk-for-go@v68.0.0+incompatible: Get \"https://storage.googleapis.com/proxy-golang-org-prod/751ff6e9130177f7-github.com:Azure:azure-sdk-for-go-v68.0.0+incompatible.zip?Expires=1797604837&GoogleAccessId=gcs-urlsigner-prod%40golang-modproxy.iam.gserviceaccount.com&Signature=FPvxu0ddvFIN8CFov3SwJyHA1%2FbKzR5vVYGy4FwoBePjgLCvWi0eWTffcrfArPxS581lM7AHdXqqHl0i93PUkQmxyM8WvkPDNIHL7y2CdeJt%2FxJsDu%2FupLc5QV%2FJOOEDTy2Fb5MRD7mhLZddgaiTPqsNBDvc%2FSKbB0RALoGGQRee%2F0JAU%2FwDh930S%2BaWKajP1p1sq7GRutO0HF79QZR1w51Y6s2RAuGYaIXkUFCZB1MYrXG5BUiG4aGaKW3ALpna3z5l0QZvKStxauOQwIVQxxYvdjItqs3ZqlGDwginhgYu8ukTQxP7%2Fvlvx%2F57FPaAeFowFCtQtFovz4AaPjjTJw%3D%3D\": Forbidden (agent proxy: no rule or network setting allows this host)",
+  "plugin/azure/azure.go:17:2: github.com/Azure/azure-sdk-for-go@v68.0.0+incompatible: Get \"https://storage.googleapis.com/proxy-golang-org-prod/751ff6e9130177f7-github.com:Azure:azure-sdk-for-go-v68.0.0+incompatible.zip?Expires=1797604837&GoogleAccessId=gcs-urlsigner-prod%40golang-modproxy.iam.gserviceaccount.com&Signature=FPvxu0ddvFIN8CFov3SwJyHA1%2FbKzR5vVYGy4FwoBePjgLCvWi0eWTffcrfArPxS581lM7AHdXqqHl0i93PUkQmxyM8WvkPDNIHL7y2CdeJt%2FxJsDu%2FupLc5QV%2FJOOEDTy2Fb5MRD7mhLZddgaiTPqsNBDvc%2FSKbB0RALoGGQRee%2F0JAU%2FwDh930S%2BaWKajP1p1sq7GRutO0HF79QZR1w51Y6s2RAuGYaIXkUFCZB1MYrXG5BUiG4aGaKW3ALpna3z5l0QZvKStxauOQwIVQxxYvdjItqs3ZqlGDwginhgYu8ukTQxP7%2Fvlvx%2F57FPaAeFowFCtQtFovz4AaPjjTJw%3D%3D\": Forbidden (agent proxy: no rule or network setting allows this host)"
+ ],
+ "fail_to_pass": [],
+ "pass_to_pass": [],
+ "usable": false
+}

@@ -1,0 +1,18 @@
+diff --git a/plugin/dnstap/listener.go b/plugin/dnstap/listener.go
+index 5c521b58d..70ae19a60 100644
+--- a/plugin/dnstap/listener.go
++++ b/plugin/dnstap/listener.go
+@@ -183,11 +183,8 @@ func (l *listener) Dnstap(payload *tap.Dnstap) {
+ 		default:
+ 			if err := c.enc.writeMsg(payload); err != nil {
+ 				go l.removeClient(c)
+-			} else {
+-				if err := c.enc.flush(); err != nil {
+-					l.removeClient(c)
+-					return
+-				}
++			} else if err := c.enc.flush(); err != nil {
++				go l.removeClient(c)
+ 			}
+ 		}
+ 	}

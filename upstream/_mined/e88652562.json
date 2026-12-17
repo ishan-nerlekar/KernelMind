@@ -1,0 +1,25 @@
+{
+ "sha": "e88652562073a30dadac02bbafaf589ebec77cdf",
+ "subject": "plugin/dns64: reject unsupported prefix lengths (#8611)",
+ "date": "2026-10-08",
+ "test_files": [
+  "plugin/dns64/setup_test.go"
+ ],
+ "tests": {
+  "./plugin/dns64": [
+   "TestSetupDns64PrefixLengths"
+  ]
+ },
+ "before": {
+  "TestSetupDns64PrefixLengths": "FAIL"
+ },
+ "after": {
+  "TestSetupDns64PrefixLengths": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestSetupDns64PrefixLengths"
+ ],
+ "pass_to_pass": [],
+ "usable": true
+}

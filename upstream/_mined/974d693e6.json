@@ -1,0 +1,30 @@
+{
+ "sha": "974d693e6fe8280ae0f4bb758b9f018feec5a47f",
+ "subject": "plugin/dnstap: fix self-deadlock in listener broadcast on client flush error (#8260)",
+ "date": "2026-07-09",
+ "test_files": [
+  "plugin/dnstap/listener_test.go"
+ ],
+ "tests": {
+  "./plugin/dnstap": [
+   "TestListenerBroadcast",
+   "TestListenerDnstapFlushErrorNoDeadlock"
+  ]
+ },
+ "before": {
+  "TestListenerBroadcast": "PASS",
+  "TestListenerDnstapFlushErrorNoDeadlock": "FAIL"
+ },
+ "after": {
+  "TestListenerBroadcast": "PASS",
+  "TestListenerDnstapFlushErrorNoDeadlock": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestListenerDnstapFlushErrorNoDeadlock"
+ ],
+ "pass_to_pass": [
+  "TestListenerBroadcast"
+ ],
+ "usable": true
+}

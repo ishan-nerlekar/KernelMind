@@ -1,0 +1,15 @@
+id = "coredns-rewrite-edns0-revert"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 56f7c09311dce3d2bc141cf0b549071daafd186e"
+summary = "fix(rewrite): preserve original request during rewrites (#8235)"
+starter_fails_on = ["TestRewriteEDNS0RevertDoesNotLeakThroughScrubWriter"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

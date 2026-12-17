@@ -1,0 +1,15 @@
+id = "coredns-auto-dup-origin-warning"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns d1a6ab0eb93e715bcb6efe46d658a1a275c555fe"
+summary = "plugin/auto: fix inverted arguments in duplicate-origin warning (#8317)"
+starter_fails_on = ["TestWalkWarnsForDuplicateOrigin"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

@@ -1,0 +1,15 @@
+id = "coredns-forward-doh-host"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 0e9d7f4d052d2a64983e1811e747b2b11d8819d5"
+summary = "plugin/forward ensure forward sets the DOH host (#8470)"
+starter_fails_on = ["TestSetupDOHHealthcheckTLSConfig"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

@@ -1,0 +1,26 @@
+{
+ "sha": "3f5169d72ea373707f67ff16fb8ff101fb013b0d",
+ "subject": "plugin/route53: fix aws_endpoint being ignored (#8875)",
+ "date": "2026-12-09",
+ "test_files": [
+  "plugin/route53/setup_test.go"
+ ],
+ "tests": {
+  "./plugin/route53": [
+   "TestSetupRoute53",
+   "TestSetupRoute53Endpoint"
+  ]
+ },
+ "before": {
+  "TestSetupRoute53": "FAIL",
+  "TestSetupRoute53Endpoint": "FAIL"
+ },
+ "after": {
+  "TestSetupRoute53": "FAIL",
+  "TestSetupRoute53Endpoint": "FAIL"
+ },
+ "build_errors": [],
+ "fail_to_pass": [],
+ "pass_to_pass": [],
+ "usable": false
+}

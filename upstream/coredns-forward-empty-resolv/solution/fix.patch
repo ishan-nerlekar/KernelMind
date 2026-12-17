@@ -1,0 +1,66 @@
+diff --git a/plugin/forward/resolve.go b/plugin/forward/resolve.go
+index f10e8817b..0bb3e2761 100644
+--- a/plugin/forward/resolve.go
++++ b/plugin/forward/resolve.go
+@@ -1,6 +1,7 @@
+ package forward
+ 
+ import (
++	"errors"
+ 	"fmt"
+ 	"net"
+ 	"strings"
+@@ -39,9 +40,14 @@ func classifyToAddrs(toAddrs []string) ([]toEntry, error) {
+ 			continue
+ 		}
+ 
++		// Empty file are skip
++		if errors.Is(parseErr, parse.ErrNoNameservers) {
++			continue
++		}
++
+ 		// Only fall through to hostname parsing if the error specifically
+ 		// indicates the address is not an IP or file. Other errors (like
+-		// "no nameservers found" from file parsing) should be propagated.
++		// "invalid address" from ip parsing) should be propagated.
+ 		if !strings.Contains(parseErr.Error(), "not an IP address or file") {
+ 			return nil, parseErr
+ 		}
+diff --git a/plugin/pkg/parse/host.go b/plugin/pkg/parse/host.go
+index 029d4f258..c6cbbc4be 100644
+--- a/plugin/pkg/parse/host.go
++++ b/plugin/pkg/parse/host.go
+@@ -54,7 +54,7 @@ func HostPortOrFile(s ...string) ([]string, error) {
+ 					servers = append(servers, ss...)
+ 					continue
+ 				}
+-				return servers, fmt.Errorf("not an IP address or file: %q", host)
++				return servers, fmt.Errorf("not an IP address or file %q: %w", host, err)
+ 			}
+ 			var ss string
+ 			switch trans {
+@@ -79,7 +79,7 @@ func HostPortOrFile(s ...string) ([]string, error) {
+ 				servers = append(servers, ss...)
+ 				continue
+ 			}
+-			return servers, fmt.Errorf("not an IP address or file: %q", host)
++			return servers, fmt.Errorf("not an IP address or file %q: %w", host, err)
+ 		}
+ 		servers = append(servers, h)
+ 	}
+@@ -92,13 +92,13 @@ func HostPortOrFile(s ...string) ([]string, error) {
+ // Try to open this is a file first.
+ func tryFile(s string) ([]string, error) {
+ 	c, err := dns.ClientConfigFromFile(s)
+-	if err == os.ErrNotExist {
++	if errors.Is(err, os.ErrNotExist) {
+ 		return nil, fmt.Errorf("failed to open file %q: %q", s, err)
+ 	} else if err != nil {
+ 		return nil, err
+ 	}
+ 
+-	servers := []string{}
++	var servers []string
+ 	for _, s := range c.Servers {
+ 		servers = append(servers, net.JoinHostPort(stripZone(s), c.Port))
+ 	}

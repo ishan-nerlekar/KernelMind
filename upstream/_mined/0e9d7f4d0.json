@@ -1,0 +1,25 @@
+{
+ "sha": "0e9d7f4d052d2a64983e1811e747b2b11d8819d5",
+ "subject": "plugin/forward ensure forward sets the DOH host (#8470)",
+ "date": "2026-09-28",
+ "test_files": [
+  "plugin/forward/setup_test.go"
+ ],
+ "tests": {
+  "./plugin/forward": [
+   "TestSetupDOHHealthcheckTLSConfig"
+  ]
+ },
+ "before": {
+  "TestSetupDOHHealthcheckTLSConfig": "FAIL"
+ },
+ "after": {
+  "TestSetupDOHHealthcheckTLSConfig": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestSetupDOHHealthcheckTLSConfig"
+ ],
+ "pass_to_pass": [],
+ "usable": true
+}

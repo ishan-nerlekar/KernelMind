@@ -1,0 +1,15 @@
+id = "coredns-forward-udp-malformed"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 989a188d13593632742c2fe6161c6c0f0d351d1a"
+summary = "plugin/forward: Fix UDP forwarding so a malformed upstream datagram wont block valid ones later (#8287)"
+starter_fails_on = ["TestProxyMalformedUDPThenValid"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

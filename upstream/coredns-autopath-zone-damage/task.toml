@@ -1,0 +1,15 @@
+id = "coredns-autopath-zone-damage"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 4bdc8f7d14aa4abc2797e2533c7555e7e26e1f83"
+summary = "plugin/autopath: don't modify the next plugin's answer slice (#8699)"
+starter_fails_on = ["TestAutoPathLeavesNextAnswerAlone"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

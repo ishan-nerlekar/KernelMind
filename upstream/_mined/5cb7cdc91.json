@@ -1,0 +1,30 @@
+{
+ "sha": "5cb7cdc914bd1bab403235f005adce27df40c52c",
+ "subject": "plugin/forward: Treat forward upstream hostnames as absolute FQDNs to avoid search-domain resolution. (#8563)",
+ "date": "2026-09-19",
+ "test_files": [
+  "plugin/forward/resolve_test.go"
+ ],
+ "tests": {
+  "./plugin/forward": [
+   "TestResolverWithHCOptions",
+   "TestSystemLookupUsesFQDN"
+  ]
+ },
+ "before": {
+  "TestResolverWithHCOptions": "BUILD",
+  "TestSystemLookupUsesFQDN": "BUILD"
+ },
+ "after": {
+  "TestResolverWithHCOptions": "PASS",
+  "TestSystemLookupUsesFQDN": "PASS"
+ },
+ "build_errors": [
+  "plugin/forward/resolve_test.go:666:14: undefined: netLookupHost",
+  "plugin/forward/resolve_test.go:668:3: undefined: netLookupHost",
+  "plugin/forward/resolve_test.go:672:2: undefined: netLookupHost"
+ ],
+ "fail_to_pass": [],
+ "pass_to_pass": [],
+ "usable": false
+}

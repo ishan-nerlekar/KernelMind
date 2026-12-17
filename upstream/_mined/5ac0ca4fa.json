@@ -1,0 +1,30 @@
+{
+ "sha": "5ac0ca4fadbc5f817c67139651353f1294b52b16",
+ "subject": "fix(ready): release lock before server shutdown (#8526)",
+ "date": "2026-09-08",
+ "test_files": [
+  "plugin/ready/ready_test.go"
+ ],
+ "tests": {
+  "./plugin/ready": [
+   "TestReadyShutdownDoesNotHoldLockWhileWaitingForHandlers",
+   "TestReady_Continuously"
+  ]
+ },
+ "before": {
+  "TestReadyShutdownDoesNotHoldLockWhileWaitingForHandlers": "FAIL",
+  "TestReady_Continuously": "PASS"
+ },
+ "after": {
+  "TestReadyShutdownDoesNotHoldLockWhileWaitingForHandlers": "PASS",
+  "TestReady_Continuously": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestReadyShutdownDoesNotHoldLockWhileWaitingForHandlers"
+ ],
+ "pass_to_pass": [
+  "TestReady_Continuously"
+ ],
+ "usable": true
+}

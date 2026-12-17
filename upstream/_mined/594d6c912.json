@@ -1,0 +1,29 @@
+{
+ "sha": "594d6c9121887ca6160ebc785d471e4618097df2",
+ "subject": "plugin/file: Fix race condition in file plugin closer (#8583)",
+ "date": "2026-09-29",
+ "test_files": [
+  "plugin/file/closest_test.go"
+ ],
+ "tests": {
+  "./plugin/file": [
+   "TestClosestEncloser",
+   "TestClosestEncloserConcurrentSetData"
+  ]
+ },
+ "before": {
+  "TestClosestEncloser": "PASS",
+  "TestClosestEncloserConcurrentSetData": "PASS"
+ },
+ "after": {
+  "TestClosestEncloser": "PASS",
+  "TestClosestEncloserConcurrentSetData": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [],
+ "pass_to_pass": [
+  "TestClosestEncloser",
+  "TestClosestEncloserConcurrentSetData"
+ ],
+ "usable": false
+}

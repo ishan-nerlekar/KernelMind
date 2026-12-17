@@ -1,0 +1,15 @@
+id = "coredns-route53-lock"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 92129ace3169391f2c987ddc28a112ddfecd2301"
+summary = "plugin/route53: don't hold zMu across zone Lookup (#8601)"
+starter_fails_on = ["TestServeDNSDoesNotHoldLockDuringUpstreamLookup"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

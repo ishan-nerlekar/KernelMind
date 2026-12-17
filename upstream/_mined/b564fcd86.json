@@ -1,0 +1,30 @@
+{
+ "sha": "b564fcd86942aff59c7ac64f5f770fb3fd47cbe7",
+ "subject": "plugin/autopath: Fixes a nil pointer dereference panic in autopath during search path walk (#8517)",
+ "date": "2026-09-05",
+ "test_files": [
+  "plugin/autopath/autopath_test.go"
+ ],
+ "tests": {
+  "./plugin/autopath": [
+   "TestAutoPathNilMsgFromNext",
+   "TestAutoPathNoAnswer"
+  ]
+ },
+ "before": {
+  "TestAutoPathNilMsgFromNext": "FAIL",
+  "TestAutoPathNoAnswer": "PASS"
+ },
+ "after": {
+  "TestAutoPathNilMsgFromNext": "PASS",
+  "TestAutoPathNoAnswer": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestAutoPathNilMsgFromNext"
+ ],
+ "pass_to_pass": [
+  "TestAutoPathNoAnswer"
+ ],
+ "usable": true
+}

@@ -1,0 +1,30 @@
+{
+ "sha": "88ab058ba296a253cc43ace070e717a54ac01b9a",
+ "subject": "plugin/minimal: Fixes a nil pointer dereference panic in minimal prefetch response processing (#8506)",
+ "date": "2026-09-02",
+ "test_files": [
+  "plugin/minimal/minimal_test.go"
+ ],
+ "tests": {
+  "./plugin/minimal": [
+   "TestMinimizeResponse",
+   "TestMinimizeResponseNilMsgPanic"
+  ]
+ },
+ "before": {
+  "TestMinimizeResponse": "PASS",
+  "TestMinimizeResponseNilMsgPanic": "FAIL"
+ },
+ "after": {
+  "TestMinimizeResponse": "PASS",
+  "TestMinimizeResponseNilMsgPanic": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestMinimizeResponseNilMsgPanic"
+ ],
+ "pass_to_pass": [
+  "TestMinimizeResponse"
+ ],
+ "usable": true
+}

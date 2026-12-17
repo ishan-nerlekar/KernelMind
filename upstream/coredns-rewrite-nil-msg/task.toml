@@ -1,0 +1,15 @@
+id = "coredns-rewrite-nil-msg"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns fe9dffcd13e33d31da68541bc1e121656513aaf5"
+summary = "plugin/rewrite: Fixes a nil pointer dereference panic in ResponseReverter.WriteMsg (#8519)"
+starter_fails_on = ["TestResponseReverterWriteMsgNilResponse"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

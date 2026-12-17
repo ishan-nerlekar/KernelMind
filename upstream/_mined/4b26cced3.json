@@ -1,0 +1,30 @@
+{
+ "sha": "4b26cced32717eac6dd725e308d7415c8b9db147",
+ "subject": "plugin/etcd: avoid apex fallback on backend errors (#8465)",
+ "date": "2026-08-20",
+ "test_files": [
+  "plugin/backend_lookup_test.go"
+ ],
+ "tests": {
+  "./plugin": [
+   "TestCheckForApexBackendError",
+   "TestCheckForApexFallback"
+  ]
+ },
+ "before": {
+  "TestCheckForApexBackendError": "FAIL",
+  "TestCheckForApexFallback": "PASS"
+ },
+ "after": {
+  "TestCheckForApexBackendError": "PASS",
+  "TestCheckForApexFallback": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestCheckForApexBackendError"
+ ],
+ "pass_to_pass": [
+  "TestCheckForApexFallback"
+ ],
+ "usable": true
+}

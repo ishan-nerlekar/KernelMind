@@ -1,0 +1,23 @@
+{
+ "sha": "cc7b465f793f4fad9d807e4381565b6ba2a88934",
+ "subject": "plugin/trace: reject a negative or sub-10ns zipkin_max_batch_interval (#8892)",
+ "date": "2026-12-11",
+ "test_files": [
+  "plugin/trace/setup_test.go"
+ ],
+ "tests": {
+  "./plugin/trace": [
+   "TestTraceParse"
+  ]
+ },
+ "before": {
+  "TestTraceParse": "FAIL"
+ },
+ "after": {
+  "TestTraceParse": "FAIL"
+ },
+ "build_errors": [],
+ "fail_to_pass": [],
+ "pass_to_pass": [],
+ "usable": false
+}

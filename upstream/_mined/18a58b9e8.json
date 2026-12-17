@@ -1,0 +1,30 @@
+{
+ "sha": "18a58b9e898ccd95c3f8ee72a37b95b3d1e3e928",
+ "subject": "plugin/acl: Fix autopath from bypassing acl checks (#8290)",
+ "date": "2026-07-14",
+ "test_files": [
+  "test/acl_autopath_test.go"
+ ],
+ "tests": {
+  "./test": [
+   "TestACLAuthorizesAutopathExpandedName"
+  ]
+ },
+ "before": {
+  "TestACLAuthorizesAutopathExpandedName": "BUILD"
+ },
+ "after": {
+  "TestACLAuthorizesAutopathExpandedName": "BUILD"
+ },
+ "build_errors": [
+  "plugin/azure/azure.go:16:2: github.com/Azure/azure-sdk-for-go@v68.0.0+incompatible: Get \"https://storage.googleapis.com/proxy-golang-org-prod/751ff6e9130177f7-github.com:Azure:azure-sdk-for-go-v68.0.0+incompatible.zip?Expires=1797612359&GoogleAccessId=gcs-urlsigner-prod%40golang-modproxy.iam.gserviceaccount.com&Signature=sSL09oRkSP7sog3JkggLxpY1gTGrrEIWoyMGZ8FBOB74lKP27dy3zSwDgfwkCLuQe9YoqnonUU9RHy7mD%2FXxaSwW5MeNOMC1KB%2F5zBoc6hipWyfT0BxSvde6OzWNkT%2BUjs2zf1nl3G4VW68im5II%2FEmdlY7OyVs209A5G0pKrsA2DJVs6f81TwT6pbXX%2FoMTAd7TI%2FECJhZtqtnGdRRBjyJFonTBQsrHH2UFZESW5RYB3OtoVql%2BDhLEIeFt%2Fdn3ER46hxFckVuGrNs2QJIhOTXJ12iAETIE3vjsVPTJNxCg1ssROh8Nc06Rsqz50pq1OVRFz07LYSTtGhNj0y2aWg%3D%3D\": Forbidden (agent proxy: no rule or network setting allows this host)",
+  "plugin/azure/azure.go:17:2: github.com/Azure/azure-sdk-for-go@v68.0.0+incompatible: Get \"https://storage.googleapis.com/proxy-golang-org-prod/751ff6e9130177f7-github.com:Azure:azure-sdk-for-go-v68.0.0+incompatible.zip?Expires=1797612359&GoogleAccessId=gcs-urlsigner-prod%40golang-modproxy.iam.gserviceaccount.com&Signature=sSL09oRkSP7sog3JkggLxpY1gTGrrEIWoyMGZ8FBOB74lKP27dy3zSwDgfwkCLuQe9YoqnonUU9RHy7mD%2FXxaSwW5MeNOMC1KB%2F5zBoc6hipWyfT0BxSvde6OzWNkT%2BUjs2zf1nl3G4VW68im5II%2FEmdlY7OyVs209A5G0pKrsA2DJVs6f81TwT6pbXX%2FoMTAd7TI%2FECJhZtqtnGdRRBjyJFonTBQsrHH2UFZESW5RYB3OtoVql%2BDhLEIeFt%2Fdn3ER46hxFckVuGrNs2QJIhOTXJ12iAETIE3vjsVPTJNxCg1ssROh8Nc06Rsqz50pq1OVRFz07LYSTtGhNj0y2aWg%3D%3D\": Forbidden (agent proxy: no rule or network setting allows this host)",
+  "plugin/clouddns/clouddns.go:20:2: google.golang.org/api@v0.280.0: Get \"https://storage.googleapis.com/proxy-golang-org-prod/3af9d59add662865-google.golang.org:api-v0.280.0.zip?Expires=1797604132&GoogleAccessId=gcs-urlsigner-prod%40golang-modproxy.iam.gserviceaccount.com&Signature=UPeB8cd7bNhsmUyr2hzT6V5DjVdv5bpa3j2LryxE544NAA6yEWPRqTk2mEvBhw%2Fnm6O97LHQ04F8gSE3Dpba4fIAWU1J6JeiZSYuMPWZg%2Fn1uD3L8bqrUuRw4ye1vvT%2B3wuhfmC50St3L%2FrHhJao84q1VAZsQRM4JKFyHVwwJSlXSOXoIjbX1hlymcGNutBt%2F11E1gPRe9ylAG%2B6sq1G1cFVny6o5RnEwOb43CZMkjtwVqiQLCjFZMrCL4krwrUdZ8vOdSMpt2twdq4t3GRrp%2FpQpYbxkcAT5iLyFHvuKcENMxJzS1VuLfnJpqI6EeRFb%2B2YAyRFRBtK9AzAIlzKxw%3D%3D\": Forbidden (agent proxy: no rule or network setting allows this host)",
+  "plugin/clouddns/setup.go:18:2: google.golang.org/api@v0.280.0: Get \"https://storage.googleapis.com/proxy-golang-org-prod/3af9d59add662865-google.golang.org:api-v0.280.0.zip?Expires=1797604132&GoogleAccessId=gcs-urlsigner-prod%40golang-modproxy.iam.gserviceaccount.com&Signature=UPeB8cd7bNhsmUyr2hzT6V5DjVdv5bpa3j2LryxE544NAA6yEWPRqTk2mEvBhw%2Fnm6O97LHQ04F8gSE3Dpba4fIAWU1J6JeiZSYuMPWZg%2Fn1uD3L8bqrUuRw4ye1vvT%2B3wuhfmC50St3L%2FrHhJao84q1VAZsQRM4JKFyHVwwJSlXSOXoIjbX1hlymcGNutBt%2F11E1gPRe9ylAG%2B6sq1G1cFVny6o5RnEwOb43CZMkjtwVqiQLCjFZMrCL4krwrUdZ8vOdSMpt2twdq4t3GRrp%2FpQpYbxkcAT5iLyFHvuKcENMxJzS1VuLfnJpqI6EeRFb%2B2YAyRFRBtK9AzAIlzKxw%3D%3D\": Forbidden (agent proxy: no rule or network setting allows this host)",
+  "/root/go/pkg/mod/github.com/minio/simdjson-go@v0.4.5/parsed_serialize.go:31:2: github.com/klauspost/compress@v1.18.6: Get \"https://storage.googleapis.com/proxy-golang-org-prod/ffd922c9961cbbe9-github.com:klauspost:compress-v1.18.6.zip?Expires=1797610575&GoogleAccessId=gcs-urlsigner-prod%40golang-modproxy.iam.gserviceaccount.com&Signature=D1UN%2BiNkPmjNqyS5wyT5YvyRsAWxyWgqy8i83iiNb471sErPsTa1QdfrQsEws7C81JsLi2gQJjlWJDiUUnd0%2BPePKGXJ2jtH5644rYZaLZpr9%2BZCRU3tFsCfVBjE2mOL2osBKsIDrAaoQtKd917l90BrLTvUPKfpiWdw61nutX85RmX6rEA88kjjMeYNVcb5ongAkOZTu%2F85ATCmcbz3krRvwlT4twgugzUdVjn7%2B97CLPPcHIRh%2Fq04BJco%2BDXayc1lZtmHUCkt5hupQ%2Bu85a2kO%2BpcEN0%2Bue0cYCPw2dKqyOuhNjB4opwLWShNvF%2FKPWa%2BbpHIoBI0zBBMm%2Ff95w%3D%3D\": Forbidden (agent proxy: no rule or network setting allows this host)",
+  "/root/go/pkg/mod/github.com/minio/simdjson-go@v0.4.5/parsed_serialize.go:32:2: github.com/klauspost/compress@v1.18.6: Get \"https://storage.googleapis.com/proxy-golang-org-prod/ffd922c9961cbbe9-github.com:klauspost:compress-v1.18.6.zip?Expires=1797610575&GoogleAccessId=gcs-urlsigner-prod%40golang-modproxy.iam.gserviceaccount.com&Signature=D1UN%2BiNkPmjNqyS5wyT5YvyRsAWxyWgqy8i83iiNb471sErPsTa1QdfrQsEws7C81JsLi2gQJjlWJDiUUnd0%2BPePKGXJ2jtH5644rYZaLZpr9%2BZCRU3tFsCfVBjE2mOL2osBKsIDrAaoQtKd917l90BrLTvUPKfpiWdw61nutX85RmX6rEA88kjjMeYNVcb5ongAkOZTu%2F85ATCmcbz3krRvwlT4twgugzUdVjn7%2B97CLPPcHIRh%2Fq04BJco%2BDXayc1lZtmHUCkt5hupQ%2Bu85a2kO%2BpcEN0%2Bue0cYCPw2dKqyOuhNjB4opwLWShNvF%2FKPWa%2BbpHIoBI0zBBMm%2Ff95w%3D%3D\": Forbidden (agent proxy: no rule or network setting allows this host)"
+ ],
+ "fail_to_pass": [],
+ "pass_to_pass": [],
+ "usable": false
+}

@@ -1,0 +1,31 @@
+{
+ "sha": "22351a0d3c50364302f1cdace1c8a35f602ef139",
+ "subject": "fix(metrics): release listener on TLS startup failure (#8527)",
+ "date": "2026-09-14",
+ "test_files": [
+  "plugin/metrics/metrics_test.go"
+ ],
+ "tests": {
+  "./plugin/metrics": [
+   "TestMetricsTLS",
+   "TestMetricsTLSServeErrorReleasesAddress",
+   "TestMetricsTLSValidationErrorDoesNotClaimAddress"
+  ]
+ },
+ "before": {
+  "TestMetricsTLS": "BUILD",
+  "TestMetricsTLSServeErrorReleasesAddress": "BUILD",
+  "TestMetricsTLSValidationErrorDoesNotClaimAddress": "BUILD"
+ },
+ "after": {
+  "TestMetricsTLS": "PASS",
+  "TestMetricsTLSServeErrorReleasesAddress": "PASS",
+  "TestMetricsTLSValidationErrorDoesNotClaimAddress": "PASS"
+ },
+ "build_errors": [
+  "plugin/metrics/metrics_test.go:453:6: met.serveTLS undefined (type *Metrics has no field or method serveTLS)"
+ ],
+ "fail_to_pass": [],
+ "pass_to_pass": [],
+ "usable": false
+}

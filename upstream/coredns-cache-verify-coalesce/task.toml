@@ -1,0 +1,15 @@
+id = "coredns-cache-verify-coalesce"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 8f7b2a66ea3ad55c46a369755a010048e01b1bdd"
+summary = "plugin/cache: Fix timed stale caused refreshes (#8587)"
+starter_fails_on = ["TestServeStaleVerifyTimeoutCoalescesWithoutFailureRecheck"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

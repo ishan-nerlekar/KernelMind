@@ -1,0 +1,30 @@
+{
+ "sha": "85aa27cd9c3cfbf13299c517f11a47a79be3c1c9",
+ "subject": "plugin/hosts: don't drop entries after an over-long line (#8496)",
+ "date": "2026-09-01",
+ "test_files": [
+  "plugin/hosts/hostsfile_test.go"
+ ],
+ "tests": {
+  "./plugin/hosts": [
+   "TestLookupStaticHostReloadRace",
+   "TestParseLineLongerThanDefaultScanBuffer"
+  ]
+ },
+ "before": {
+  "TestLookupStaticHostReloadRace": "PASS",
+  "TestParseLineLongerThanDefaultScanBuffer": "FAIL"
+ },
+ "after": {
+  "TestLookupStaticHostReloadRace": "PASS",
+  "TestParseLineLongerThanDefaultScanBuffer": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestParseLineLongerThanDefaultScanBuffer"
+ ],
+ "pass_to_pass": [
+  "TestLookupStaticHostReloadRace"
+ ],
+ "usable": true
+}

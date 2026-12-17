@@ -1,0 +1,25 @@
+{
+ "sha": "92129ace3169391f2c987ddc28a112ddfecd2301",
+ "subject": "plugin/route53: don't hold zMu across zone Lookup (#8601)",
+ "date": "2026-10-04",
+ "test_files": [
+  "plugin/route53/lock_repro_test.go"
+ ],
+ "tests": {
+  "./plugin/route53": [
+   "TestServeDNSDoesNotHoldLockDuringUpstreamLookup"
+  ]
+ },
+ "before": {
+  "TestServeDNSDoesNotHoldLockDuringUpstreamLookup": "FAIL"
+ },
+ "after": {
+  "TestServeDNSDoesNotHoldLockDuringUpstreamLookup": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestServeDNSDoesNotHoldLockDuringUpstreamLookup"
+ ],
+ "pass_to_pass": [],
+ "usable": true
+}

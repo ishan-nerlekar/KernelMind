@@ -1,0 +1,25 @@
+{
+ "sha": "4bdc8f7d14aa4abc2797e2533c7555e7e26e1f83",
+ "subject": "plugin/autopath: don't modify the next plugin's answer slice (#8699)",
+ "date": "2026-10-28",
+ "test_files": [
+  "plugin/autopath/cname_test.go"
+ ],
+ "tests": {
+  "./plugin/autopath": [
+   "TestAutoPathLeavesNextAnswerAlone"
+  ]
+ },
+ "before": {
+  "TestAutoPathLeavesNextAnswerAlone": "FAIL"
+ },
+ "after": {
+  "TestAutoPathLeavesNextAnswerAlone": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestAutoPathLeavesNextAnswerAlone"
+ ],
+ "pass_to_pass": [],
+ "usable": true
+}

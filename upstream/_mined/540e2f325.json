@@ -1,0 +1,34 @@
+{
+ "sha": "540e2f325f6ca5526df3cce44e03819bcbca20d3",
+ "subject": "plugin/tsig: don't echo client's TSIG.Error if verification is successful (#8215)",
+ "date": "2026-07-09",
+ "test_files": [
+  "plugin/tsig/tsig_test.go"
+ ],
+ "tests": {
+  "./plugin/tsig": [
+   "TestServeDNS",
+   "TestServeDNSTsigErrors",
+   "TestServeDNSTsigNext"
+  ]
+ },
+ "before": {
+  "TestServeDNS": "PASS",
+  "TestServeDNSTsigErrors": "FAIL",
+  "TestServeDNSTsigNext": "PASS"
+ },
+ "after": {
+  "TestServeDNS": "PASS",
+  "TestServeDNSTsigErrors": "PASS",
+  "TestServeDNSTsigNext": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestServeDNSTsigErrors"
+ ],
+ "pass_to_pass": [
+  "TestServeDNS",
+  "TestServeDNSTsigNext"
+ ],
+ "usable": true
+}

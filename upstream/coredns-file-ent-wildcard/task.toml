@@ -1,0 +1,15 @@
+id = "coredns-file-ent-wildcard"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns d74404f8acc77755a6d7459562c21ef2c5759004"
+summary = "plugin/file: handle empty non-terminal wildcard sources (#8386)"
+starter_fails_on = ["TestLookupEmptyNonTerminalWildcard"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200

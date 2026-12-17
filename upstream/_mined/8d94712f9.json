@@ -1,0 +1,45 @@
+{
+ "sha": "8d94712f995f8e773c17f3594b9de978515f5b42",
+ "subject": "fix(forward): make dnstap FORWARDER_* describe the socket from CoreDNS to upstream (#8184)",
+ "date": "2026-07-01",
+ "test_files": [
+  "plugin/pkg/proxy/connect_test.go",
+  "plugin/pkg/proxy/proxy_test.go"
+ ],
+ "tests": {
+  "./plugin/pkg/proxy": [
+   "TestConnectHTTPSReportsTCP",
+   "TestCoreDNSOverflow",
+   "TestDial_MultipleCallsAfterStop",
+   "TestProtocolSelection",
+   "TestProxy",
+   "TestProxyTLSFail"
+  ]
+ },
+ "before": {
+  "TestConnectHTTPSReportsTCP": "BUILD",
+  "TestCoreDNSOverflow": "BUILD",
+  "TestDial_MultipleCallsAfterStop": "BUILD",
+  "TestProtocolSelection": "BUILD",
+  "TestProxy": "BUILD",
+  "TestProxyTLSFail": "BUILD"
+ },
+ "after": {
+  "TestConnectHTTPSReportsTCP": "PASS",
+  "TestCoreDNSOverflow": "PASS",
+  "TestDial_MultipleCallsAfterStop": "PASS",
+  "TestProtocolSelection": "PASS",
+  "TestProxy": "PASS",
+  "TestProxyTLSFail": "PASS"
+ },
+ "build_errors": [
+  "plugin/pkg/proxy/connect_test.go:98:25: assignment mismatch: 4 variables but p.Connect returns 2 values",
+  "plugin/pkg/proxy/proxy_test.go:39:21: assignment mismatch: 4 variables but p.Connect returns 2 values",
+  "plugin/pkg/proxy/proxy_test.go:70:18: assignment mismatch: 4 variables but p.Connect returns 2 values",
+  "plugin/pkg/proxy/proxy_test.go:124:27: assignment mismatch: 4 variables but p.Connect returns 2 values",
+  "plugin/pkg/proxy/proxy_test.go:221:26: assignment mismatch: 4 variables but p.Connect returns 2 values"
+ ],
+ "fail_to_pass": [],
+ "pass_to_pass": [],
+ "usable": false
+}

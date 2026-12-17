@@ -1,0 +1,30 @@
+{
+ "sha": "5cab9853cd80e5a996489a23de17c97cc7ecc944",
+ "subject": "fix(auto): keep first matching zone file for duplicate origins (#8216)",
+ "date": "2026-07-10",
+ "test_files": [
+  "plugin/auto/walk_test.go"
+ ],
+ "tests": {
+  "./plugin/auto": [
+   "TestWalkKeepsFirstMatchingFileForOrigin",
+   "TestWalkWarnsForDuplicateOrigin"
+  ]
+ },
+ "before": {
+  "TestWalkKeepsFirstMatchingFileForOrigin": "FAIL",
+  "TestWalkWarnsForDuplicateOrigin": "PASS"
+ },
+ "after": {
+  "TestWalkKeepsFirstMatchingFileForOrigin": "PASS",
+  "TestWalkWarnsForDuplicateOrigin": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestWalkKeepsFirstMatchingFileForOrigin"
+ ],
+ "pass_to_pass": [
+  "TestWalkWarnsForDuplicateOrigin"
+ ],
+ "usable": true
+}

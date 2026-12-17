@@ -1,0 +1,30 @@
+{
+ "sha": "36515d9dcea7bc0c53d811866b6897ec76478285",
+ "subject": "plugin/cache: Fix cache stale verification metadata race (#8366)",
+ "date": "2026-07-30",
+ "test_files": [
+  "plugin/cache/cache_test.go"
+ ],
+ "tests": {
+  "./plugin/cache": [
+   "TestServeFromStaleCacheFetchVerifyTimeoutMetadataIsolation",
+   "TestServfailDoesNotShadowPositiveCache"
+  ]
+ },
+ "before": {
+  "TestServeFromStaleCacheFetchVerifyTimeoutMetadataIsolation": "FAIL",
+  "TestServfailDoesNotShadowPositiveCache": "PASS"
+ },
+ "after": {
+  "TestServeFromStaleCacheFetchVerifyTimeoutMetadataIsolation": "PASS",
+  "TestServfailDoesNotShadowPositiveCache": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestServeFromStaleCacheFetchVerifyTimeoutMetadataIsolation"
+ ],
+ "pass_to_pass": [
+  "TestServfailDoesNotShadowPositiveCache"
+ ],
+ "usable": true
+}

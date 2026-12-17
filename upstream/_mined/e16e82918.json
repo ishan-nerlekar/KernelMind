@@ -1,0 +1,30 @@
+{
+ "sha": "e16e829181f2f843c08649312ae7257bbc7c3713",
+ "subject": "plugin/forward: Fix issue in DoH health checks used a default TLS instead of the configured CA (#8279)",
+ "date": "2026-07-13",
+ "test_files": [
+  "plugin/forward/setup_test.go"
+ ],
+ "tests": {
+  "./plugin/forward": [
+   "TestSetupDOHHealthcheckTLSConfig",
+   "TestSetupReadTimeout"
+  ]
+ },
+ "before": {
+  "TestSetupDOHHealthcheckTLSConfig": "FAIL",
+  "TestSetupReadTimeout": "PASS"
+ },
+ "after": {
+  "TestSetupDOHHealthcheckTLSConfig": "PASS",
+  "TestSetupReadTimeout": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestSetupDOHHealthcheckTLSConfig"
+ ],
+ "pass_to_pass": [
+  "TestSetupReadTimeout"
+ ],
+ "usable": true
+}

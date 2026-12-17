@@ -1,0 +1,15 @@
+id = "coredns-cache-verify-metadata-race"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "coredns"
+category = "networking"
+upstream = "coredns/coredns 36515d9dcea7bc0c53d811866b6897ec76478285"
+summary = "plugin/cache: Fix cache stale verification metadata race (#8366)"
+starter_fails_on = ["TestServeFromStaleCacheFetchVerifyTimeoutMetadataIsolation"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200
