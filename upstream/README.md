@@ -24,8 +24,8 @@ stronger model, and the survivors are read by hand to check that each failure is
 | claude-haiku-5-5 | 17 of 22 (18 before a later test, see below) | 1 each (+1 retry where the task was fixed) | $0.37 |
 | claude-sonnet-5-5 | the 4 Haiku missed | 1-2 each | $1.85 |
 
-Every task Haiku missed was solved by Sonnet, most in under 30 steps. Sonnet was not run on Haiku's passes, so
-roa-timer, whose Haiku pass a later test showed to be wrong, has no correct solve yet. `gobgp-dial-openconfirm` was dropped:
+Every task Haiku missed was solved by Sonnet, most in under 30 steps. Sonnet was not run on Haiku's passes; roa-timer,
+whose Haiku pass a later test showed to be wrong, was run since: Sonnet solves it 2 of 3 (below). `gobgp-dial-openconfirm` was dropped:
 its upstream test calls one internal function, so it cannot tell a correct fix made one level up (Sonnet's)
 from a broken one, and a fair end-to-end test would be a project of its own.
 
@@ -104,6 +104,10 @@ were written (`tools/upstream_tests/`, copied into the hidden tests by `build`):
 - rtc-duplicate `TestRTCMembershipOtherOriginKeepsRT`: memberships from two origin ASes for one RT; withdrawing the
   first sends nothing, withdrawing the last withdraws the VPN route.
 
-Both pass on the reference and on every earlier correct fix, and fail on the wrong fixes in the table. roa-timer had no
+Both pass on the reference and on every earlier correct fix, and fail on the wrong fixes in the table.
+
+Sonnet on roa-timer with the new test (3 attempts, $0.29): 2 pass (keep the running timer, and ignore a timeout
+from a replaced timer), 1 fails with the restart-every-drop fix. Upstream's tests alone would have passed all 3, and
+Haiku's earlier pass was the same fix: 2 of the 4 Claude attempts on this task wrote a fix GoBGP's own tests accept. roa-timer had no
 correct agent fix left, so its alternative is hand-written (`ALTERNATIVES` in `tools/upstream_controls.py`: replace
 the timer on every drop, keeping the first drop's deadline).
