@@ -99,8 +99,9 @@ class MiniAgent(Agent):
         except Exception as e:  # model/API errors end the attempt; the verifier still runs
             if "Global cost/call limit exceeded" in str(e):
                 raise BudgetExceeded(str(e)) from e
-            # Provider outages say nothing about the agent: re-raise so the attempt is an infra error, retried on resume.
-            if type(e).__name__ in PROVIDER_OUTAGES:
+            # Provider outages and a model LiteLLM can't price say nothing about the agent: re-raise so the
+            # attempt is an infra error, retried on resume (fix the price with KM_MODEL_PRICE).
+            if type(e).__name__ in PROVIDER_OUTAGES or "Error calculating cost" in str(e):
                 raise
             status = f"AgentError: {type(e).__name__}: {e}"
         return {"exit_status": status, "steps": agent.n_calls, "cost_usd": round(agent.cost, 4),

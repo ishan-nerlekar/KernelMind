@@ -22,13 +22,14 @@ class _Raising:
 
 
 @pytest.mark.parametrize("exc,infra", [(InternalServerError("nodename nor servname"), True),
+                                       (RuntimeError("Error calculating cost for model x"), True),
                                        (ValueError("bad tool call"), False)])
 def test_provider_outage_is_infra(monkeypatch, tmp_path, exc, infra):
     monkeypatch.setattr(mini, "get_model", lambda *a, **k: None)
     monkeypatch.setattr(mini, "DefaultAgent", lambda *a, **k: _Raising(exc))
     agent = mini.MiniAgent("claude-haiku-5-5")
     if infra:
-        with pytest.raises(InternalServerError):
+        with pytest.raises(type(exc)):
             agent.run(None, load_task(TASK), tmp_path)
     else:
         assert agent.run(None, load_task(TASK), tmp_path)["exit_status"].startswith("AgentError")
