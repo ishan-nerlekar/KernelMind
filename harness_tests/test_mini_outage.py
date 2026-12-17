@@ -42,3 +42,15 @@ def test_model_price_from_env(monkeypatch):
     agent = mini.MiniAgent(model)
     assert agent.priced
     assert litellm.cost_per_token(model=model, prompt_tokens=10**6, completion_tokens=10**6) == (0.15, 0.6)
+
+
+def test_model_price_from_env_bare_name(monkeypatch):
+    """A bare Anthropic name with no price in an older LiteLLM is priced as an Anthropic model."""
+    import litellm
+    from litellm import ModelResponse
+    model = "claude-sonnet-5-5"
+    monkeypatch.delitem(litellm.model_cost, model)  # as on a LiteLLM that predates the model
+    monkeypatch.setenv("KM_MODEL_PRICE", "2,10")
+    mini.MiniAgent(model)
+    resp = ModelResponse(model=model, usage={"prompt_tokens": 1000, "completion_tokens": 100, "total_tokens": 1100})
+    assert litellm.cost_calculator.completion_cost(resp, model=model) == pytest.approx(0.003)

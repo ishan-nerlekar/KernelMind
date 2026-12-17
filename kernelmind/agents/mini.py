@@ -60,8 +60,14 @@ class MiniAgent(Agent):
         # so --max-cost and --cost-per-attempt still apply (e.g. Qwen through OpenRouter).
         if os.environ.get("KM_MODEL_PRICE"):
             cin, cout = (float(x) / 1e6 for x in os.environ["KM_MODEL_PRICE"].split(","))
+            try:  # a bare name has no prefix to read the provider from (claude-sonnet-5-5 -> anthropic)
+                provider = litellm.get_llm_provider(model)[1]
+            except Exception:
+                provider = model.split("/", 1)[0]
+            # shortcut: prompt-cache reads and writes are priced at 0, so a cached run is undercounted; add their
+            # prices here if the cap must be exact.
             litellm.register_model({model: {"input_cost_per_token": cin, "output_cost_per_token": cout,
-                                            "litellm_provider": model.split("/", 1)[0], "mode": "chat"}})
+                                            "litellm_provider": provider, "mode": "chat"}})
         self.priced = model in litellm.model_cost or model.split("/", 1)[-1] in litellm.model_cost
         if not self.priced:
             self.config.setdefault("model", {})["cost_tracking"] = "ignore_errors"
