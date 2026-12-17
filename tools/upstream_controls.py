@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hand-written wrong-but-plausible fixes for upstream tasks whose agent runs left too few controls.
 
-    python3 tools/upstream_controls.py [task...]   # writes upstream/_work/<task>/hand-<name>.patch
+    python3 tools/upstream_controls.py [task...]   # writes upstream/_work/<task>/hand-<name>.patch and alt-<name>.patch
 
 Each is an exact text edit to the starter, the kind of fix a reader of the report could make: right place, wrong rule
 (half the cases, the wrong condition, the right check after the damage). `upstream_fixes.py verify` and `place` then
@@ -140,20 +140,46 @@ CONTROLS.update({
     },
 })
 
+# Hand-written correct fixes done another way, for tasks the agents left without an alternative: alt-<name>.patch,
+# placed as an alternative only if it passes. task -> name -> [(file, old, new), ...]
+ROA = "pkg/server/rpki.go"
+ALTERNATIVES: dict[str, dict[str, list[tuple[str, str, str]]]] = {
+    "gobgp-roa-timer": {
+        # Replaces the timer on every drop, but keeps the deadline of the first one.
+        "first-drop-deadline": [
+            (ROA, "\ttimer        *time.Timer\n", "\ttimer        *time.Timer\n\tstaleSince   time.Time\n"),
+            (ROA, "\t\tclient.timer = time.AfterFunc(time.Duration(client.lifetime)*time.Second, client.lifetimeout)\n",
+             "\t\tif client.timer == nil {\n\t\t\tclient.staleSince = time.Now()\n\t\t} else {\n\t\t\tclient.timer.Stop()\n\t\t}\n"
+             "\t\tclient.timer = time.AfterFunc(time.Until(client.staleSince.Add(time.Duration(client.lifetime)*time.Second)), client.lifetimeout)\n"),
+        ],
+    },
+}
+
+
+def diff(app: Path, edits: list[tuple[str, str, str]], label: str) -> str:
+    out = []
+    for f in dict.fromkeys(e[0] for e in edits):
+        text = new = (app / f).read_text()
+        for _, old, repl in (e for e in edits if e[0] == f):
+            if new.count(old) != 1:
+                raise SystemExit(f"{label}: the edit does not match exactly once")
+            new = new.replace(old, repl)
+        out += difflib.unified_diff(text.splitlines(keepends=True), new.splitlines(keepends=True), f"a/{f}", f"b/{f}")
+    return "".join(out)
+
 
 def write(task: str) -> None:
     app = TASKS / task / "environment" / "app"
     out = WORK / task
     out.mkdir(parents=True, exist_ok=True)
-    for name, (f, old, new) in CONTROLS[task].items():
-        text = (app / f).read_text()
-        if text.count(old) != 1:
-            raise SystemExit(f"{task}/{name}: the edit does not match exactly once")
-        a, b = text.splitlines(keepends=True), text.replace(old, new).splitlines(keepends=True)
-        (out / f"hand-{name}.patch").write_text("".join(difflib.unified_diff(a, b, f"a/{f}", f"b/{f}")))
+    for name, edit in CONTROLS.get(task, {}).items():
+        (out / f"hand-{name}.patch").write_text(diff(app, [edit], f"{task}/{name}"))
         print(task, name)
+    for name, edits in ALTERNATIVES.get(task, {}).items():
+        (out / f"alt-{name}.patch").write_text(diff(app, edits, f"{task}/{name}"))
+        print(task, "alt", name)
 
 
 if __name__ == "__main__":
-    for t in sys.argv[1:] or CONTROLS:
+    for t in sys.argv[1:] or {**CONTROLS, **ALTERNATIVES}:
         write(t)

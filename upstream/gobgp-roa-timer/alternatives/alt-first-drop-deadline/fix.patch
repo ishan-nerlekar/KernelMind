@@ -1,0 +1,24 @@
+--- a/pkg/server/rpki.go
++++ b/pkg/server/rpki.go
+@@ -176,7 +176,12 @@
+ 		client.state.RpkiMessages = oc.RpkiMessages{}
+ 		client.conn = nil
+ 		go client.tryConnect()
+-		client.timer = time.AfterFunc(time.Duration(client.lifetime)*time.Second, client.lifetimeout)
++		if client.timer == nil {
++			client.staleSince = time.Now()
++		} else {
++			client.timer.Stop()
++		}
++		client.timer = time.AfterFunc(time.Until(client.staleSince.Add(time.Duration(client.lifetime)*time.Second)), client.lifetimeout)
+ 		client.oldSessionID = client.sessionID
+ 	case roaConnected:
+ 		m.logger.Info("ROA server is connected",
+@@ -349,6 +354,7 @@
+ 	oldSessionID uint16
+ 	serialNumber uint32
+ 	timer        *time.Timer
++	staleSince   time.Time
+ 	lifetime     int64
+ 	endOfData    bool
+ 	resetQuery   bool // waiting for the End of Data answering a Reset Query

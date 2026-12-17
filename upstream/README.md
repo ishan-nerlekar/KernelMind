@@ -21,10 +21,11 @@ stronger model, and the survivors are read by hand to check that each failure is
 
 | Model | Solved | Attempts | Cost |
 |---|---|---|---|
-| claude-haiku-5-5 | 18 of 22 | 1 each (+1 retry where the task was fixed) | $0.37 |
-| claude-sonnet-5-5 | the other 4 | 1-2 each | $1.85 |
+| claude-haiku-5-5 | 17 of 22 (18 before a later test, see below) | 1 each (+1 retry where the task was fixed) | $0.37 |
+| claude-sonnet-5-5 | the 4 Haiku missed | 1-2 each | $1.85 |
 
-All 22 gradable tasks were solved by Sonnet, most in under 30 steps. `gobgp-dial-openconfirm` was dropped:
+Every task Haiku missed was solved by Sonnet, most in under 30 steps. Sonnet was not run on Haiku's passes, so
+roa-timer, whose Haiku pass a later test showed to be wrong, has no correct solve yet. `gobgp-dial-openconfirm` was dropped:
 its upstream test calls one internal function, so it cannot tell a correct fix made one level up (Sonnet's)
 from a broken one, and a fair end-to-end test would be a project of its own.
 
@@ -64,7 +65,7 @@ responses show real text from two providers, so these count as the model's failu
 Habits seen across the failures: editing a `.backup` copy instead of the real file, leaving scripts and copies in
 the tree, and rewriting whole files.
 
-For RL this is the bottom of the range: Haiku solves 18/22 and Sonnet 22/22, while a 30B coder gets a signal on 3
+For RL this is the bottom of the range: Haiku solves 17/22 and Sonnet the 4 it missed, while a 30B coder gets a signal on 3
 tasks at 2 samples. With 8–16 samples per task (GRPO) some more tasks would show up; a mid-size model would land
 nearer the middle.
 
@@ -81,18 +82,28 @@ Built by `tools/upstream_fixes.py` (`collect` → `verify` → `place`), every v
   - "gold minus block": upstream's fix with one change block put back (comment-only blocks skipped);
   - hand-written wrong fixes (`tools/upstream_controls.py`): right place, wrong rule.
 
-18 of 22 tasks have at least one alternative and three controls. Four have fewer: ext-community-dot (2), roa-timer (2),
-rtc-duplicate (2), same-router-id (1).
+20 of 22 tasks have at least one alternative and three controls. Two have fewer: ext-community-dot (2) and
+same-router-id (1).
 
 What the check found, besides the 12 grader faults of the first screen:
 
 | Kind | Where | What it means |
 |---|---|---|
-| Wrong fix accepted | roa-timer `hand-restart-timer` | Restarting the lifetime timer at every disconnect passes. Upstream's own commit says that lets a flapping session keep stale ROAs forever, and the report says so too; no test checks it. |
-| Wrong fix accepted | rtc-duplicate `hand-withdraw-if-unknown-before` | Withdraws VPN routes when a membership another origin AS still holds is withdrawn; no test has two origin ASes. |
+| Wrong fix accepted (now caught) | roa-timer `hand-restart-timer`, Haiku's pass | Restarting the lifetime timer at every disconnect passed. Upstream's own commit says that lets a flapping session keep stale ROAs forever, and the report says so too. Haiku's fix did exactly this, so its pass was false. |
+| Wrong fix accepted (now caught) | rtc-duplicate `hand-withdraw-if-unknown-before` | Withdrew VPN routes when a membership another origin AS still holds was withdrawn; no test had two origin ASes. |
 | Accepted, unclear if wrong | same-router-id `hand-compare-address`, `hand-skip-ebgp` | Comparing neighbor addresses, or skipping the check for eBGP, passes even with every `TestFilterpath*` test. Whether either is observably wrong needs a parallel-session test. |
 | Accepted, not wrong | ext-community-dot `hand-first-dot-only`, `hand-asdot-only` | Escaping only some dots passes. For valid printed route targets no other value can match, so these are equivalent fixes, not grader holes. |
-| Part of upstream's fix no test checks | as4-path-merge, defined-set-replace, evpn-prefix-set, gr-rejected-withdraw, llgr-only-family, roa-timer (`client.timer = nil`), vpn-index-addpath | Reverting that block of the upstream fix still passes every test. |
+| Part of upstream's fix no test checks | as4-path-merge, defined-set-replace, evpn-prefix-set, gr-rejected-withdraw, llgr-only-family, roa-timer, vpn-index-addpath | Reverting that block of the upstream fix still passes every test. roa-timer's (`client.timer = nil` on expiry) cannot change what a peer sees: ROAs only reach the table at End of Data, which clears the timer anyway. |
 
 For same-router-id and roa-timer the graded `pkg/server` tests now include the other tests of the function the fix
-changes (`EXTRA_TESTS` in `tools/upstream_bugs.py`). That did not catch the wrong fixes above: a new test is needed.
+changes (`EXTRA_TESTS` in `tools/upstream_bugs.py`). That did not catch the wrong fixes above, so two hidden tests
+were written (`tools/upstream_tests/`, copied into the hidden tests by `build`):
+
+- roa-timer `TestROAManagerFlappingSessionStillExpires`: drop, drop again 1.5 s later before End of Data; the ROAs
+  must go one lifetime (2 s) after the first drop, not the second. Passed 10 of 10 runs on the reference.
+- rtc-duplicate `TestRTCMembershipOtherOriginKeepsRT`: memberships from two origin ASes for one RT; withdrawing the
+  first sends nothing, withdrawing the last withdraws the VPN route.
+
+Both pass on the reference and on every earlier correct fix, and fail on the wrong fixes in the table. roa-timer had no
+correct agent fix left, so its alternative is hand-written (`ALTERNATIVES` in `tools/upstream_controls.py`: replace
+the timer on every drop, keeping the first drop's deadline).

@@ -1,0 +1,12 @@
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -1402,7 +1402,8 @@
+ 
+ 	rtKnownAfter := hasRt(rt)
+ 
+-	if !path.IsWithdraw && rtKnownBefore || path.IsWithdraw && rtKnownAfter {
++	_ = rtKnownAfter
++	if !path.IsWithdraw && rtKnownBefore || path.IsWithdraw && !rtKnownBefore {
+ 		return
+ 	}
+ 

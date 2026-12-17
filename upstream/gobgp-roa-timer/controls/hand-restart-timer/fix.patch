@@ -1,0 +1,12 @@
+--- a/pkg/server/rpki.go
++++ b/pkg/server/rpki.go
+@@ -176,6 +176,9 @@
+ 		client.state.RpkiMessages = oc.RpkiMessages{}
+ 		client.conn = nil
+ 		go client.tryConnect()
++		if client.timer != nil {
++			client.timer.Stop()
++		}
+ 		client.timer = time.AfterFunc(time.Duration(client.lifetime)*time.Second, client.lifetimeout)
+ 		client.oldSessionID = client.sessionID
+ 	case roaConnected:

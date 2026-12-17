@@ -138,9 +138,13 @@ STARTER_PANICS = {"gobgp-llgr-only-family": ["TestHandleFSMMessage_LLGROnlyFamil
 EXTRA_TESTS = {
     # filterPathFromSourcePeer: the parallel-session and iBGP cases.
     "gobgp-same-router-id": ["TestFilterpath.*"],
-    # the ROA manager's other lifetime and reload cases.
+    # the ROA manager's other lifetime and reload cases (and TestROAManagerFlappingSessionStillExpires).
     "gobgp-roa-timer": ["TestROAManager.*"],
+    "gobgp-rtc-duplicate": ["TestRTCMembershipOtherOriginKeepsRT"],
 }
+# Hidden tests we wrote, for wrong fixes the upstream tests let through: tools/upstream_tests/<task>/ is copied
+# into the task's hidden tests. Their names go into EXTRA_TESTS.
+NEW_TESTS = Path(__file__).parent / "upstream_tests"
 
 DOCKERFILE = """FROM golang:1.25-bookworm
 ENV GOTOOLCHAIN=local GOFLAGS=-mod=mod CGO_ENABLED=1
@@ -212,6 +216,8 @@ def build(clone: Path, sha: str, task_id: str) -> Path:
         if body.count(old) != 1:
             raise SystemExit(f"{task_id}: hidden edit for {f} does not match exactly once")
         (hidden / f).write_text(body.replace(old, new))
+    if (NEW_TESTS / task_id).is_dir():
+        subprocess.run(["cp", "-r", f"{NEW_TESTS / task_id}/.", str(hidden)], check=True)
     skip = SKIP.get(task_id, [])
     src = [f for f in sh(f"git diff --name-only {full}^ {full}", clone).stdout.split() if f not in rec["test_files"]]
     (dst / "solution").mkdir()
