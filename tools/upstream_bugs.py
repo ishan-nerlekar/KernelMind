@@ -266,7 +266,9 @@ def main() -> None:
             if repo not in clones:
                 print(f"skip {toml.parent.name}: no clone of {repo} given", flush=True)
                 continue
-            print(build(clones[repo], sha[:8], toml.parent.name), flush=True)
+            # mined records are named by whatever short SHA was given to `mine` (7-9 characters)
+            short = next(f.stem for f in OUT.glob("*.json") if sha.startswith(f.stem))
+            print(build(clones[repo], short, toml.parent.name), flush=True)
         return
     if len(sys.argv) == 5 and sys.argv[1] == "build":
         print(build(Path(sys.argv[2]).resolve(), sys.argv[3], sys.argv[4]))
