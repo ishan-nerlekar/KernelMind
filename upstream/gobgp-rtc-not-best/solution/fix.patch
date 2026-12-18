@@ -1,0 +1,522 @@
+diff --git a/internal/pkg/table/rtc.go b/internal/pkg/table/rtc.go
+index 6be190bd..e3b0d26b 100644
+--- a/internal/pkg/table/rtc.go
++++ b/internal/pkg/table/rtc.go
+@@ -1,6 +1,7 @@
+ package table
+ 
+ import (
++	"slices"
+ 	"sync"
+ 
+ 	"github.com/osrg/gobgp/v4/pkg/packet/bgp"
+@@ -227,113 +228,121 @@ func (s *rtmSet) reset() {
+ 	s.masks = nil
+ }
+ 
+-// vpnPathKey identifies a VPN path without relying on *Path pointer identity.
+-// info points to the root originInfo shared by a path and all its clones, so
+-// Register/Unregister match even when the path was cloned in the pipeline.
+-type vpnPathKey struct {
+-	info   *originInfo
+-	pathID uint32
+-}
+-
+-func makeVPNPathKey(path *Path) vpnPathKey {
+-	return vpnPathKey{info: path.OriginInfo(), pathID: path.remoteID}
+-}
+-
+-// vpnRTEntry holds the set of paths indexed under a single RT hash.
+-type vpnRTEntry struct {
+-	paths map[vpnPathKey]*Path
+-}
+-
+-func newVPNRTEntry() *vpnRTEntry {
+-	return &vpnRTEntry{paths: make(map[vpnPathKey]*Path)}
+-}
+-
+-// VPNPathIndex is a standalone thread-safe index of VPN (and similar) paths by Route Target.
+-// It lives inside each VPN-family Table and is maintained as paths enter or leave the table,
+-// enabling O(1) RT-based candidate lookup during RTC processing instead of a linear scan.
++// vpnRTIndex maps a Route Target to the destinations that have a path with
++// the Route Target. A destination is in the set of a Route Target while at
++// least one of its paths has the Route Target, whether that path is the best
++// path or not. It does not choose the paths to send: the caller reads the
++// paths of each destination and chooses them for each peer.
+ //
+-// Thread-safe: all operations are protected by an internal RWMutex.
+-type VPNPathIndex struct {
++// The index is changed only by Table.update, under the shard lock of the
++// destination. A destination is removed from every set when its last path
++// goes away, so the index never holds a destination that left the table.
++type vpnRTIndex struct {
+ 	mu  sync.RWMutex
+-	rts map[uint64]*vpnRTEntry // rtHash -> entry
++	rts map[uint64]map[*destination]struct{} // Route Target key -> destinations
+ }
+ 
+-func NewVPNPathIndex() *VPNPathIndex {
+-	return &VPNPathIndex{rts: make(map[uint64]*vpnRTEntry)}
++func newVPNRTIndex() *vpnRTIndex {
++	return &vpnRTIndex{rts: make(map[uint64]map[*destination]struct{})}
+ }
+ 
+-// RegisterPath indexes path under each of its RT extended communities.
+-// No-op for nil, EOR, or withdraw paths and for paths with no RT ext comms.
+-func (idx *VPNPathIndex) RegisterPath(path *Path) {
+-	if idx == nil || path == nil || path.IsEOR() || path.IsWithdraw {
++// routeTargetKeys returns the sorted keys of the Route Targets of paths,
++// without duplicates.
++func routeTargetKeys(paths ...*Path) []uint64 {
++	var keys []uint64
++	for _, path := range paths {
++		for _, ext := range path.GetExtCommunities() {
++			if !isRouteTarget(ext) {
++				continue
++			}
++			if key, err := bgp.ExtCommRouteTargetKey(ext); err == nil {
++				keys = append(keys, key)
++			}
++		}
++	}
++	slices.Sort(keys)
++	return slices.Compact(keys)
++}
++
++// update changes the sets that dest is in after newPath was applied to dest
++// and oldPath, if any, was removed from it. One update changes only these two
++// paths. A Route Target of newPath is added. A Route Target of oldPath is
++// removed only when no path left in dest has it. A withdrawal received from a
++// peer has no attributes, so the Route Targets to remove are taken from
++// oldPath, not from newPath. The caller must hold the shard lock of dest.
++func (idx *vpnRTIndex) update(dest *destination, newPath, oldPath *Path) {
++	if idx == nil {
+ 		return
+ 	}
+-	idx.mu.Lock()
+-	defer idx.mu.Unlock()
+-	for _, ext := range path.GetExtCommunities() {
+-		if !isRouteTarget(ext) {
+-			continue
+-		}
+-		rtHash, err := bgp.ExtCommRouteTargetKey(ext)
+-		if err != nil {
+-			continue
++	var newKeys, oldKeys []uint64
++	if !newPath.IsWithdraw {
++		newKeys = routeTargetKeys(newPath)
++	}
++	if oldPath != nil {
++		oldKeys = routeTargetKeys(oldPath)
++	}
++	if slices.Equal(newKeys, oldKeys) {
++		return
++	}
++	var add, remove []uint64
++	for _, key := range newKeys {
++		if _, ok := slices.BinarySearch(oldKeys, key); !ok {
++			add = append(add, key)
+ 		}
+-		entry, ok := idx.rts[rtHash]
+-		if !ok {
+-			entry = newVPNRTEntry()
+-			idx.rts[rtHash] = entry
++	}
++	for _, key := range oldKeys {
++		if _, ok := slices.BinarySearch(newKeys, key); !ok {
++			remove = append(remove, key)
+ 		}
+-		entry.paths[makeVPNPathKey(path)] = path
+ 	}
+-}
+-
+-// UnregisterPath removes path from the index. Spurious removes are no-ops.
+-func (idx *VPNPathIndex) UnregisterPath(path *Path) {
+-	if idx == nil || path == nil || path.IsEOR() {
++	if len(remove) > 0 {
++		// Keep the Route Targets that another path of dest still has.
++		left := routeTargetKeys(dest.knownPathList...)
++		remove = slices.DeleteFunc(remove, func(key uint64) bool {
++			_, ok := slices.BinarySearch(left, key)
++			return ok
++		})
++	}
++	if len(add) == 0 && len(remove) == 0 {
+ 		return
+ 	}
+ 	idx.mu.Lock()
+ 	defer idx.mu.Unlock()
+-	for _, ext := range path.GetExtCommunities() {
+-		if !isRouteTarget(ext) {
+-			continue
+-		}
+-		rtHash, err := bgp.ExtCommRouteTargetKey(ext)
+-		if err != nil {
+-			continue
++	for _, key := range remove {
++		if dests, ok := idx.rts[key]; ok {
++			delete(dests, dest)
++			if len(dests) == 0 {
++				delete(idx.rts, key)
++			}
+ 		}
+-		entry, ok := idx.rts[rtHash]
++	}
++	for _, key := range add {
++		dests, ok := idx.rts[key]
+ 		if !ok {
+-			continue
+-		}
+-		delete(entry.paths, makeVPNPathKey(path))
+-		if len(entry.paths) == 0 {
+-			delete(idx.rts, rtHash)
++			dests = make(map[*destination]struct{})
++			idx.rts[key] = dests
+ 		}
++		dests[dest] = struct{}{}
+ 	}
+ }
+ 
+-// GetPathsByRT returns all indexed paths whose extended communities include rt.
+-// If rt is nil (wildcard), returns nil.
+-func (idx *VPNPathIndex) GetPathsByRT(rt bgp.ExtendedCommunityInterface) []*Path {
++// destinations returns the destinations that have a path with rt. The caller
++// must hold the shard lock of a destination to read it.
++func (idx *vpnRTIndex) destinations(rt bgp.ExtendedCommunityInterface) []*destination {
+ 	if idx == nil || rt == nil {
+ 		return nil
+ 	}
+-	rtHash, err := bgp.ExtCommRouteTargetKey(rt)
++	key, err := bgp.ExtCommRouteTargetKey(rt)
+ 	if err != nil {
+ 		return nil
+ 	}
+ 	idx.mu.RLock()
+ 	defer idx.mu.RUnlock()
+-	entry, ok := idx.rts[rtHash]
+-	if !ok {
+-		return nil
+-	}
+-	paths := make([]*Path, 0, len(entry.paths))
+-	for _, p := range entry.paths {
+-		paths = append(paths, p)
++	dests := make([]*destination, 0, len(idx.rts[key]))
++	for dest := range idx.rts[key] {
++		dests = append(dests, dest)
+ 	}
+-	return paths
++	return dests
+ }
+ 
+ // RouteTargetMembershipHandler tracks Route Target membership NLRI keys learned from a
+diff --git a/internal/pkg/table/table.go b/internal/pkg/table/table.go
+index c5750fe6..27fda5e9 100644
+--- a/internal/pkg/table/table.go
++++ b/internal/pkg/table/table.go
+@@ -329,13 +329,14 @@ type Table struct {
+ 	// this is a map[rt, MAC address]map[addrPrefixKey][]nlri
+ 	// this holds a map for a set of prefixes.
+ 	macIndex *EVPNMacNLRIs
+-	// vpnIdx indexes all known paths by Route Target for O(1) RT-based lookup.
+-	// Non-nil only for families that carry RT extended communities (VPNV4-6, EVPN, ...).
+-	vpnIdx *VPNPathIndex
++	// vpnIdx maps a Route Target to the destinations that have a path with
++	// it. Non-nil only for families that carry RT extended communities
++	// (VPNV4-6, EVPN, ...).
++	vpnIdx *vpnRTIndex
+ }
+ 
+ // vpnFamilies lists the route families whose paths carry RT extended communities
+-// and should therefore be indexed in VPNPathIndex.
++// and should therefore be indexed in vpnRTIndex.
+ func isVPNFamily(rf bgp.Family) bool {
+ 	switch rf {
+ 	case bgp.RF_IPv4_VPN, bgp.RF_IPv6_VPN,
+@@ -358,9 +359,9 @@ func newSingleShardTable(logger *slog.Logger, rf bgp.Family) *Table {
+ }
+ 
+ func newTable(logger *slog.Logger, rf bgp.Family, shardCount uint32, dsts ...*destination) *Table {
+-	var vpnIdx *VPNPathIndex
++	var vpnIdx *vpnRTIndex
+ 	if isVPNFamily(rf) {
+-		vpnIdx = NewVPNPathIndex()
++		vpnIdx = newVPNRTIndex()
+ 	}
+ 	t := &Table{
+ 		Family:       rf,
+@@ -375,12 +376,6 @@ func newTable(logger *slog.Logger, rf bgp.Family, shardCount uint32, dsts ...*de
+ 	return t
+ }
+ 
+-// GetVPNIndex returns the RT-keyed path index for this table, or nil if the
+-// table's family does not carry RT extended communities.
+-func (t *Table) GetVPNIndex() *VPNPathIndex {
+-	return t.vpnIdx
+-}
+-
+ func (t *Table) GetFamily() bgp.Family {
+ 	return t.Family
+ }
+@@ -585,48 +580,10 @@ func (t *Table) update(newPath *Path, selectionOptions oc.RouteSelectionOptionsC
+ 		}
+ 	}
+ 
+-	t.updateVPNIdx(u, newPath, oldPath)
++	t.vpnIdx.update(dst, newPath, oldPath)
+ 	return u
+ }
+ 
+-// updateVPNIdx keeps the vpnIdx in sync with the VPN path table after each
+-// update. It must be called immediately after dst.Calculate so that
+-// OldKnownPathList and KnownPathList reflect the state before and after the
+-// change respectively.
+-func (t *Table) updateVPNIdx(u *Update, newPath, oldPath *Path) {
+-	if t.vpnIdx == nil {
+-		return
+-	}
+-	if newPath.RemoteID() != 0 {
+-		// ADD-PATH: each (source, path-ID) pair is a distinct entry.
+-		// oldPath is the previous path with the same (source, path-ID) returned by
+-		// implicitWithdraw (non-withdrawal) or explicitWithdraw (withdrawal).
+-		t.vpnIdx.UnregisterPath(oldPath)
+-		if !newPath.IsWithdraw {
+-			t.vpnIdx.RegisterPath(newPath)
+-		}
+-	}
+-	// No-add-path: track only the best path per NLRI. The best may also change
+-	// on an ADD-PATH update, for example when an ADD-PATH best is withdrawn.
+-	// ADD-PATH paths are indexed above, whether they are best or not.
+-	// KnownPathList is sorted by computeKnownBestPath, so [0] is the best.
+-	var oldBest, newBest *Path
+-	if len(u.OldKnownPathList) > 0 {
+-		oldBest = u.OldKnownPathList[0]
+-	}
+-	if len(u.KnownPathList) > 0 {
+-		newBest = u.KnownPathList[0]
+-	}
+-	if oldBest != newBest {
+-		if oldBest != nil && oldBest.RemoteID() == 0 {
+-			t.vpnIdx.UnregisterPath(oldBest)
+-		}
+-		if newBest != nil && newBest.RemoteID() == 0 {
+-			t.vpnIdx.RegisterPath(newBest)
+-		}
+-	}
+-}
+-
+ // GetDestinations returns snapshots of all destinations in the table.
+ // The snapshots are created while holding shard lock, then the locks are released.
+ // The returned snapshots can be safely used without holding locks.
+@@ -895,6 +852,27 @@ func (t *Table) GetKnownPathListByDestination(id string, as uint32) [][]*Path {
+ 	return lists
+ }
+ 
++// GetKnownPathListByRT returns the known paths of each destination that has
++// a path with the Route Target rt, as the peer with the given id and AS sees
++// them, best path first. Each list holds all paths of the destination, not
++// only the paths with rt. Destinations with no such path are skipped.
++func (t *Table) GetKnownPathListByRT(id string, as uint32, rt bgp.ExtendedCommunityInterface) [][]*Path {
++	var lists [][]*Path
++	for _, dst := range t.vpnIdx.destinations(rt) {
++		shard := t.destinations.getShard(dst.nlri)
++		if shard == nil {
++			continue
++		}
++		shard.mu.RLock()
++		l := dst.GetKnownPathList(id, as)
++		shard.mu.RUnlock()
++		if len(l) > 0 {
++			lists = append(lists, l)
++		}
++	}
++	return lists
++}
++
+ func (t *Table) GetKnownPathListWithMac(id string, as uint32, rt bgp.ExtendedCommunityInterface, mac net.HardwareAddr, onlyBest bool) []*Path {
+ 	var paths []*Path
+ 	dests := t.macIndex.Get(rt, mac)
+diff --git a/internal/pkg/table/table_manager.go b/internal/pkg/table/table_manager.go
+index b18c7cb3..4120f817 100644
+--- a/internal/pkg/table/table_manager.go
++++ b/internal/pkg/table/table_manager.go
+@@ -444,25 +444,6 @@ func (manager *TableManager) updateMaxPathCounted(pathCount int) {
+ 	}
+ }
+ 
+-// GetPathsByRT returns all paths indexed under rt across all tables in rfList.
+-// If rt is nil, returns nil.
+-// Only tables with a VPNPathIndex (VPN, EVPN, ...) contribute results.
+-func (manager *TableManager) GetPathsByRT(rt bgp.ExtendedCommunityInterface, rfList []bgp.Family) []*Path {
+-	if rt == nil {
+-		return nil
+-	}
+-	manager.mu.RLock()
+-	defer manager.mu.RUnlock()
+-
+-	var paths []*Path
+-	for _, t := range manager.getTables(rfList...) {
+-		if idx := t.GetVPNIndex(); idx != nil {
+-			paths = append(paths, idx.GetPathsByRT(rt)...)
+-		}
+-	}
+-	return paths
+-}
+-
+ func (manager *TableManager) GetBestPathList(id string, as uint32, rfList []bgp.Family) []*Path {
+ 	if manager.selectionOptions.DisableBestPathSelection {
+ 		// Note: If best path selection disabled, there is no best path.
+@@ -523,6 +504,20 @@ func (manager *TableManager) GetPathListByDestination(id string, as uint32, rfLi
+ 	return lists
+ }
+ 
++// GetPathListByRT returns the known paths of each destination in rfList that
++// has a path with the Route Target rt, as GetKnownPathListByRT does. Only the
++// tables of the families that carry Route Targets return paths.
++func (manager *TableManager) GetPathListByRT(id string, as uint32, rt bgp.ExtendedCommunityInterface, rfList []bgp.Family) [][]*Path {
++	manager.mu.RLock()
++	defer manager.mu.RUnlock()
++
++	var lists [][]*Path
++	for _, t := range manager.getTables(rfList...) {
++		lists = append(lists, t.GetKnownPathListByRT(id, as, rt)...)
++	}
++	return lists
++}
++
+ func (manager *TableManager) GetPathListWithMac(id string, as uint32, rfList []bgp.Family, rt bgp.ExtendedCommunityInterface, mac net.HardwareAddr) []*Path {
+ 	manager.mu.RLock()
+ 	defer manager.mu.RUnlock()
+diff --git a/pkg/server/server.go b/pkg/server/server.go
+index f8d766dc..1925938f 100644
+--- a/pkg/server/server.go
++++ b/pkg/server/server.go
+@@ -1774,21 +1774,23 @@ func (s *BgpServer) processRTCMembership(peer *peer, path *table.Path) {
+ 	}
+ 
+ 	fs := peerNonRTCFamilies(peer)
+-	candidates := s.rtcVPNCandidates(peer, path.IsWithdraw, nlri, fs)
++	lists := s.rtcVPNDestinations(peer, path.IsWithdraw, nlri, fs)
+ 	if path.IsWithdraw {
+ 		// Withdraw only what this peer was sent and can no longer receive. A
+-		// candidate may still be eligible through another RT, and a candidate
+-		// that was rejected by the export policy or by RTC was never sent.
+-		withdrawals := make([]*table.Path, 0, len(candidates))
+-		for _, p := range candidates {
+-			if s.filterpath(peer, p) != nil {
+-				continue
+-			}
+-			p = filteredPathForPeer(peer, p)
+-			if !peer.hasPathAlreadyBeenSent(p) {
+-				continue
++		// path may still be eligible through another RT, and a path that was
++		// rejected by the export policy or by RTC was never sent.
++		var withdrawals []*table.Path
++		for _, l := range lists {
++			for _, p := range l {
++				if s.filterpath(peer, p) != nil {
++					continue
++				}
++				p = filteredPathForPeer(peer, p)
++				if !peer.hasPathAlreadyBeenSent(p) {
++					continue
++				}
++				withdrawals = append(withdrawals, p.Clone(true))
+ 			}
+-			withdrawals = append(withdrawals, p.Clone(true))
+ 		}
+ 		peer.updateRoutes(withdrawals...)
+ 		sendfsmOutgoingMsg(peer, withdrawals)
+@@ -1798,30 +1800,25 @@ func (s *BgpServer) processRTCMembership(peer *peer, path *table.Path) {
+ 		peer.fsm.logger.Debug("Nothing sent in response to RT received. Waiting for RTC EOR.", slog.Any("Path", path))
+ 		return
+ 	}
+-	// The VPN path index also holds paths with a path ID that are not the
+-	// best path of their destination. A peer without ADD-PATH send gets
+-	// only the best path of each destination.
+-	candidates = slices.DeleteFunc(candidates, func(p *table.Path) bool {
+-		return !peer.isAddPathSendEnabled(p.GetFamily()) && !isBestPathForPeer(peer, p)
+-	})
++	// RTC filters the paths chosen for the peer, as the export policy does.
++	// A peer without ADD-PATH send gets the best path of each destination,
++	// or nothing when RTC rejects it. A peer with ADD-PATH send gets every
++	// path that RTC and the export policy accept; send-max is not applied
++	// here.
++	var candidates []*table.Path
++	for _, l := range lists {
++		if peer.isAddPathSendEnabled(l[0].GetFamily()) {
++			candidates = append(candidates, l...)
++		} else if !l[0].IsNexthopInvalid {
++			candidates = append(candidates, l[0])
++		}
++	}
+ 	// A path may have been sent through another membership already.
+ 	paths := slices.DeleteFunc(s.processOutgoingPaths(peer, candidates, nil), peer.hasPathAlreadyBeenSent)
+ 	peer.updateRoutes(paths...)
+ 	sendfsmOutgoingMsg(peer, paths)
+ }
+ 
+-// isBestPathForPeer reports whether path is the best path of its destination
+-// as peer sees the destination. It returns false when that best path has an
+-// invalid next hop, because such a path is not advertised.
+-func isBestPathForPeer(peer *peer, path *table.Path) bool {
+-	dst := peer.localRib.GetDestination(path)
+-	if dst == nil {
+-		return false
+-	}
+-	best := dst.GetBestPath(peer.TableID(), peer.AS())
+-	return best != nil && best.LocalID() == path.LocalID()
+-}
+-
+ // peerNonRTCFamilies returns the peer's negotiated families excluding RF_RTC_UC.
+ func peerNonRTCFamilies(peer *peer) []bgp.Family {
+ 	negotiated := peer.negotiatedRFList()
+@@ -1834,31 +1831,30 @@ func peerNonRTCFamilies(peer *peer) []bgp.Family {
+ 	return fs
+ }
+ 
+-// rtcVPNCandidates returns the VPN paths that an RTC update for nlri can
+-// affect. For a whole Route Target it uses the VPN path index (O(1)).
+-// Otherwise nlri is a prefix of Route Targets, or the default RT, so it falls
+-// back to a full RIB scan and keeps the paths that nlri contains. On a
+-// withdraw it returns every path that may have been sent to the peer,
+-// including the extra paths of an ADD-PATH peer. The paths are returned as
+-// they are in the RIB; the caller filters them and turns them into
+-// withdrawals.
+-func (s *BgpServer) rtcVPNCandidates(peer *peer, isWithdraw bool, nlri *bgp.RouteTargetMembershipNLRI, fs []bgp.Family) []*table.Path {
++// rtcVPNDestinations returns the known paths of each VPN destination that an
++// RTC update for nlri can affect, as peer sees them, best path first. Each
++// list holds all paths of the destination. For a whole Route Target it uses
++// the VPN Route Target index. Otherwise nlri is a prefix of Route Targets, or
++// the default RT, so it walks all destinations and keeps the ones with a
++// path that nlri contains.
++func (s *BgpServer) rtcVPNDestinations(peer *peer, isWithdraw bool, nlri *bgp.RouteTargetMembershipNLRI, fs []bgp.Family) [][]*table.Path {
++	if s.globalRib.DisableBestPathSelection() {
++		return nil
++	}
+ 	if nlri.Length == bgp.RouteTargetMembershipPrefixLen && nlri.RouteTarget != nil {
+-		return s.globalRib.GetPathsByRT(nlri.RouteTarget, fs)
++		return s.globalRib.GetPathListByRT(peer.TableID(), peer.AS(), nlri.RouteTarget, fs)
+ 	}
+-	var paths []*table.Path
+ 	if isWithdraw {
+-		for _, f := range peer.toGlobalFamilies(fs) {
+-			paths = append(paths, s.getPossibleBest(peer, f)...)
+-		}
+-	} else {
+-		paths = s.globalRib.GetBestPathList(peer.TableID(), 0, fs)
++		fs = peer.toGlobalFamilies(fs)
+ 	}
++	lists := s.globalRib.GetPathListByDestination(peer.TableID(), peer.AS(), fs)
+ 	if nlri.Length <= 32 {
+-		return paths
++		return lists
+ 	}
+-	return slices.DeleteFunc(paths, func(p *table.Path) bool {
+-		return !table.RouteTargetMembershipContains(nlri, p)
++	return slices.DeleteFunc(lists, func(l []*table.Path) bool {
++		return !slices.ContainsFunc(l, func(p *table.Path) bool {
++			return table.RouteTargetMembershipContains(nlri, p)
++		})
+ 	})
+ }
+ 

@@ -1,0 +1,34 @@
+{
+ "sha": "834142adacbfdc308c0dc94e78a607384ef760f1",
+ "subject": "table, server: index VPN destinations by Route Target for RTC",
+ "date": "2026-11-29",
+ "test_files": [
+  "pkg/server/server_handlefsmmessage_test.go"
+ ],
+ "tests": {
+  "./pkg/server": [
+   "TestAddPathRTCSendsChosenPathOnly",
+   "TestRTCMembershipFindsPathThatIsNotBest",
+   "TestRTCMembershipSendsBestPathOnly"
+  ]
+ },
+ "before": {
+  "TestAddPathRTCSendsChosenPathOnly": "PASS",
+  "TestRTCMembershipFindsPathThatIsNotBest": "FAIL",
+  "TestRTCMembershipSendsBestPathOnly": "PASS"
+ },
+ "after": {
+  "TestAddPathRTCSendsChosenPathOnly": "PASS",
+  "TestRTCMembershipFindsPathThatIsNotBest": "PASS",
+  "TestRTCMembershipSendsBestPathOnly": "PASS"
+ },
+ "build_errors": [],
+ "fail_to_pass": [
+  "TestRTCMembershipFindsPathThatIsNotBest"
+ ],
+ "pass_to_pass": [
+  "TestAddPathRTCSendsChosenPathOnly",
+  "TestRTCMembershipSendsBestPathOnly"
+ ],
+ "usable": true
+}

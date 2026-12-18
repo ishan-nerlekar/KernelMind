@@ -36,6 +36,8 @@ def changed_tests(clone: Path, sha: str) -> tuple[list[str], dict[str, list[str]
     """Test files the fix touched, and test function names per package dir (added, or with changed lines)."""
     files = sh(f"git diff --name-only {sha}^ {sha}", clone).stdout.split()
     tests = [f for f in files if f.endswith("_test.go")]
+    keep = next((v for k, v in TEST_FILES.items() if sha.startswith(k)), None)
+    tests = [f for f in tests if keep is None or f in keep]
     names: dict[str, set[str]] = {}
     for f in tests:
         diff = sh(f"git diff -U0 {sha}^ {sha} -- {f}", clone).stdout
@@ -89,15 +91,24 @@ def mine(clone: Path, sha: str) -> dict:
             after = run_tests(wt, names)
         finally:
             sh(f"git worktree remove --force {wt}", clone)
-    f2p = [t for t in after if after[t] == "PASS" and before.get(t) == "FAIL"]
+    interface = any(sha.startswith(k) for k in INTERFACE)
+    f2p = [t for t in after if after[t] == "PASS" and before.get(t) in (("FAIL", "BUILD") if interface else ("FAIL",))]
     rec.update(before=before, after=after, build_errors=errors, fail_to_pass=f2p,
                pass_to_pass=[t for t in after if after[t] == "PASS" and before.get(t) == "PASS"],
                usable=bool(f2p) and all(v == "PASS" for v in after.values())
-               and "BUILD" not in before.values())
+               and (interface or "BUILD" not in before.values()))
     return rec
 
 
 TASKS = REPO / "upstream"
+# Large changes whose other test files call functions or fields the change adds: mine and grade only these files,
+# which test the behaviour through code that exists at the parent.
+TEST_FILES = {
+    "834142ad": ["pkg/server/server_handlefsmmessage_test.go"],
+}
+# Large changes whose tests call internals the change adds or changes, and whose instruction names them (signatures
+# only). The starter cannot build those tests, so every test is required to pass after the fix.
+INTERFACE = {"ee2c3546"}
 # Upstream tests that check an implementation detail rather than the reported behaviour. Found by reading
 # failed attempts whose fix was correct but done another way; each is a grader fairness fix.
 SKIP = {
@@ -262,7 +273,7 @@ def build(clone: Path, sha: str, task_id: str) -> Path:
     if (NEW_TESTS / task_id).is_dir():
         subprocess.run(["cp", "-r", f"{NEW_TESTS / task_id}/.", str(hidden)], check=True)
     skip = SKIP.get(task_id, [])
-    src = [f for f in sh(f"git diff --name-only {full}^ {full}", clone).stdout.split() if f not in rec["test_files"]]
+    src = [f for f in sh(f"git diff --name-only {full}^ {full}", clone).stdout.split() if not f.endswith("_test.go")]
     (dst / "solution").mkdir()
     (dst / "solution" / "fix.patch").write_text(sh(f"git diff {full}^ {full} -- " + " ".join(src), clone).stdout)
     (dst / "solution" / "solve.sh").write_text('#!/usr/bin/env bash\n# Apply the upstream fix.\nset -euo pipefail\n'
@@ -272,6 +283,8 @@ def build(clone: Path, sha: str, task_id: str) -> Path:
     for f in (dst / "tests" / "test.sh", dst / "solution" / "solve.sh"):
         f.chmod(0o755)
     expect = [t for t in rec["fail_to_pass"] if t not in skip + STARTER_PANICS.get(task_id, [])] or ["test_binary_failed"]
+    if "BUILD" in rec["before"].values():  # an INTERFACE task: the starter cannot build the hidden tests
+        expect = ["build_failed"]
     toml = (f'id = "{task_id}"\ntier = 3\nroot_cause = "upstream-bug"\norigin = "upstream-fix"\nlanguage = "go"\n'
             f'substrate = "{origin(clone).split("/")[-1]}"\ncategory = "networking"\nupstream = "{origin(clone)} {full}"\n'
             f'summary = {json.dumps(rec["subject"])}\nstarter_fails_on = {json.dumps(expect)}\n\n'

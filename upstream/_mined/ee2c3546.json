@@ -1,0 +1,72 @@
+{
+ "sha": "ee2c3546fdb54142cfb52260cd701c375889d148",
+ "subject": "bfd: apply timer changes to the running session",
+ "date": "2026-10-24",
+ "test_files": [
+  "pkg/server/bfd_peer_test.go",
+  "pkg/server/bfd_server_test.go",
+  "pkg/server/bfd_source_lifecycle_test.go"
+ ],
+ "tests": {
+  "./pkg/server": [
+   "TestBFDDynamicUpdateKeepsGlobalBindToDevice",
+   "TestBFDInferredSourceConfigUpdates",
+   "Test_AddPeerLocalAddressAndBindInterface",
+   "Test_AddPeerTimerChangeKeepsSession",
+   "Test_ApplyConfigNotUpKeepsFloor",
+   "Test_ApplyConfigRxChangeStartsPollSequence",
+   "Test_ApplyConfigUpHoldsUntilFinal",
+   "Test_ApplyNextConfigWaitsForPollSequence",
+   "Test_BgpUpdatePeerLocalAddress",
+   "Test_RxPacketFinalThenUpOrdering"
+  ]
+ },
+ "before": {
+  "TestBFDDynamicUpdateKeepsGlobalBindToDevice": "BUILD",
+  "TestBFDInferredSourceConfigUpdates": "BUILD",
+  "Test_AddPeerLocalAddressAndBindInterface": "BUILD",
+  "Test_AddPeerTimerChangeKeepsSession": "BUILD",
+  "Test_ApplyConfigNotUpKeepsFloor": "BUILD",
+  "Test_ApplyConfigRxChangeStartsPollSequence": "BUILD",
+  "Test_ApplyConfigUpHoldsUntilFinal": "BUILD",
+  "Test_ApplyNextConfigWaitsForPollSequence": "BUILD",
+  "Test_BgpUpdatePeerLocalAddress": "BUILD",
+  "Test_RxPacketFinalThenUpOrdering": "BUILD"
+ },
+ "after": {
+  "TestBFDDynamicUpdateKeepsGlobalBindToDevice": "PASS",
+  "TestBFDInferredSourceConfigUpdates": "PASS",
+  "Test_AddPeerLocalAddressAndBindInterface": "PASS",
+  "Test_AddPeerTimerChangeKeepsSession": "PASS",
+  "Test_ApplyConfigNotUpKeepsFloor": "PASS",
+  "Test_ApplyConfigRxChangeStartsPollSequence": "PASS",
+  "Test_ApplyConfigUpHoldsUntilFinal": "PASS",
+  "Test_ApplyNextConfigWaitsForPollSequence": "PASS",
+  "Test_BgpUpdatePeerLocalAddress": "PASS",
+  "Test_RxPacketFinalThenUpOrdering": "PASS"
+ },
+ "build_errors": [
+  "pkg/server/bfd_peer_test.go:551:4: p.applyConfig undefined (type *bfdPeer has no field or method applyConfig)",
+  "pkg/server/bfd_peer_test.go:596:4: p.applyConfig undefined (type *bfdPeer has no field or method applyConfig)",
+  "pkg/server/bfd_peer_test.go:600:16: p.heldTxInterval undefined (type *bfdPeer has no field or method heldTxInterval)",
+  "pkg/server/bfd_peer_test.go:601:16: p.heldRxInterval undefined (type *bfdPeer has no field or method heldRxInterval)",
+  "pkg/server/bfd_peer_test.go:628:4: p.nextConfig undefined (type *bfdPeer has no field or method nextConfig)",
+  "pkg/server/bfd_peer_test.go:630:4: p.applyNextConfig undefined (type *bfdPeer has no field or method applyNextConfig)",
+  "pkg/server/bfd_peer_test.go:643:4: p.applyNextConfig undefined (type *bfdPeer has no field or method applyNextConfig)",
+  "pkg/server/bfd_peer_test.go:647:4: p.applyNextConfig undefined (type *bfdPeer has no field or method applyNextConfig)"
+ ],
+ "fail_to_pass": [
+  "TestBFDDynamicUpdateKeepsGlobalBindToDevice",
+  "TestBFDInferredSourceConfigUpdates",
+  "Test_AddPeerLocalAddressAndBindInterface",
+  "Test_AddPeerTimerChangeKeepsSession",
+  "Test_ApplyConfigNotUpKeepsFloor",
+  "Test_ApplyConfigRxChangeStartsPollSequence",
+  "Test_ApplyConfigUpHoldsUntilFinal",
+  "Test_ApplyNextConfigWaitsForPollSequence",
+  "Test_BgpUpdatePeerLocalAddress",
+  "Test_RxPacketFinalThenUpOrdering"
+ ],
+ "pass_to_pass": [],
+ "usable": true
+}

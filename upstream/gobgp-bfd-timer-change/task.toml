@@ -1,0 +1,15 @@
+id = "gobgp-bfd-timer-change"
+tier = 3
+root_cause = "upstream-bug"
+origin = "upstream-fix"
+language = "go"
+substrate = "gobgp"
+category = "networking"
+upstream = "osrg/gobgp ee2c3546fdb54142cfb52260cd701c375889d148"
+summary = "bfd: apply timer changes to the running session"
+starter_fails_on = ["build_failed"]
+
+[limits]
+step_limit = 150
+agent_timeout_sec = 3600
+test_timeout_sec = 1200
