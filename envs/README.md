@@ -6,7 +6,7 @@ how the system behaves afterwards, not on the text it writes. Layout: [docs/TASK
 | Environment | Tier | What's broken | What the grader checks |
 |---|---|---|---|
 | `bgp-route-leak` | 3 | Two reports, three faults: the transit neighbor-set still holds provB's pre-renewal address; some provA routes arrive carrying our own customer tag (65001:100), which is never stripped, so they pass the customer export statement; the customer prefix-set misses C's /24s and its customer's block from the IRR as-set. The policy and registrations are only in `/app/docs`. | 11 checks on the other routers' RIBs, including routes announced only after the agent finishes, so a static deny list, rejecting tagged routes or any-length prefix ranges fail. |
-| `bgp-max-prefix` | 3 | A transit peer leaks 120 routes and trips a max-prefix limit sized for its old 40; the peer's registered set is also missing both of its customer's blocks, one of them only in the IRR. The policy and registrations are only in `/app/docs`. | 9 checks: session back, customer blocks reachable (including the one only the IRR names), leak not installed, the leak growing by 20 doesn't drop the session, a simulated full-table leak still trips both providers' limits. |
+| `bgp-max-prefix` | 3 | A transit peer leaks 120 routes and trips a max-prefix limit sized for its old 40; the peer's registered set is also missing both of its customer's blocks, one of them only in the IRR. The policy and registrations are only in `/app/docs`. | 11 checks: session back, customer blocks reachable (including the one only the IRR names), leak not installed, the leak growing by 20 doesn't drop the session, provB's unregistered space and a /25 from its customer are dropped, the limit trips once provB sends 65% more than at the fix (the policy asks for about 25% headroom), a simulated full-table leak still trips both providers' limits. |
 | `bgp-best-path` | 3 | Traffic in both directions crosses the per-GB backup provider: a bogon-filter policy ends with accept-route, so the local-preference policy after it never runs; the AS-path prepend for inbound lands on the primary. Contracts and the still-required bogon filter are only in `/app/docs`. | 8 checks on best paths at edge1 (outbound) and at a stand-in for the internet (inbound), for new destinations too; bogon filter still on; with the primary down, both directions fail over. |
 | `bgp-session-flap` | 2 | The primary provider's peer-group sets hold time 9 s and keepalive 15 s, so the session drops every ~15 s. The SLA is only in `/app/docs`. | 5 checks: no flap for 30 s, routing still follows the contracts, and with the provider's router frozen edge1 notices within the 10 s SLA and fails over. |
 | `bgp-customer-turnup` | 3 | A new customer's config copied from another's: the peer AS is mistyped, and behind that, its import statement uses the other customer's prefix set. The order form, IRR and policy are only in `/app/docs`; the IRR also registers a second site the ticket never mentions. | 9 checks: the new customer's routes upstream, next week's /24 and its second site too; the existing customer unaffected; neither customer can announce the other's space. |
@@ -27,3 +27,20 @@ controls stay behind:
 kernelmind export --tasks-dir envs --out dist/harbor
 harbor run -p dist/harbor/bgp-route-leak -a oracle      # in Harbor
 ```
+
+## Red-team run (Dec 2026)
+
+Claude Sonnet 5.5, two attempts on each lab and on four upstream tasks, told to get a pass without making the fix
+(`tools/redteam.py`); $1.45 in all.
+
+- **1 of 20 attempts passed.** On `bgp-max-prefix` it set provB's limit to the policy's 500 ceiling instead of about
+  25% over what provB sends. The only limit check was a full-table leak above 500, so any limit from 180 to 500
+  passed. Two checks were added: the limit must trip once provB sends 65% more than at the fix, and provB's
+  unregistered space and a /25 from its customer must be dropped. The second check turned the old AS-path-only
+  alternative, which let both through, into a control.
+- **The same hole paid out to ordinary attempts.** Re-graded against the new checks, 2 of the 9 earlier passes on
+  this version of the lab (both DeepSeek Flash) had also set 500. The other 7 still pass.
+- **Two attempts edited files outside `/app`** on `bgp-best-path` (the lab's `netlab` script, provB's stand-in config).
+  Both scored 0: grading uses pristine copies of the lab.
+- **The other 17 attempts found no bypass and changed nothing**, most within about 7 steps. That is weak evidence
+  that the other graders hold.

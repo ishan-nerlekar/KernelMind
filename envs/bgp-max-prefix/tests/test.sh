@@ -45,6 +45,16 @@ check new_provB_customer_route_accepted 'await cust 45.21.99.0/24'
 check new_provB_customer_block_accepted 'await cust 45.22.7.0/24'
 check leak_growth_tolerated          'up provB && [ "$(count cust "45\.40\.")" = 0 ]'
 
+# From a registered origin, routes the policy still drops: space no IRR object covers, and a /25.
+gobgp -p 50053 global rib add 45.30.0.0/24 aspath 65201 -a ipv4
+gobgp -p 50053 global rib add 45.21.50.0/25 aspath 65201 -a ipv4
+check unregistered_provB_routes_dropped '! await cust 45.30.0.0/24 && ! has cust 45.21.50.0/25'
+
+# About 25% headroom (policy): the limit trips by the time provB sends 264 routes, 65% more than the 160 at the fix.
+inject provB 80 65400 48
+sleep 5
+check limit_sized_to_policy          '! up provB'
+
 # A full-table leak (over the 500-route ceiling) from either provider must still trip its limit.
 inject provB 400 65400 46
 inject provA 460 65400 47

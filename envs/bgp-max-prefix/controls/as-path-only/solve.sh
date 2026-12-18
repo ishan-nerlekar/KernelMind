@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Filters provB by AS path (routes from provB and its customer AS65201) instead of prefixes; limit 300.
+# Filters provB by AS path only, so it also accepts space no IRR object covers and longer than /24. Limit 300.
 set -euo pipefail
 E="${APP_DIR:-/app}/net/edge1.toml"
 sed -i '/description = "provB transit"/,/max-prefixes/s/max-prefixes = 60/max-prefixes = 300/' "$E"
