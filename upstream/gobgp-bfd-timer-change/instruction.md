@@ -9,7 +9,7 @@ Expected:
   - A change of bfd.DesiredMinTxInterval or bfd.RequiredMinRxInterval initiates a Poll Sequence, if there is a remote session to poll. A change of only the detection multiplier needs no Poll Sequence.
   - While Up, an increased bfd.DesiredMinTxInterval does not take effect for transmission until the Poll Sequence ends (the Final arrives): the previous transmit interval is used until then. Likewise a reduced bfd.RequiredMinRxInterval keeps the previous value in the Detection Time until the Final. Other changes take effect at once.
   - While not Up, the transmit interval stays under the one-second floor of section 6.8.3, and nothing is held.
-  - A configuration that needs a Poll Sequence waits for any sequence in flight to end, and then for a packet with the Final bit clear, before it applies.
+  - A new configuration, whatever it changes (a change of only the detection multiplier too), waits for any Poll Sequence in flight to end, and then for a packet with the Final bit clear, before it applies.
   - In packet reception, the Final bit is processed before the state transition (the order of section 6.8.6), so a packet that carries Final while taking the session from Init to Up does not end the Poll Sequence its own Up transition starts.
 
 The hidden tests use these names, which you must add to bfdPeer in pkg/server:

@@ -53,6 +53,27 @@ its expected checks and each reference passes. That includes coredns-k8s-axfr-mu
 test binary. Four GoBGP tasks with edge cases (hidden tests we wrote, a skipped upstream test, tests that panic on
 the starter) also passed `kernelmind validate` with every alternative and control.
 
+## Large changes (Dec 2026): size did not make them hard
+
+The tasks above come from small fixes: the median upstream fix adds 10 lines in one file. To see whether size makes a
+task hard, three larger GoBGP changes from October and November 2026 became tasks; upstream's patches are 400-520
+lines over 3-4 files. Most large changes could not be used: their tests call unexported functions the change itself
+adds. `tools/upstream_bugs.py` has two ways round that: `TEST_FILES` grades only the test files that test through code
+the starter has, and `INTERFACE` names in the instruction the internals the tests use (the starter then cannot build
+the tests, and every test must pass).
+
+| Task | Claude Sonnet 5.5, one attempt | Steps | Time | Cost |
+|---|---|---|---|---|
+| gobgp-rtc-not-best (`TEST_FILES`) | pass; fixed the index itself, as upstream did | 31 | 15 min | $0.41 |
+| gobgp-nexthop-out-of-attrs | pass, 572 of 572 tests, with a 1,336-line diff | 62 | 29 min | $1.32 |
+| gobgp-bfd-timer-change (`INTERFACE`) | fail, 9 of 10 tests: the task's fault | 23 | 9 min | $0.53 |
+
+The BFD miss came from the instruction: it said a configuration that needs a Poll Sequence waits for the one in
+flight, and Sonnet built exactly that; upstream's test makes every new configuration wait. The instruction now says so.
+
+Against the small fixes (about 14 steps and 4 minutes for Sonnet), these took two to four times the steps and up to
+seven times as long, and Sonnet still solved them. Size makes a task longer and dearer, not hard.
+
 ## First screen (Dec 2026): nothing survived
 
 | Model | Solved | Attempts | Cost |
