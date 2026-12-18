@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from .env import make_env
 from .task import Fix, Task
-from .verify import Verdict, apply_fix, run_tests
+from .verify import Verdict, apply_fix, grade
 
 
 @dataclass
@@ -29,7 +29,7 @@ def _evaluate(task: Task, backend: str, fix: Fix | None) -> Verdict:
     with make_env(task, backend) as env:
         if fix:
             apply_fix(env, fix)
-        return run_tests(env)
+        return grade(env, backend)
 
 
 def validate_task(task: Task, backend: str) -> list[Check]:

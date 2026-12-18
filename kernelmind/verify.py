@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import json
+import tempfile
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 
-from .env import Environment
+from .env import Environment, make_env
 from .task import Fix
 
 
@@ -26,6 +28,33 @@ def apply_fix(env: Environment, fix: Fix, timeout: int = 300) -> None:
     if r.returncode:
         raise RuntimeError(f"{fix.kind} '{fix.name}' solve.sh failed:\n{r.output[-2000:]}")
     env.exec('rm -rf "$SOLUTION_DIR"/*')
+
+
+def grade(env: Environment, backend: str) -> Verdict:
+    """Run the hidden tests on the work done in env.
+
+    Own tasks: only the changes to /app count. They go as one git diff into a fresh environment from the same
+    image, so nothing else changed where the agent worked (the Go toolchain, a process left running, a file outside
+    /app) reaches the verifier. External (Terminal-Bench) tasks are graded where the agent worked, as their own
+    harness does: their verifiers often check state outside /app.
+    """
+    if env.task.meta.get("external"):
+        return run_tests(env)
+    if not env.base:
+        raise RuntimeError("/app has no baseline commit to diff against")
+    with make_env(env.task, backend) as fresh, tempfile.TemporaryDirectory() as tmp:
+        r = env.exec(f'git -C "$APP_DIR" add -A && git -C "$APP_DIR" diff --cached --binary {env.base} '
+                     '> "$LOGS_DIR/agent.diff"')
+        if r.returncode:
+            raise RuntimeError(f"could not record the changes to /app: {r.output[-500:]}")
+        diff = Path(tmp) / "agent.diff"
+        env.copy_out("/logs/verifier/agent.diff", diff)  # as a file: text mode would turn CRLF into LF
+        if diff.stat().st_size:
+            fresh.copy_in(Path(tmp), "/solution")
+            r = fresh.exec('git -C "$APP_DIR" apply --binary "$SOLUTION_DIR/agent.diff" && rm -rf "$SOLUTION_DIR"/*')
+            if r.returncode:
+                raise RuntimeError(f"the changes to /app do not apply to a fresh copy: {r.output[-500:]}")
+        return run_tests(fresh)
 
 
 def run_tests(env: Environment) -> Verdict:

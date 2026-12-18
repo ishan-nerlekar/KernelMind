@@ -37,9 +37,11 @@ class ExecResult:
 
 class Environment:
     task: Task
+    base: str = ""  # the commit /app started from; empty for external tasks without one
 
     def exec(self, command: str, timeout: int = 120) -> ExecResult: ...
     def copy_in(self, src: Path, dst: str) -> None: ...
+    def copy_out(self, path: str, dst: Path) -> None: ...
     def read_text(self, path: str) -> str | None: ...
     def stop(self) -> None: ...
 
@@ -87,6 +89,12 @@ class LocalEnv(Environment):
         for d in self.dirs.values():
             d.mkdir(parents=True, exist_ok=True)
         shutil.copytree(task.root / "environment" / "app", self.dirs["APP_DIR"], dirs_exist_ok=True)
+        # The baseline commit every task image makes, so grading can diff against it here too.
+        subprocess.run("[ -d .git ] || { git init -q && git add -A && "
+                       "git -c user.email=kernelmind@local -c user.name=kernelmind commit -qm baseline; }",
+                       shell=True, cwd=self.dirs["APP_DIR"], check=True, capture_output=True)
+        self.base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.dirs["APP_DIR"], capture_output=True,
+                                   text=True).stdout.strip()
         self.prefix = ["unshare", "-n", "--", sys.executable, "-c", _LO_UP] if _can_unshare() else []
 
     def _host(self, path: str) -> Path:
@@ -101,6 +109,9 @@ class LocalEnv(Environment):
 
     def copy_in(self, src: Path, dst: str) -> None:
         shutil.copytree(src, self._host(dst), dirs_exist_ok=True)
+
+    def copy_out(self, path: str, dst: Path) -> None:
+        shutil.copyfile(self._host(path), dst)
 
     def read_text(self, path: str) -> str | None:
         p = self._host(path)
@@ -159,6 +170,8 @@ class DockerEnv(Environment):
         if r.returncode:
             raise RuntimeError(f"docker run failed: {r.output}")
         self.exec("mkdir -p " + " ".join(PATHS.values()))
+        r = self.exec('git -C "$APP_DIR" rev-parse HEAD 2>/dev/null')
+        self.base = r.output.strip() if r.returncode == 0 else ""
         if task.meta.get("external") and "tmux" in (task.root / "solution" / "solve.sh").read_text():
             # Harbor runs agents inside tmux, so tasks may assume it exists; best effort.
             self.exec("command -v tmux >/dev/null || (apt-get update -qq && apt-get install -y -qq tmux) >/dev/null 2>&1",
@@ -173,6 +186,11 @@ class DockerEnv(Environment):
     def copy_in(self, src: Path, dst: str) -> None:
         self.exec(f"mkdir -p {dst}")
         r = _run(["docker", "cp", f"{src}/.", f"{self.name}:{dst}"], timeout=300)
+        if r.returncode:
+            raise RuntimeError(f"docker cp failed: {r.output}")
+
+    def copy_out(self, path: str, dst: Path) -> None:
+        r = _run(["docker", "cp", f"{self.name}:{path}", str(dst)], timeout=300)
         if r.returncode:
             raise RuntimeError(f"docker cp failed: {r.output}")
 

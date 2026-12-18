@@ -12,7 +12,7 @@ from pathlib import Path
 from .agents import BudgetExceeded, get_agent
 from .env import make_env
 from .task import REPO, Task
-from .verify import run_tests
+from .verify import grade
 
 RESULTS = REPO / "results"
 
@@ -41,7 +41,7 @@ def _attempt(agent_name: str, model: str | None, task: Task, n: int, backend: st
             diff = env.exec(f'git -C "$APP_DIR" add -A >/dev/null 2>&1 && git -C "$APP_DIR" diff --cached {base}'
                             if base else 'git -C "$APP_DIR" add -A >/dev/null 2>&1 && git -C "$APP_DIR" diff --cached')
             (out / "agent.diff").write_text(diff.output if diff.returncode == 0 else "")
-            record["verdict"] = run_tests(env).to_dict()
+            record["verdict"] = grade(env, backend).to_dict()
         # A verifier that ran out of time says nothing about the agent's fix: infrastructure error, not a fail.
         timed_out = record["verdict"]["note"] == "timed out"
         record["passed"] = None if timed_out else record["verdict"]["passed"]

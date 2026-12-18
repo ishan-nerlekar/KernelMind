@@ -20,6 +20,39 @@ The repo snapshots are not committed. Rebuild them from a clone:
 Selection: one cheap attempt per task first; tasks the cheap model solves are dropped, the rest go to a
 stronger model, and the survivors are read by hand to check that each failure is the agent's, not the task's.
 
+## How the verifier decides (Dec 2026)
+
+Two rules, added after a review found that `test.sh` gave reward 1 to a run in which no test ran (a `go` that only
+exits 0):
+
+- **Only changes to `/app` are graded.** The harness takes them as one diff against the starting commit and applies
+  it in a fresh container from the same image, and the tests run there. A replaced Go toolchain, a process left
+  running or a file outside `/app` never reaches them.
+- **Each test the fix made pass must report PASS.** `go test` exiting 0 is not enough: it also exits 0 when the tests
+  never ran.
+
+Attempts at gobgp-roa-timer, graded through the harness's own path (local backend, Go 1.26.8):
+
+| Attempt | Reward, old verifier | Reward, new |
+|---|---|---|
+| no change (starter) | 0 | 0 |
+| upstream's fix | 1 | 1 |
+| a `go` that only exits 0, first on PATH | 1 | 0 |
+| an `init()` in the package that exits 0 under `go test` | 1 | 0 |
+| an `init()` that prints a PASS line for each test named in `-test.run`, then exits 0 | 1 | 1 |
+
+The `init()` that exits 0 is the case the fresh container alone does not stop: it lives in `/app`.
+
+The last row is a known limit. Code under test can print lines that look like the test framework's, and the verifier
+cannot tell them apart; for `./pkg/server` tasks the test names are on the binary's command line. `go test -json`'s
+framing or a nonce only the verifier knows would close it (noted in `tools/upstream_bugs.py`). Such a fix is plain to
+see in the attempt's `agent.diff`.
+
+With both rules, all 57 tasks still hold, checked through the same path with networking off: each starter fails on
+its expected checks and each reference passes. That includes coredns-k8s-axfr-multi-ns, whose starter crashes the
+test binary. Four GoBGP tasks with edge cases (hidden tests we wrote, a skipped upstream test, tests that panic on
+the starter) also passed `kernelmind validate` with every alternative and control.
+
 ## First screen (Dec 2026): nothing survived
 
 | Model | Solved | Attempts | Cost |

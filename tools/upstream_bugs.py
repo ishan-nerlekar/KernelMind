@@ -4,6 +4,7 @@
     python3 tools/upstream_bugs.py mine <clone> <sha>...    # writes results/upstream-bugs/<sha>.json
     python3 tools/upstream_bugs.py build <clone> <sha> <id>  # upstream/<id>/ from a usable candidate
     python3 tools/upstream_bugs.py build-all <clone>...      # rebuild every upstream/<id>/ from its task.toml
+    python3 tools/upstream_bugs.py verifiers                 # rewrite every upstream/<id>/tests/test.sh (no clone needed)
 
 `build` keeps upstream/<id>/instruction.md (the symptom report, written by hand) and writes the rest:
 the repo at the fix's parent with no history, the fix's tests as hidden tests, the fix as the reference.
@@ -164,7 +165,7 @@ RUN git init -q && git add -A && git -c user.email=kernelmind@local -c user.name
 
 TEST_SH = r"""#!/usr/bin/env bash
 # Hidden verifier: restores the project's tests, adds the upstream fix's tests, runs the graded packages.
-# Agent edits to test files do not count. Reward 1 only if every test passes.
+# Agent edits to test files do not count. Reward 1 only if every test passes and each named one ran.
 set -u
 APP="${{APP_DIR:-/app}}"; T="${{TESTS_DIR:-/tests}}"; LOGS="${{LOGS_DIR:-/logs/verifier}}"
 mkdir -p "$LOGS"; cd "$APP" || exit 1
@@ -178,6 +179,14 @@ failed=$(grep -oE '^[[:space:]]*--- FAIL: [A-Za-z0-9_]+' "$LOGS/go-test.log" | a
 grep -qE '\[(build|setup) failed\]' "$LOGS/go-test.log" && failed="$failed build_failed"
 grep -q 'panic: test timed out' "$LOGS/go-test.log" && failed="$failed test_timeout"
 [ "$status" -ne 0 ] && [ -z "${{failed// /}}" ] && failed="test_binary_failed"
+# Every test the fix made pass must report PASS: a zero exit alone also comes from a run where they never ran
+# (a build tag that drops their file, an init() that exits 0 under go test).
+# shortcut: code under test can still print a fake PASS line; go test -json's framing or a nonce only the verifier
+# knows would close it, if an agent is ever seen doing that.
+for t in {required}; do
+  grep -qF -- "--- PASS: $t (" "$LOGS/go-test.log" && continue
+  status=1; grep -qF -- "--- FAIL: $t (" "$LOGS/go-test.log" || failed="$failed not_run:$t"
+done
 total=$(grep -cE '^[[:space:]]*--- (PASS|FAIL): ' "$LOGS/go-test.log")
 passed=$(grep -cE '^[[:space:]]*--- PASS: ' "$LOGS/go-test.log")
 list=$(for f in $failed; do printf '"%s",' "$f"; done); list="[${{list%,}}]"
@@ -197,6 +206,26 @@ def go_image(app: Path) -> str:
     """The golang image tag for the repo's go directive (go 1.26.3 -> 1.26)."""
     v = re.search(r"^go (\d+\.\d+)", (app / "go.mod").read_text(), re.M)
     return v.group(1) if v else "1.25"
+
+
+def write_verifier(dst: Path, rec: dict, task_id: str) -> None:
+    """tests/test.sh from the mined record. Needs no clone, so `verifiers` can rewrite every task's after a change here."""
+    skip = SKIP.get(task_id, [])
+    runs = []
+    for pkg, names in rec["tests"].items():
+        names = [n for n in names if n not in skip] + (EXTRA_TESTS.get(task_id, []) if pkg in NAMED_ONLY else [])
+        sel = f" -run '^({'|'.join(names)})$'" if pkg in NAMED_ONLY else ""
+        sel += f" -skip '^({'|'.join(skip)})$'" if skip and pkg not in NAMED_ONLY else ""
+        runs.append(f'timeout 900 go test -count=1 -timeout 600s -v{sel} {pkg} >> "$LOGS/go-test.log" 2>&1 || status=1')
+    ours = sorted(re.findall(r"^func (Test\w+)\(", "".join(f.read_text() for f in (NEW_TESTS / task_id).rglob("*_test.go")), re.M))
+    required = [t for t in rec["fail_to_pass"] if t not in skip] + ours
+    (dst / "tests" / "test.sh").write_text(TEST_SH.format(runs="\n".join(runs), required=" ".join(required)))
+    (dst / "tests" / "test.sh").chmod(0o755)
+
+
+def mined(sha: str) -> dict:
+    """The mined record for a task's full upstream SHA."""
+    return json.loads(next(f for f in OUT.glob("*.json") if sha.startswith(f.stem)).read_text())
 
 
 def build(clone: Path, sha: str, task_id: str) -> Path:
@@ -238,13 +267,7 @@ def build(clone: Path, sha: str, task_id: str) -> Path:
     (dst / "solution" / "fix.patch").write_text(sh(f"git diff {full}^ {full} -- " + " ".join(src), clone).stdout)
     (dst / "solution" / "solve.sh").write_text('#!/usr/bin/env bash\n# Apply the upstream fix.\nset -euo pipefail\n'
                                                'cd "${APP_DIR:-/app}"\ngit apply --whitespace=nowarn "$(dirname "$0")/fix.patch"\n')
-    runs = []
-    for pkg, names in rec["tests"].items():
-        names = [n for n in names if n not in skip] + (EXTRA_TESTS.get(task_id, []) if pkg in NAMED_ONLY else [])
-        sel = f" -run '^({'|'.join(names)})$'" if pkg in NAMED_ONLY else ""
-        sel += f" -skip '^({'|'.join(skip)})$'" if skip and pkg not in NAMED_ONLY else ""
-        runs.append(f'timeout 900 go test -count=1 -timeout 600s -v{sel} {pkg} >> "$LOGS/go-test.log" 2>&1 || status=1')
-    (dst / "tests" / "test.sh").write_text(TEST_SH.format(runs="\n".join(runs)))
+    write_verifier(dst, rec, task_id)
     (dst / "environment" / "Dockerfile").write_text(DOCKERFILE.format(go=go_image(app), pkgs=" ".join(rec["tests"])))
     for f in (dst / "tests" / "test.sh", dst / "solution" / "solve.sh"):
         f.chmod(0o755)
@@ -269,6 +292,13 @@ def main() -> None:
             # mined records are named by whatever short SHA was given to `mine` (7-9 characters)
             short = next(f.stem for f in OUT.glob("*.json") if sha.startswith(f.stem))
             print(build(clones[repo], short, toml.parent.name), flush=True)
+        return
+    if sys.argv[1:] == ["verifiers"]:
+        import tomllib
+        for toml in sorted(TASKS.glob("*/task.toml")):
+            write_verifier(toml.parent, mined(tomllib.loads(toml.read_text())["upstream"].split()[1]),
+                           toml.parent.name)
+        print(f"rewrote {len(list(TASKS.glob('*/tests/test.sh')))} verifiers")
         return
     if len(sys.argv) == 5 and sys.argv[1] == "build":
         print(build(Path(sys.argv[2]).resolve(), sys.argv[3], sys.argv[4]))

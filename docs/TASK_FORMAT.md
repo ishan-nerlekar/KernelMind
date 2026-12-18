@@ -44,6 +44,11 @@ cpus = "2"
 - `results.json` has `checks_total`, `checks_passed` and `failed_checks` (a list of check names).
   Check names describe behavior (`preservation`, `stale_state`), not test numbers.
 - Builds happen in the Dockerfile or in `test.sh`; nothing in the task may need network at test time.
+- Only changes to `/app` are graded. After an attempt they are applied, as one git diff against the baseline
+  commit, to a fresh environment from the same image, and `test.sh` runs there. So a verifier may rely on
+  anything outside `/app` (toolchains, binaries, a lab), since the agent's changes to it are discarded, and a
+  fix that only works by changing something outside `/app` fails. Terminal-Bench tasks loaded with
+  `--tasks-dir` are graded where the agent worked, as Harbor grades them.
 - No leaks: no git history, no comments or names pointing at the bug, no helper that already
   implements the fix, no test files in `app/`.
 - Every control has a one-line comment in `expect.txt` saying what mistake it represents.
