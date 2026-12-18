@@ -1,2 +1,0 @@
-# Reverts the commit that started the disconnects (what the historical incident did); stale stations can't rejoin again
-TestVanishedStationCanRejoin

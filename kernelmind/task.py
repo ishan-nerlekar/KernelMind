@@ -1,4 +1,4 @@
-"""Load tasks from tasks/<id>/.
+"""Load tasks from a task directory: envs/<id>/ by default, or --tasks-dir (upstream/, a Terminal-Bench checkout).
 
 Layout of one task:
 
@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-TASKS_DIR = REPO / "tasks"
+TASKS_DIR = REPO / "envs"
 TIERS = {1: "localized", 2: "diagnose", 3: "investigate"}
 REQUIRED = ("id", "tier", "root_cause", "origin")
 

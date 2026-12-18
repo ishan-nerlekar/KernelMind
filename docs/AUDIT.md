@@ -1,5 +1,8 @@
 # Verifier audit
 
+> The 20 v2 tasks, their generator and the planted-flaw copies and tools this document refers to (`tasks/`,
+> `taskgen/`, `substrate/`, `audit/planted-kernelmind/`, `tools/plant_flaws.py`, `tools/audit_planted.py`, `docs/SPEC.md`) are no longer on main. They are at tag [`v2-final`](https://github.com/ishan-nerlekar/KernelMind/tree/v2-final).
+
 This file records how the audit is run and what it finds.
 
 ## Terminal-Bench 2.0 setup

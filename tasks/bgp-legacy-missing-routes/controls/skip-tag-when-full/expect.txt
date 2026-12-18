@@ -1,2 +1,0 @@
-# Leaves the tag off any UPDATE it would push over the limit
-TestEgressUpdatesFitLegacyPeer

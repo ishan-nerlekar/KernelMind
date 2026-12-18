@@ -1,2 +1,0 @@
-# Reports DVA true even where config disables it or support is missing
-disable

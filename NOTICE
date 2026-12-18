@@ -5,9 +5,10 @@ Licensed under the Apache License, Version 2.0 (see LICENSE).
 
 KernelMind includes or derives from third-party work:
 
-- GoBGP v3.37.0 (https://github.com/osrg/gobgp), Apache License 2.0, in substrate/gobgp/ and in the
-  generated tasks built on it. KernelMind adds new feature code and planted bugs to copies of it; the
-  original license is in substrate/gobgp/LICENSE.
+- GoBGP (https://github.com/osrg/gobgp), CoreDNS (https://github.com/coredns/coredns) and netlink
+  (https://github.com/vishvananda/netlink), Apache License 2.0. Not vendored. upstream/ holds, for each task,
+  the project's own fix as a patch and the tests that came with it. Tag v2-final also vendors GoBGP v3.37.0
+  in substrate/gobgp/, with new feature code and planted bugs added to copies of it.
 - Terminal-Bench 2.0 (https://github.com/harbor-framework/terminal-bench-2), Apache License 2.0. Not
   vendored. audit/disclosures/ contains short solution scripts derived from its tasks' reference
   solutions, and test changes proposed to its maintainers.

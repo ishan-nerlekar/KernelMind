@@ -1,7 +1,7 @@
 # Environments (v3)
 
 Hard, verified ops environments: the agent gets a broken network or service and a ticket, and is graded on
-how the system behaves afterwards, not on the text it writes. Same layout as `tasks/` (see `kernelmind/task.py`).
+how the system behaves afterwards, not on the text it writes. Layout: [docs/TASK_FORMAT.md](../docs/TASK_FORMAT.md).
 
 | Environment | Tier | What's broken | What the grader checks |
 |---|---|---|---|

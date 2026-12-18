@@ -1,2 +1,0 @@
-# Accepts either capability code, so extended-nexthop-only peers still get oversized messages
-TestSessionOptionsExtendedNexthopOnly

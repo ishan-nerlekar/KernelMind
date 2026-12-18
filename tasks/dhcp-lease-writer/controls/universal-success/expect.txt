@@ -1,2 +1,0 @@
-# Invalid requests wrongly accepted
-error_response

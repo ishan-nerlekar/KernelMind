@@ -1,10 +1,30 @@
 # KernelMind
 
-Tools for building and **auditing** agent benchmarks whose grading you can trust, plus a benchmark of
-systems-debugging tasks drawn from real production incidents.
+Agent tasks whose graders are checked in both directions, and the same check pointed at other benchmarks' verifiers.
+
+A task is admitted only when `kernelmind validate` shows three things: the broken starting state fails, every
+known-correct fix passes (the reference and alternatives written a different way), and every plausible wrong fix fails
+on the check aimed at it. `kernelmind audit` runs that method against someone else's tasks.
 
 Answer and judge graders (Inspect, lm-eval, RL reward functions) are audited by [Regrade](https://github.com/ishan-nerlekar/Regrade), which was split out of
 this repository in December 2026.
+
+## Tasks
+
+| Set | What it is | Tasks |
+|---|---|---|
+| [envs/](envs/README.md) | BGP operations labs: a broken multi-router network and a ticket, graded on how routing behaves afterwards, including routes announced only after the agent finishes | 6 |
+| [upstream/](upstream/README.md) | Real bug fixes from GoBGP, CoreDNS and netlink as SWE-bench-style tasks. The 22 GoBGP tasks carry alternatives and controls; the 35 newer ones do not yet | 57 |
+
+**These sets do not separate frontier models yet.** Across the pilot runs on the labs, Claude Sonnet 5.5 passed 27 of
+27 attempts, Opus 5.5 14 of 14 and Haiku 5.5 32 of 37. Sonnet also solved all 22 GoBGP tasks; a 30B open model solved
+3 of them, once each. What the
+both-ways check did change: on one task, two of four Claude attempts wrote a fix that the project's own tests accept
+and its commit message warns against ([upstream/README.md](upstream/README.md)).
+
+What did not make tasks harder is written up in [docs/CALIBRATION.md](docs/CALIBRATION.md): over 8 rounds and 122
+attempts, the cheapest models solved every design tried on the first 20 tasks. Those tasks and their generator are at
+tag [`v2-final`](https://github.com/ishan-nerlekar/KernelMind/tree/v2-final).
 
 ## Headline result: verifier gaps in Terminal-Bench 2.0
 
@@ -37,24 +57,13 @@ every requirement differently. Run on 26 Terminal-Bench 2.0 tasks:
 Full write-up: **[docs/REPORT.md](docs/REPORT.md)**. Every step and decision: [docs/AUDIT.md](docs/AUDIT.md).
 Blog post: [The grader said yes](https://thegradersaidyes.hashnode.dev/the-grader-said-yes-auditing-terminal-bench-2-0-with-near-miss-solutions).
 
-## The KernelMind benchmark
-
-20 systems-debugging tasks (Go and Python): a Wi-Fi AP control plane and GoBGP (95k lines), many
-transplanting the causal chain of a real networking incident into new code, with logs, live
-reproductions or git history as evidence. Every grader is validated three ways: the starter fails,
-alternative correct fixes pass, and at least three plausible wrong fixes fail on the check aimed at
-each. That validation method is what became the auditor.
-
-Difficulty study: over 8 rounds and 122 attempts, the cheapest current models (Claude Haiku 5.5, GPT-6
-Luna) solved every task design we tried. What didn't make tasks harder, and why, is written up in
-[docs/CALIBRATION.md](docs/CALIBRATION.md).
-
 ## Quickstart
 
 ```sh
 pip install -e ".[agents]"                  # Python 3.11+, Docker
-kernelmind validate                         # every KernelMind task: starter fails, fixes pass, wrong fixes fail
+kernelmind validate                         # every lab in envs/: starter fails, fixes pass, wrong fixes fail
 kernelmind run --agent mini --model claude-haiku-5-5 --attempts 3 --max-cost 2
+kernelmind export --out dist/harbor         # the labs in Harbor (Terminal-Bench) format
 
 # audit someone else's benchmark (Harbor / Terminal-Bench format)
 git clone https://github.com/harbor-framework/terminal-bench-2 external/tb2
@@ -62,20 +71,21 @@ kernelmind audit --tasks-dir external/tb2 --out results/audit --model claude-hai
 audit/disclosures/repro.sh                  # re-check the TB2 findings under Harbor (uv tool install harbor)
 ```
 
+The upstream tasks need their repository snapshots built first; see [upstream/README.md](upstream/README.md).
+
 ## Repository
 
 ```
-kernelmind/          harness: tasks, Docker sandbox, validation, agents, scoring, audit
-tasks/               KernelMind tasks (generated from taskgen/; edit there)
-taskgen/, tools/     task generator (incident transplants, git history, planted-flaw tooling)
-substrate/           apnet (own code) and GoBGP v3.37.0 (Apache-2.0), where bugs are planted
+kernelmind/          harness: tasks, Docker sandbox, validation, agents, scoring, Harbor export, verifier audit
+envs/                BGP operations labs
+upstream/            upstream bug-fix tasks; tools/upstream_*.py mine, build and check them
 audit/disclosures/   the 12 Terminal-Bench 2.0 findings: wrong solutions, issue texts, test fixes, repro.sh
 audit/disclosures-tb4/ the Terminal-Bench 4.0 findings: issue texts, wrong solutions, test fixes
-docs/                REPORT (write-up), AUDIT (log), CALIBRATION (difficulty study), SPEC, TASK_FORMAT
+docs/                REPORT (write-up), AUDIT (log), CALIBRATION (difficulty study), TASK_FORMAT
 ```
 
 ## License
 
-Apache-2.0 (see [LICENSE](LICENSE)); third-party notices in [NOTICE](NOTICE). GoBGP and Terminal-Bench 2.0 are
-also Apache-2.0. Terminal-Bench tasks are not vendored here, except short derived solution scripts in
-`audit/disclosures/`.
+Apache-2.0 (see [LICENSE](LICENSE)); third-party notices in [NOTICE](NOTICE). GoBGP, CoreDNS, netlink and
+Terminal-Bench are also Apache-2.0. Their code is not vendored here, except each upstream task's fix patch and tests
+in `upstream/` and short derived solution scripts in `audit/disclosures/`.

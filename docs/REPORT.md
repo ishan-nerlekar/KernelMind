@@ -1,5 +1,8 @@
 # Auditing benchmark verifiers with near-miss solutions: findings on Terminal-Bench 2.0
 
+> The 20 v2 tasks, their generator and the planted-flaw copies and tools this document refers to (`tasks/`,
+> `taskgen/`, `substrate/`, `audit/planted-kernelmind/`, `tools/plant_flaws.py`, `tools/audit_planted.py`, `docs/SPEC.md`) are no longer on main. They are at tag [`v2-final`](https://github.com/ishan-nerlekar/KernelMind/tree/v2-final).
+
 Ishan Nerlekar · November 2026 · code and data: this repository
 
 ## Summary

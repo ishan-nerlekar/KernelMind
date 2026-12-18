@@ -126,7 +126,7 @@ def main(argv=None) -> int:
 
     s = sub.add_parser("export", help="write tasks in Harbor (Terminal-Bench 2.0) format")
     s.add_argument("tasks", nargs="*")
-    s.add_argument("--tasks-dir", help="default: tasks/")
+    s.add_argument("--tasks-dir", help="default: envs/")
     s.add_argument("--out", required=True)
     s.set_defaults(fn=cmd_export)
 
@@ -135,7 +135,7 @@ def main(argv=None) -> int:
     s.add_argument("--model", help="LiteLLM model name: claude-opus-5-5, gpt-6.1-sol, ollama_chat/qwen3:8b")
     s.add_argument("--tasks", nargs="*")
     s.add_argument("--tier", type=int)
-    s.add_argument("--tasks-dir", help="default: tasks/ (e.g. envs)")
+    s.add_argument("--tasks-dir", help="default: envs/ (e.g. upstream)")
     s.add_argument("--attempts", type=int, default=1)
     s.add_argument("--jobs", type=int, default=4)
     s.add_argument("--backend", choices=["docker", "local"], default="docker")

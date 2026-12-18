@@ -1,5 +1,8 @@
 # Calibration log
 
+> The 20 v2 tasks, their generator and the planted-flaw copies and tools this document refers to (`tasks/`,
+> `taskgen/`, `substrate/`, `audit/planted-kernelmind/`, `tools/plant_flaws.py`, `tools/audit_planted.py`, `docs/SPEC.md`) are no longer on main. They are at tag [`v2-final`](https://github.com/ishan-nerlekar/KernelMind/tree/v2-final).
+
 Tier is set by measurement (SPEC.md rule 3): every new task gets one attempt from each calibration
 probe (Claude Haiku 5.5, GPT-6 Luna; both off the leaderboard). If both probes solve it, it is Tier 1.
 

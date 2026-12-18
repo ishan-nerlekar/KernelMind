@@ -1,7 +1,7 @@
 # Task format
 
 ```
-tasks/<id>/
+<tasks-dir>/<id>/          envs/ or upstream/
   task.toml               metadata (below)
   instruction.md          the only text the agent sees: a symptom, never the fix
   environment/

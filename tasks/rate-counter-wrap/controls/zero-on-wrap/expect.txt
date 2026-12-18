@@ -1,2 +1,0 @@
-# Hides the spike by reporting zero for the sample that wraps
-TestRateAcrossWrap
