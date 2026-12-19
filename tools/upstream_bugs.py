@@ -114,6 +114,9 @@ INTERFACE = {"ee2c3546"}
 SKIP = {
     # nlriToPrefix's output for EVPN: a fix in PrefixCondition is just as correct.
     "gobgp-evpn-prefix-set": ["TestNlriToPrefix"],
+    # Existing health-check tests with 10-20 ms windows, unrelated to the fix: under Docker on a Mac they failed for
+    # the reference fix, though they pass in a plain sandbox with loopback only.
+    "coredns-forward-empty-resolv": ["TestHealthNoRecursion", "TestHealthTCP"],
 }
 HIDDEN_EDITS = {
     # Path.Compare ordering is how upstream did it; the report is about the multipath set.
