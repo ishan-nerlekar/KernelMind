@@ -53,6 +53,27 @@ its expected checks and each reference passes. That includes coredns-k8s-axfr-mu
 test binary. Four GoBGP tasks with edge cases (hidden tests we wrote, a skipped upstream test, tests that panic on
 the starter) also passed `kernelmind validate` with every alternative and control.
 
+## Calibration: gpt-oss-120b (Dec 2026, partial)
+
+One attempt per task through OpenRouter, capped at $6 counted at $0.15/$0.60 per million tokens (above most
+providers' prices, so real spend stays under the cap). The cap stopped the run after 41 of the 60 tasks, almost all of
+CoreDNS and 7 of GoBGP's.
+
+| Repository | Pass | Fail | Infrastructure error |
+|---|---|---|---|
+| CoreDNS | 12 of 29 (41%) | 17 | 5 (Docker Hub unreachable while pulling an image; rerun on resume) |
+| GoBGP | 0 of 7 | 7 | 0 |
+
+Reading the 14 passes found a grader gap. The graded tests compile only the packages they import, and two passing
+attempts had left syntax errors in other packages (`plugin/tls/tls.go`, `coremain/run.go`). Both had run the whole
+suite as root, met an unrelated test that only fails as root, and edited code to make it pass. Every verifier now
+also requires `go build ./...`, and those two passes count as fails above. Every pass touched the file upstream's fix
+touched.
+
+Not counted against the model's skill: 10 fails hit the $0.30 per-attempt cap at 60-83 steps (an artefact of the
+inflated price; the step limit is 150), and 8 were three replies in a row that broke mini-swe-agent's
+one-command-per-reply format.
+
 ## Large changes (Dec 2026): size did not make them hard
 
 The tasks above come from small fixes: the median upstream fix adds 10 lines in one file. To see whether size makes a
