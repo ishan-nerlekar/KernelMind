@@ -13,6 +13,7 @@ learning/
 tasks/plan.md
 tasks/todo.md
 dist/
+jobs/
 upstream/*/environment/app/
 upstream/*/tests/visible/
 upstream/_work/
