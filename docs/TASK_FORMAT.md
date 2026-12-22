@@ -48,7 +48,8 @@ cpus = "2"
   commit, to a fresh environment from the same image, and `test.sh` runs there. So a verifier may rely on
   anything outside `/app` (toolchains, binaries, a lab), since the agent's changes to it are discarded, and a
   fix that only works by changing something outside `/app` fails. Terminal-Bench tasks loaded with
-  `--tasks-dir` are graded where the agent worked, as Harbor grades them.
+  `--tasks-dir` are graded where the agent worked, as Harbor grades them. `kernelmind export` keeps this rule under Harbor, with a separate
+  verifier container.
 - No leaks: no git history, no comments or names pointing at the bug, no helper that already
   implements the fix, no test files in `app/`.
 - Every control has a one-line comment in `expect.txt` saying what mistake it represents.

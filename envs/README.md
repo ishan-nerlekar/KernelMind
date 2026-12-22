@@ -20,8 +20,8 @@ kernelmind validate --tasks-dir envs                    # Docker (the real backe
 kernelmind validate --tasks-dir envs --backend local    # quick loop; needs gobgp/gobgpd on PATH
 ```
 
-To run them in another harness, export to Harbor (Terminal-Bench 2.0) format; only `task.toml` changes, and
-controls stay behind:
+To run them in another harness, export to Harbor (Terminal-Bench) format. Harbor then grades in a second, clean
+container that receives only the changes to `/app`; controls stay behind:
 
 ```bash
 kernelmind export --tasks-dir envs --out dist/harbor

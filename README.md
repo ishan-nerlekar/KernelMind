@@ -16,6 +16,9 @@ this repository in December 2026.
 | [envs/](envs/README.md) | BGP operations labs: a broken multi-router network and a ticket, graded on how routing behaves afterwards, including routes announced only after the agent finishes | 6 |
 | [upstream/](upstream/README.md) | Real bug fixes from GoBGP, CoreDNS and netlink as SWE-bench-style tasks. 22 GoBGP tasks carry alternatives and controls; the other 38 do not yet have both | 60 |
 
+**26 tasks are packaged as a Harbor dataset** ([docs/HARBOR.md](docs/HARBOR.md)): the 6 labs and the 20 GoBGP tasks with a
+second correct fix that passes and at least three wrong fixes that fail.
+
 **These sets do not separate frontier models yet.** Across the pilot runs on the labs, Claude Sonnet 5.5 passed 27 of
 27 attempts, Opus 5.5 14 of 14 and Haiku 5.5 32 of 37. Sonnet also solved all 22 GoBGP tasks; a 30B open model solved
 3 of them, once each. gpt-oss-120b solved 11 of all 60 tasks; the projects' own tests would have passed 19, and [8 of those
@@ -65,6 +68,7 @@ pip install -e ".[agents]"                  # Python 3.11+, Docker
 kernelmind validate                         # every lab in envs/: starter fails, fixes pass, wrong fixes fail
 kernelmind run --agent mini --model claude-haiku-5-5 --attempts 3 --max-cost 2
 kernelmind export --out dist/harbor         # the labs in Harbor (Terminal-Bench) format
+python3 tools/harbor_release.py build       # the 26 tasks checked both ways, as one Harbor dataset
 
 # audit someone else's benchmark (Harbor / Terminal-Bench format)
 git clone https://github.com/harbor-framework/terminal-bench-2 external/tb2
