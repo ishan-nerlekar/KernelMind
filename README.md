@@ -14,11 +14,12 @@ this repository in December 2026.
 | Set | What it is | Tasks |
 |---|---|---|
 | [envs/](envs/README.md) | BGP operations labs: a broken multi-router network and a ticket, graded on how routing behaves afterwards, including routes announced only after the agent finishes | 6 |
-| [upstream/](upstream/README.md) | Real bug fixes from GoBGP, CoreDNS and netlink as SWE-bench-style tasks. The 22 GoBGP tasks carry alternatives and controls; the 35 newer ones do not yet | 57 |
+| [upstream/](upstream/README.md) | Real bug fixes from GoBGP, CoreDNS and netlink as SWE-bench-style tasks. 22 GoBGP tasks carry alternatives and controls; the other 38 do not yet have both | 60 |
 
 **These sets do not separate frontier models yet.** Across the pilot runs on the labs, Claude Sonnet 5.5 passed 27 of
 27 attempts, Opus 5.5 14 of 14 and Haiku 5.5 32 of 37. Sonnet also solved all 22 GoBGP tasks; a 30B open model solved
-3 of them, once each. What the
+3 of them, once each. gpt-oss-120b solved 11 of all 60 tasks; the projects' own tests would have passed 19, and [8 of those
+are wrong](upstream/README.md#calibration-gpt-oss-120b-dec-2026). What the
 both-ways check did change: on one task, two of four Claude attempts wrote a fix that the project's own tests accept
 and its commit message warns against ([upstream/README.md](upstream/README.md)).
 

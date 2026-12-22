@@ -1,9 +1,9 @@
 # Upstream bug tasks
 
-Real bug fixes from [osrg/gobgp](https://github.com/osrg/gobgp) (22 tasks), [coredns/coredns](https://github.com/coredns/coredns)
+Real bug fixes from [osrg/gobgp](https://github.com/osrg/gobgp) (25 tasks), [coredns/coredns](https://github.com/coredns/coredns)
 (34) and [vishvananda/netlink](https://github.com/vishvananda/netlink) (1), turned into tasks the way SWE-bench does it:
 the repo at the fix's parent (no history), a symptom report as the instruction, the fix's own tests as the
-hidden tests, and the fix as the reference solution. All fixes are from July to December 2026.
+hidden tests, and the fix as the reference solution. All fixes are from July to November 2026.
 
 Each candidate passed `tools/upstream_bugs.py mine`: the fix's tests compile on the parent (so the hidden
 tests need no API the agent can't guess), at least one fails there, and all pass on the fix.
