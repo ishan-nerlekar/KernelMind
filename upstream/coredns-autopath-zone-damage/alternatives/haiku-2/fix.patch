@@ -1,0 +1,30 @@
+diff --git a/plugin/autopath/cname.go b/plugin/autopath/cname.go
+index 3b2c60f..0741986 100644
+--- a/plugin/autopath/cname.go
++++ b/plugin/autopath/cname.go
+@@ -8,17 +8,21 @@ import (
+ 
+ // cnamer will prefix the answer section with a cname that points from original qname to the
+ // name of the first RR. It will also update the question section and put original in there.
++//
++// The answer section may share its backing array with the zone data (the file plugin hands
++// out the stored slices), so it must never be modified in place. A new slice is built instead.
+ func cnamer(m *dns.Msg, original string) {
+ 	for _, a := range m.Answer {
+ 		if strings.EqualFold(original, a.Header().Name) {
+ 			continue
+ 		}
+-		m.Answer = append(m.Answer, nil)
+-		copy(m.Answer[1:], m.Answer)
+-		m.Answer[0] = &dns.CNAME{
++		answer := make([]dns.RR, 0, len(m.Answer)+1)
++		answer = append(answer, &dns.CNAME{
+ 			Hdr:    dns.RR_Header{Name: original, Rrtype: dns.TypeCNAME, Class: dns.ClassINET, Ttl: a.Header().Ttl},
+ 			Target: a.Header().Name,
+-		}
++		})
++		answer = append(answer, m.Answer...)
++		m.Answer = answer
+ 		break
+ 	}
+ 	m.Question[0].Name = original

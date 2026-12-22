@@ -1,0 +1,4 @@
+TestKubernetesAXFR
+TestKubernetesAXFRMultipleNSAddrs
+TestKubernetesIXFRFallback
+TestKubernetesMultiClusterAXFR

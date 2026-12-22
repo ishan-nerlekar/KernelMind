@@ -1,0 +1,30 @@
+diff --git a/plugin/cache/handler.go b/plugin/cache/handler.go
+index 643101e..0b08088 100644
+--- a/plugin/cache/handler.go
++++ b/plugin/cache/handler.go
+@@ -142,8 +142,9 @@ func (c *Cache) verifyWithTimeout(ctx context.Context, state request.Request, w
+ 		err  error
+ 	}
+ 	done := make(chan result, 1)
++	bgCtx := freshMetadataContext(ctx)
+ 	go func() {
+-		rc, re := c.doRefresh(ctx, state, cw)
++		rc, re := c.doRefresh(bgCtx, state, cw)
+ 		done <- result{rc, re}
+ 	}()
+ 	timer := time.NewTimer(c.verifyStaleTimeout)
+@@ -229,3 +230,14 @@ func (c *Cache) exists(name string, qtype, qclass uint16, do, cd bool) *item {
+ 	}
+ 	return nil
+ }
++// freshMetadataContext returns a copy of the request's metadata map to avoid concurrent writes.
++func freshMetadataContext(ctx context.Context) context.Context {
++    if orig := metadata.ValueFuncs(ctx); orig != nil {
++        newctx := metadata.ContextWithMetadata(ctx)
++        for k, f := range orig {
++            metadata.SetValueFunc(newctx, k, f)
++        }
++        return newctx
++    }
++    return ctx
++}

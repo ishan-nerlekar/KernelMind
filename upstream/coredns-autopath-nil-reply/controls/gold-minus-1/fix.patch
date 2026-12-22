@@ -1,0 +1,11 @@
+--- a/plugin/autopath/autopath.go
++++ b/plugin/autopath/autopath.go
+@@ -135,7 +135,7 @@
+ 		autoPathCount.WithLabelValues(metrics.WithServer(ctx)).Add(1)
+ 		return rcode, err
+ 	}
+-	if plugin.ClientWrite(firstRcode) {
++	if plugin.ClientWrite(firstRcode) && firstReply != nil {
+ 		w.WriteMsg(firstReply)
+ 	}
+ 	return firstRcode, firstErr

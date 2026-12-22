@@ -1,0 +1,56 @@
+--- a/plugin/cache/cache.go
++++ b/plugin/cache/cache.go
+@@ -5,6 +5,7 @@
+ 	"encoding/binary"
+ 	"hash/fnv"
+ 	"net"
++	"strings"
+ 	"time"
+ 
+ 	"github.com/coredns/coredns/plugin"
+@@ -94,8 +95,45 @@
+ 	if t == response.NameError && !hasSOA(m) {
+ 		return false, 0
+ 	}
++	if t == response.NoError && !hasSOA(m) && len(m.Answer) > 0 && !answersQuestion(m) {
++		return false, 0
++	}
+ 
+ 	return true, hash(qname, m.Question[0].Qtype, m.Question[0].Qclass, do, cd)
++}
++
++// answersQuestion reports whether the answer holds a record of the queried type at the end of the CNAME chain that
++// starts at the question. A chain that loops or forks has no end and answers nothing.
++func answersQuestion(m *dns.Msg) bool {
++	q := m.Question[0]
++	if q.Qtype == dns.TypeANY {
++		return true
++	}
++	next, forks := map[string]string{}, map[string]bool{}
++	for _, rr := range m.Answer {
++		if c, ok := rr.(*dns.CNAME); ok {
++			owner, target := strings.ToLower(c.Hdr.Name), strings.ToLower(c.Target)
++			if old, seen := next[owner]; seen && old != target {
++				forks[owner] = true
++			}
++			next[owner] = target
++		}
++	}
++	name := strings.ToLower(q.Name)
++	if q.Qtype != dns.TypeCNAME {
++		for hops := 0; next[name] != ""; hops++ {
++			if forks[name] || hops > len(next) {
++				return false
++			}
++			name = next[name]
++		}
++	}
++	for _, rr := range m.Answer {
++		if rr.Header().Rrtype == q.Qtype && strings.ToLower(rr.Header().Name) == name {
++			return true
++		}
++	}
++	return false
+ }
+ 
+ func hasSOA(m *dns.Msg) bool {

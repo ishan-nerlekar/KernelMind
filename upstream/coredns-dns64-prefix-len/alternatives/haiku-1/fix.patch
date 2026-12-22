@@ -1,0 +1,16 @@
+diff --git a/plugin/dns64/setup.go b/plugin/dns64/setup.go
+index 5e06187..30e02ee 100644
+--- a/plugin/dns64/setup.go
++++ b/plugin/dns64/setup.go
+@@ -84,7 +84,10 @@ func parsePrefix(c *caddy.Controller, addr string) (*net.IPNet, error) {
+ 	if total != 128 {
+ 		return nil, c.Errf("invalid netmask %d IPv6 address: %q", total, pref)
+ 	}
+-	if n%8 != 0 || n < 32 || n > 96 {
++	// RFC 6052 defines only these prefix lengths.
++	switch n {
++	case 32, 40, 48, 56, 64, 96:
++	default:
+ 		return nil, c.Errf("invalid prefix length %q", pref)
+ 	}
+ 

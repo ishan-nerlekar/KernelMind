@@ -1,0 +1,88 @@
+diff --git a/plugin/rewrite/reverter.go b/plugin/rewrite/reverter.go
+index 3204263..d317fb3 100644
+--- a/plugin/rewrite/reverter.go
++++ b/plugin/rewrite/reverter.go
+@@ -56,15 +56,58 @@ type ResponseReverter struct {
+ 	originalQuestion dns.Question
+ 	ResponseRules    ResponseRules
+ 	revertPolicy     RevertPolicy
++
++	// request is the request object that is rewritten in place by the rules.
++	// originalOpt is a deep copy of its EDNS0 OPT record as it was before the
++	// rewrite, so that it can be restored when reverting.
++	request     *dns.Msg
++	originalOpt *dns.OPT
+ }
+ 
+ // NewResponseReverter returns a pointer to a new ResponseReverter.
+ func NewResponseReverter(w dns.ResponseWriter, r *dns.Msg, policy RevertPolicy) *ResponseReverter {
+-	return &ResponseReverter{
++	rr := &ResponseReverter{
+ 		ResponseWriter:   w,
+ 		originalQuestion: r.Question[0],
+ 		revertPolicy:     policy,
+ 	}
++	if policy.DoRevert() {
++		rr.request = r
++		rr.originalOpt = copyOpt(r.IsEdns0())
++	}
++	return rr
++}
++
++// copyOpt returns a deep copy of the OPT record, or nil if o is nil.
++func copyOpt(o *dns.OPT) *dns.OPT {
++	if o == nil {
++		return nil
++	}
++	m := &dns.Msg{Extra: []dns.RR{o}}
++	return m.Copy().Extra[0].(*dns.OPT)
++}
++
++// restoreRequest undoes, on the request object, the EDNS0 OPT changes made by
++// the rewrite rules. The request is shared with the server's response writer
++// (which scrubs replies against it), so without this the rewritten EDNS0
++// options would leak into replies that do not carry an OPT record of their own.
++func (r *ResponseReverter) restoreRequest() {
++	if r.request == nil || len(r.ResponseRules) == 0 {
++		return
++	}
++	extra := r.request.Extra[:0:0]
++	replaced := false
++	for _, rr := range r.request.Extra {
++		if _, ok := rr.(*dns.OPT); !ok {
++			extra = append(extra, rr)
++			continue
++		}
++		if r.originalOpt != nil && !replaced {
++			extra = append(extra, copyOpt(r.originalOpt))
++			replaced = true
++		}
++	}
++	r.request.Extra = extra
+ }
+ 
+ // WriteMsg records the status code and calls the underlying ResponseWriter's WriteMsg method.
+@@ -72,6 +115,10 @@ func (r *ResponseReverter) WriteMsg(res1 *dns.Msg) error {
+ 	// Deep copy 'res' as to not (e.g). rewrite a message that's also stored in the cache.
+ 	res := res1.Copy()
+ 
++	// Restore the request before the response is written, as the response writer
++	// scrubs the reply against it.
++	r.restoreRequest()
++
+ 	if r.revertPolicy.DoQuestionRestore() {
+ 		if len(res.Question) == 0 {
+ 			res.Question = []dns.Question{r.originalQuestion}
+diff --git a/plugin/rewrite/rewrite.go b/plugin/rewrite/rewrite.go
+index 5320c5b..386bdbb 100644
+--- a/plugin/rewrite/rewrite.go
++++ b/plugin/rewrite/rewrite.go
+@@ -42,6 +42,8 @@ func (rw Rewrite) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Msg
+ 		rw.RevertPolicy = NewRevertPolicy(false, false)
+ 	}
+ 	wr := NewResponseReverter(w, r, rw.RevertPolicy)
++	// Undo the in-place EDNS0 changes on the request once we are done with it.
++	defer wr.restoreRequest()
+ 	state := request.Request{W: w, Req: r}
+ 
+ 	for _, rule := range rw.Rules {

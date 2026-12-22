@@ -1,0 +1,21 @@
+--- a/plugin/route53/route53.go
++++ b/plugin/route53/route53.go
+@@ -120,10 +120,15 @@
+ 	m.SetReply(r)
+ 	m.Authoritative = true
+ 	var result file.Result
++	h.zMu.RLock()
++	defer h.zMu.RUnlock()
+ 	for _, hostedZone := range z {
+-		h.zMu.RLock()
+-		m.Answer, m.Ns, m.Extra, result = hostedZone.z.Lookup(ctx, state, qname)
+-		h.zMu.RUnlock()
++		// Only the zone pointer itself needs to be guarded against a
++		// concurrent swap in updateZones; Lookup can run unlocked since it
++		// may block for a while resolving external names via upstream, and
++		// a panic inside it must not leave zMu permanently locked.
++		hz := hostedZone.z
++		m.Answer, m.Ns, m.Extra, result = hz.Lookup(ctx, state, qname)
+ 
+ 		// Take the answer if it's non-empty OR if there is another
+ 		// record type exists for this name (NODATA).

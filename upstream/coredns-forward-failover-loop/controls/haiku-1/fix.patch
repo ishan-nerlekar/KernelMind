@@ -1,0 +1,15 @@
+diff --git a/plugin/forward/forward.go b/plugin/forward/forward.go
+index f95c77b..3f2dfa5 100644
+--- a/plugin/forward/forward.go
++++ b/plugin/forward/forward.go
+@@ -239,7 +239,9 @@ func (f *Forward) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Msg
+ 		for _, failoverRcode := range f.failoverRcodes {
+ 			// if we match, we continue to the next upstream in the list
+ 			if failoverRcode == ret.Rcode {
+-				if fails < len(f.proxies) {
++				// Only try another upstream if there is one left in this round;
++				// otherwise each upstream has been tried once and we return the response.
++				if fails+1 < len(f.proxies) {
+ 					tryNext = true
+ 				}
+ 			}

@@ -1,0 +1,16 @@
+--- a/plugin/autopath/cname.go
++++ b/plugin/autopath/cname.go
+@@ -13,9 +13,10 @@
+ 		if strings.EqualFold(original, a.Header().Name) {
+ 			continue
+ 		}
+-		m.Answer = append(m.Answer, nil)
+-		copy(m.Answer[1:], m.Answer)
+-		m.Answer[0] = &dns.CNAME{
++		// Build a new slice: m.Answer may be owned by the next plugin (plugin/file answers
++		// straight out of the zone tree), so it must not be modified in place.
++		answer := make([]dns.RR, len(m.Answer)+1)
++		answer[0] = &dns.CNAME{
+ 			Hdr:    dns.RR_Header{Name: original, Rrtype: dns.TypeCNAME, Class: dns.ClassINET, Ttl: a.Header().Ttl},
+ 			Target: a.Header().Name,
+ 		}

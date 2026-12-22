@@ -1,11 +1,19 @@
+diff --git a/nl/nl_linux.go b/nl/nl_linux.go
+index 6f68f7d..0d631bd 100644
 --- a/nl/nl_linux.go
 +++ b/nl/nl_linux.go
-@@ -194,5 +194,8 @@
+@@ -193,8 +193,13 @@ func NewIfInfomsg(family int) *IfInfomsg {
+ 	}
  }
  
++// DeserializeIfInfomsg converts a byte slice to an *IfInfomsg.
++// It returns nil if the slice is shorter than the expected size. This protects callers from panics when the kernel sends truncated NLMSG messages (e.g., NLMSG_DONE or NLMSG_ERROR) that contain only a 4-byte payload.
  func DeserializeIfInfomsg(b []byte) *IfInfomsg {
-+	if len(b) < unix.SizeofIfInfomsg {
-+		return nil
-+	}
- 	return (*IfInfomsg)(unsafe.Pointer(&b[0:unix.SizeofIfInfomsg][0]))
+-	return (*IfInfomsg)(unsafe.Pointer(&b[0:unix.SizeofIfInfomsg][0]))
++    if len(b) < unix.SizeofIfInfomsg {
++        return nil
++    }
++    return (*IfInfomsg)(unsafe.Pointer(&b[0:unix.SizeofIfInfomsg][0]))
  }
+ 
+ func (msg *IfInfomsg) Serialize() []byte {

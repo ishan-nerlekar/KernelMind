@@ -1,0 +1,117 @@
+diff --git a/pkg/server/peer.go b/pkg/server/peer.go
+index 8e7626f..12d37db 100644
+--- a/pkg/server/peer.go
++++ b/pkg/server/peer.go
+@@ -738,57 +738,61 @@ func (peer *peer) loopCheckGlobals(clusterIDs map[netip.Addr]struct{}) loopCheck
+ // inner loop took a labelled continue, and the next check added to the caller
+ // would have had to remember the label.
+ func (peer *peer) detectsLoop(path *table.Path, g loopCheckGlobals) bool {
+-	// A withdrawal carries no attributes, so none of the checks below can fire.
+-	if path.IsWithdraw {
+-		return false
+-	}
+-
+-	conf := peer.fsm.pConf.ReadOnly()
+-
+-	// RFC4271 9.1.2 Phase 2: Route Selection
+-	//
+-	// If the AS_PATH attribute of a BGP route contains an AS loop, the BGP
+-	// route should be excluded from the Phase 2 decision function.
+-	//
+-	// RFC 5065 Section 4: a Confederation ID counts as our own AS.
+-	if aspath := path.GetAsPath(); aspath != nil {
+-		localAS := conf.Config.LocalAs
+-		allowOwnAS := int(conf.AsPathOptions.Config.AllowOwnAs)
+-		if hasOwnASLoop(localAS, allowOwnAS, aspath, g.confedID, g.confedEnabled) {
+-			return true
+-		}
+-	}
+-
+-	if conf.State.PeerType != oc.PEER_TYPE_INTERNAL {
+-		return false
+-	}
+-
+-	// RFC4456 8. Avoiding Routing Information Loops
+-	// A router that recognizes the ORIGINATOR_ID attribute SHOULD
+-	// ignore a route received with its BGP Identifier as the ORIGINATOR_ID.
+-	if path.GetOriginatorID() == g.routerID {
+-		peer.fsm.logger.Debug("Originator ID is mine, ignore",
+-			slog.String("OriginatorID", path.GetOriginatorID().String()),
+-			slog.String("Data", path.String()))
+-		return true
+-	}
+-
+-	if conf.RouteServer.Config.RouteServerClient {
+-		return false
+-	}
+-
+-	// RFC4456 8. Avoiding Routing Information Loops
+-	// If the local CLUSTER_ID is found in the CLUSTER_LIST, the advertisement received SHOULD be ignored.
+-	for _, clusterID := range path.GetClusterList() {
+-		if _, found := g.clusterIDs[clusterID]; found {
+-			peer.fsm.logger.Debug("cluster list path attribute has a local cluster id, ignore",
+-				slog.String("ClusterID", clusterID.String()),
+-				slog.String("Data", path.String()))
+-			return true
+-		}
+-	}
+-
+-	return false
++    // A withdrawal carries no attributes, so none of the checks below can fire.
++    if path.IsWithdraw {
++        return false
++    }
++
++    conf := peer.fsm.pConf.ReadOnly()
++
++    // RFC4271 9.1.2 Phase 2: Route Selection
++    //
++    // If the AS_PATH attribute of a BGP route contains an AS loop, the BGP
++    // route should be excluded from the Phase 2 decision function.
++    //
++    // RFC 5065 Section 4: a Confederation ID counts as our own AS.
++    if aspath := path.GetAsPath(); aspath != nil {
++        localAS := conf.Config.LocalAs
++        allowOwnAS := int(conf.AsPathOptions.Config.AllowOwnAs)
++        if hasOwnASLoop(localAS, allowOwnAS, aspath, g.confedID, g.confedEnabled) {
++            return true
++        }
++    }
++
++    // RFC4456 8. Avoiding Routing Information Loops
++    // A router that recognizes the ORIGINATOR_ID attribute SHOULD
++    // ignore a route received with its BGP Identifier as the ORIGINATOR_ID.
++    // This check applies to both iBGP and eBGP peers. Previously it was limited
++    // to internal peers, causing routes from an eBGP neighbor that shares the same
++    // router ID as another eBGP neighbor to be ignored when advertised to the
++    // second neighbor.
++    if path.GetOriginatorID() == g.routerID && path.GetOriginatorID().IsValid() {
++        peer.fsm.logger.Debug("Originator ID is mine, ignore",
++            slog.String("OriginatorID", path.GetOriginatorID().String()),
++            slog.String("Data", path.String()))
++        return true
++    }
++
++    if conf.State.PeerType != oc.PEER_TYPE_INTERNAL {
++        return false
++    }
++
++    if conf.RouteServer.Config.RouteServerClient {
++        return false
++    }
++
++    // RFC4456 8. Avoiding Routing Information Loops
++    // If the local CLUSTER_ID is found in the CLUSTER_LIST, the advertisement received SHOULD be ignored.
++    for _, clusterID := range path.GetClusterList() {
++        if _, found := g.clusterIDs[clusterID]; found {
++            peer.fsm.logger.Debug("cluster list path attribute has a local cluster id, ignore",
++                slog.String("ClusterID", clusterID.String()),
++                slog.String("Data", path.String()))
++            return true
++        }
++    }
++
++    return false
+ }
+ 
+ // hasOwnNexthop reports whether the next hop of the path is the local address

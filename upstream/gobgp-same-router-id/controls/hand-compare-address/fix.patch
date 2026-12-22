@@ -1,0 +1,11 @@
+--- a/pkg/server/peer.go
++++ b/pkg/server/peer.go
+@@ -609,7 +609,7 @@
+ 	// (whichever is not the new best path), we fail to send a withdraw towards
+ 	// B, and the route is "stuck".
+ 	// TODO: considerations for RFC6286
+-	if peer.routerID() != path.GetSource().ID {
++	if peer.routerID() != path.GetSource().ID || peer.ID() != path.GetSource().Address.String() {
+ 		return path
+ 	}
+ 

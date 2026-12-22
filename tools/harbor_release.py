@@ -46,9 +46,9 @@ def build() -> None:
     refs = "".join(f'\n[[tasks]]\nname = "kernelmind/{t.id}"\ndigest = "sha256:{"0" * 64}"\n' for t in tasks)
     (OUT / "dataset.toml").write_text(f'''[dataset]
 name = "{DATASET}"
-version = "0.1.0"
-description = "{len(tasks)} network debugging tasks: broken BGP labs and real GoBGP bugs, with graders checked against right and wrong fixes"
-keywords = ["networking", "bgp", "go", "debugging", "rl-environment"]
+version = "0.2.0"
+description = "{len(tasks)} network debugging tasks: broken BGP labs and real CoreDNS, GoBGP and netlink bugs, with graders checked against right and wrong fixes"
+keywords = ["networking", "bgp", "dns", "go", "debugging", "rl-environment"]
 [[dataset.authors]]
 name = "Ishan Nerlekar"
 {refs}''')

@@ -1,0 +1,10 @@
+--- a/plugin/dnstap/listener.go
++++ b/plugin/dnstap/listener.go
+@@ -186,7 +186,6 @@
+ 			} else {
+ 				if err := c.enc.flush(); err != nil {
+ 					l.removeClient(c)
+-					return
+ 				}
+ 			}
+ 		}

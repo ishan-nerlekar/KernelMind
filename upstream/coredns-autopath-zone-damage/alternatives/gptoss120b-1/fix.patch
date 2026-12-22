@@ -1,0 +1,68 @@
+diff --git a/plugin/autopath/cname.go b/plugin/autopath/cname.go
+index 3b2c60f..0bb513c 100644
+--- a/plugin/autopath/cname.go
++++ b/plugin/autopath/cname.go
+@@ -1,25 +1,46 @@
+ package autopath
+ 
+ import (
+-	"strings"
++    "strings"
+ 
+-	"github.com/miekg/dns"
++    "github.com/miekg/dns"
+ )
+ 
+-// cnamer will prefix the answer section with a cname that points from original qname to the
+-// name of the first RR. It will also update the question section and put original in there.
++// cnamer prefixes the answer section with a synthetic CNAME that points from the
++// original query name to the name of the first answer record. The original
++// implementation mutated the slice returned by the upstream plugin (e.g., the
++// file plugin). Because that slice is shared with the zone data, inserting the
++// CNAME altered the stored zone records – effectively corrupting the zone after
++// the first autopath lookup. To avoid this, we create a new answer slice that
++// copies the existing records, leaving the upstream data untouched.
+ func cnamer(m *dns.Msg, original string) {
+-	for _, a := range m.Answer {
+-		if strings.EqualFold(original, a.Header().Name) {
+-			continue
+-		}
+-		m.Answer = append(m.Answer, nil)
+-		copy(m.Answer[1:], m.Answer)
+-		m.Answer[0] = &dns.CNAME{
+-			Hdr:    dns.RR_Header{Name: original, Rrtype: dns.TypeCNAME, Class: dns.ClassINET, Ttl: a.Header().Ttl},
+-			Target: a.Header().Name,
+-		}
+-		break
+-	}
+-	m.Question[0].Name = original
++    // Find the first answer that is not already the original name; this
++    // determines the target of the synthetic CNAME and its TTL.
++    var target dns.RR
++    for _, a := range m.Answer {
++        if strings.EqualFold(original, a.Header().Name) {
++            continue
++        }
++        target = a
++        break
++    }
++
++    // If we didn't find a suitable target we simply update the question name.
++    if target == nil {
++        m.Question[0].Name = original
++        return
++    }
++
++    // Construct the CNAME record.
++    cname := &dns.CNAME{Hdr: dns.RR_Header{Name: original, Rrtype: dns.TypeCNAME, Class: dns.ClassINET, Ttl: target.Header().Ttl}, Target: target.Header().Name}
++
++    // Prepend the CNAME without mutating the original slice.
++    newAns := make([]dns.RR, 0, len(m.Answer)+1)
++    newAns = append(newAns, cname)
++    newAns = append(newAns, m.Answer...)
++    m.Answer = newAns
++
++    // Update the question section to the original name.
++    m.Question[0].Name = original
+ }
++

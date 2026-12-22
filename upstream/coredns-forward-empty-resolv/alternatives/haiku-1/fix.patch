@@ -1,0 +1,52 @@
+diff --git a/plugin/forward/resolve.go b/plugin/forward/resolve.go
+index f10e881..853ad1e 100644
+--- a/plugin/forward/resolve.go
++++ b/plugin/forward/resolve.go
+@@ -1,6 +1,7 @@
+ package forward
+ 
+ import (
++	"errors"
+ 	"fmt"
+ 	"net"
+ 	"strings"
+@@ -31,6 +32,7 @@ type toEntry struct {
+ // toEntries that preserves config ordering.
+ func classifyToAddrs(toAddrs []string) ([]toEntry, error) {
+ 	var entries []toEntry
++	var skippedErr error
+ 	for _, h := range toAddrs {
+ 		// Try HostPortOrFile first - this handles IPs and files
+ 		hosts, parseErr := parse.HostPortOrFile(h)
+@@ -39,9 +41,19 @@ func classifyToAddrs(toAddrs []string) ([]toEntry, error) {
+ 			continue
+ 		}
+ 
++		// An existing file without any nameserver lines is skipped so that
++		// the remaining upstreams are still used. If nothing is left at the
++		// end, the cause is reported below.
++		if errors.Is(parseErr, parse.ErrNoNameservers) {
++			if skippedErr == nil {
++				skippedErr = parseErr
++			}
++			continue
++		}
++
+ 		// Only fall through to hostname parsing if the error specifically
+-		// indicates the address is not an IP or file. Other errors (like
+-		// "no nameservers found" from file parsing) should be propagated.
++		// indicates the address is not an IP or file. Other errors
++		// should be propagated.
+ 		if !strings.Contains(parseErr.Error(), "not an IP address or file") {
+ 			return nil, parseErr
+ 		}
+@@ -53,6 +65,9 @@ func classifyToAddrs(toAddrs []string) ([]toEntry, error) {
+ 		}
+ 		entries = append(entries, toEntry{static: false, entry: entry})
+ 	}
++	if len(entries) == 0 && skippedErr != nil {
++		return nil, fmt.Errorf("no valid upstream addresses found: %w", skippedErr)
++	}
+ 	return entries, nil
+ }
+ 

@@ -1,0 +1,51 @@
+diff --git a/plugin/forward/forward.go b/plugin/forward/forward.go
+index f95c77b..a439933 100644
+--- a/plugin/forward/forward.go
++++ b/plugin/forward/forward.go
+@@ -135,8 +135,16 @@ func (f *Forward) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Msg
+ 	start := time.Now()
+ 	connectAttempts := uint32(0)
+ 
++	// failoverRet holds the last response that matched a failover rcode.
++	var failoverRet *dns.Msg
++
+ 	for time.Now().Before(deadline) && ctx.Err() == nil && (f.maxConnectAttempts == 0 || connectAttempts < f.maxConnectAttempts) {
+ 		if i >= len(list) {
++			// Once a failover rcode was received, every upstream has been
++			// tried at most once for this query; do not start a new pass.
++			if failoverRet != nil {
++				break
++			}
+ 			// reached the end of list, reset to begin
+ 			i = 0
+ 			fails = 0
+@@ -239,12 +247,15 @@ func (f *Forward) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Msg
+ 		for _, failoverRcode := range f.failoverRcodes {
+ 			// if we match, we continue to the next upstream in the list
+ 			if failoverRcode == ret.Rcode {
+-				if fails < len(f.proxies) {
++				// Only move forward within the current pass over the upstreams,
++				// so that each upstream is tried at most once per query.
++				if i < len(list) {
+ 					tryNext = true
+ 				}
+ 			}
+ 		}
+ 		if tryNext {
++			failoverRet = ret
+ 			fails++
+ 			continue
+ 		}
+@@ -270,6 +281,12 @@ func (f *Forward) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Msg
+ 		return 0, nil
+ 	}
+ 
++	if failoverRet != nil {
++		// All upstreams returned a failover rcode; return the last response.
++		w.WriteMsg(failoverRet)
++		return 0, nil
++	}
++
+ 	if upstreamErr != nil {
+ 		return dns.RcodeServerFailure, upstreamErr
+ 	}

@@ -1,0 +1,97 @@
+diff --git a/plugin/cache/cache.go b/plugin/cache/cache.go
+index 973d78e..6fa8ed3 100644
+--- a/plugin/cache/cache.go
++++ b/plugin/cache/cache.go
+@@ -57,7 +57,7 @@ type Cache struct {
+ 	now func() time.Time
+ }
+ 
+-// New returns an initialized Cache with default settings. It's up to the
++// New returns an initialized Cache with default settings. It\u0027s up to the
+ // caller to set the Next handler.
+ func New() *Cache {
+ 	return &Cache{
+@@ -78,7 +78,7 @@ func New() *Cache {
+ 	}
+ }
+ 
+-// key returns key under which we store the item, -1 will be returned if we don't store the message.
++// key returns key under which we store the item, -1 will be returned if we don\u0027t store the message.
+ // Currently we do not cache Truncated, errors zone transfers or dynamic update messages.
+ // qname holds the already lowercased qname.
+ func key(qname string, m *dns.Msg, t response.Type, do, cd bool) (bool, uint64) {
+@@ -95,6 +95,15 @@ func key(qname string, m *dns.Msg, t response.Type, do, cd bool) (bool, uint64)
+ 		return false, 0
+ 	}
+ 
++	// RFC 2308 section 5: a NODATA response without an SOA must not be cached.
++	// Typify may classify such a response as NoError (because it contains a CNAME
++	// chain but no final answer). Detect this scenario and refuse to cache.
++	if t == response.NoError {
++		if len(m.Question) > 0 && !hasRRType(m, m.Question[0].Qtype) && !hasSOA(m) {
++			return false, 0
++		}
++	}
++
+ 	return true, hash(qname, m.Question[0].Qtype, m.Question[0].Qclass, do, cd)
+ }
+ 
+@@ -107,6 +116,16 @@ func hasSOA(m *dns.Msg) bool {
+ 	return false
+ }
+ 
++// hasRRType reports whether the message contains an answer RR of the given type.
++func hasRRType(m *dns.Msg, typ uint16) bool {
++	for _, a := range m.Answer {
++		if a.Header().Rrtype == typ {
++			return true
++		}
++	}
++	return false
++}
++
+ var one = []byte("1")
+ var zero = []byte("0")
+ 
+@@ -156,12 +175,13 @@ type ResponseWriter struct {
+ 	wildcardFunc func() string // function to retrieve wildcard name that synthesized the result.
+ 
+ 	pexcept []string // positive zone exceptions
++
+ 	nexcept []string // negative zone exceptions
+ }
+ 
+ // prefetchAddr is the synthetic remote address for prefetch requests. There is
+ // no client connection, and per request.Proto the address type is what selects
+-// the response-size budget; TCP ensures upstream replies aren't truncated.
++// the response-size budget; TCP ensures upstream replies aren\u0027t truncated.
+ var prefetchAddr = &net.TCPAddr{}
+ 
+ // newPrefetchResponseWriter returns a ResponseWriter for prefetch requests.
+@@ -234,7 +254,7 @@ func (w *ResponseWriter) WriteMsg(res *dns.Msg) error {
+ 	res = res.Copy()
+ 	mt, _ := response.Typify(res, w.now().UTC())
+ 
+-	// key returns empty string for anything we don't want to cache.
++	// key returns empty string for anything we don\u0027t want to cache.
+ 	hasKey, key := key(w.state.Name(), res, mt, w.do, w.cd)
+ 
+ 	var duration time.Duration
+@@ -267,7 +287,7 @@ func (w *ResponseWriter) WriteMsg(res *dns.Msg) error {
+ 			cacheSize.WithLabelValues(w.server, Success, w.zonesMetricLabel, w.viewMetricLabel).Set(float64(w.pcache.Len()))
+ 			cacheSize.WithLabelValues(w.server, Denial, w.zonesMetricLabel, w.viewMetricLabel).Set(float64(w.ncache.Len()))
+ 		} else {
+-			// Don't log it, but increment counter
++			// Don\u0027t log it, but increment counter
+ 			cacheDrops.WithLabelValues(w.server, w.zonesMetricLabel, w.viewMetricLabel).Inc()
+ 		}
+ 	}
+@@ -314,7 +334,7 @@ func (w *ResponseWriter) set(m *dns.Msg, key uint64, mt response.Type, duration
+ 		}
+ 
+ 	case response.OtherError:
+-		// don't cache these
++		// don\u0027t cache these
+ 	default:
+ 		log.Warningf("Caching called with unknown classification: %d", mt)
+ 	}

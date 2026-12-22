@@ -1,0 +1,17 @@
+diff --git a/plugin/forward/forward.go b/plugin/forward/forward.go
+index bfe8107..e4a0594 100644
+--- a/plugin/forward/forward.go
++++ b/plugin/forward/forward.go
+@@ -126,6 +126,12 @@ func (f *Forward) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Msg
+ 		}
+ 	}
+ 
++	// A request that cannot be packed will fail the same way on every upstream and
++	// connection, so reject it up front instead of retrying it as an upstream failure.
++	if _, err := state.Req.Pack(); err != nil {
++		return dns.RcodeFormatError, err
++	}
++
+ 	fails := 0
+ 	failoverAttempts := 0
+ 	var span, child ot.Span

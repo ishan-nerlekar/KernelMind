@@ -1,0 +1,11 @@
+--- a/plugin/forward/setup.go
++++ b/plugin/forward/setup.go
+@@ -242,7 +242,7 @@
+ 		}
+ 
+ 		// Only set this for proxies that need it.
+-		if transports[i] == transport.TLS || transports[i] == transport.QUIC {
++		if transports[i] == transport.TLS || transports[i] == transport.HTTPS || transports[i] == transport.QUIC {
+ 			if tlsConfig, ok := perServerNameTlsConfig[tlsServerNames[i]]; ok {
+ 				f.proxies[i].SetTLSConfig(tlsConfig)
+ 			} else {

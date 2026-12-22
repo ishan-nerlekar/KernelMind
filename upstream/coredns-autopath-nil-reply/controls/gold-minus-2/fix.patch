@@ -1,0 +1,13 @@
+--- a/plugin/autopath/autopath.go
++++ b/plugin/autopath/autopath.go
+@@ -123,6 +123,10 @@
+ 			continue
+ 		}
+ 
++		if nw.Msg == nil {
++			continue
++		}
++
+ 		if nw.Msg.Rcode == dns.RcodeNameError {
+ 			continue
+ 		}

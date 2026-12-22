@@ -1,0 +1,20 @@
+diff --git a/plugin/route53/route53.go b/plugin/route53/route53.go
+index 4d31f7d..a8379fd 100644
+--- a/plugin/route53/route53.go
++++ b/plugin/route53/route53.go
+@@ -121,9 +121,14 @@ func (h *Route53) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Msg
+ 	m.Authoritative = true
+ 	var result file.Result
+ 	for _, hostedZone := range z {
++		// Only hold the read lock while fetching the zone pointer. The lookup
++		// may block on the upstream (CNAME targets outside the zone), and
++		// holding the lock across it would stall updateZones and every other
++		// query. Zones are never mutated once published, so this is safe.
+ 		h.zMu.RLock()
+-		m.Answer, m.Ns, m.Extra, result = hostedZone.z.Lookup(ctx, state, qname)
++		fz := hostedZone.z
+ 		h.zMu.RUnlock()
++		m.Answer, m.Ns, m.Extra, result = fz.Lookup(ctx, state, qname)
+ 
+ 		// Take the answer if it's non-empty OR if there is another
+ 		// record type exists for this name (NODATA).

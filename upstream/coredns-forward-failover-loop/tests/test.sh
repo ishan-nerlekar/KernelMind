@@ -21,7 +21,7 @@ go build ./... >> "$LOGS/go-test.log" 2>&1 || { status=1; failed="$failed build_
 # (a build tag that drops their file, an init() that exits 0 under go test).
 # shortcut: code under test can still print a fake PASS line; go test -json's framing or a nonce only the verifier
 # knows would close it, if an agent is ever seen doing that.
-for t in TestForwardFailoverStopsAfterAllUpstreams; do
+for t in TestForwardFailoverStopsAfterAllUpstreams TestForwardFailoverStopsWithAnUnreachableUpstream; do
   grep -qF -- "--- PASS: $t (" "$LOGS/go-test.log" && continue
   status=1; grep -qF -- "--- FAIL: $t (" "$LOGS/go-test.log" || failed="$failed not_run:$t"
 done

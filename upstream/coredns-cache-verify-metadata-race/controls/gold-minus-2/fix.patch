@@ -1,0 +1,13 @@
+--- a/plugin/cache/handler.go
++++ b/plugin/cache/handler.go
+@@ -142,6 +142,10 @@
+ 		err  error
+ 	}
+ 	done := make(chan result, 1)
++	refreshCtx := metadata.ContextWithMetadata(ctx)
++	for label, valueFunc := range metadata.ValueFuncs(ctx) {
++		metadata.SetValueFunc(refreshCtx, label, valueFunc)
++	}
+ 	go func() {
+ 		rc, re := c.doRefresh(ctx, state, cw)
+ 		done <- result{rc, re}

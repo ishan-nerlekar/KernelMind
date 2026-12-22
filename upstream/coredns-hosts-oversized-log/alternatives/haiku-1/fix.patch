@@ -1,0 +1,93 @@
+diff --git a/plugin/hosts/hostsfile.go b/plugin/hosts/hostsfile.go
+index 2835cf2..086aba0 100644
+--- a/plugin/hosts/hostsfile.go
++++ b/plugin/hosts/hostsfile.go
+@@ -9,6 +9,7 @@ package hosts
+ import (
+ 	"bufio"
+ 	"bytes"
++	"fmt"
+ 	"io"
+ 	"net"
+ 	"os"
+@@ -161,7 +162,7 @@ func (h *Hostsfile) initInline(inline []string) {
+ 		return
+ 	}
+ 
+-	h.inline = h.parse(strings.NewReader(strings.Join(inline, "\n")))
++	h.inline = h.parseSource(strings.NewReader(strings.Join(inline, "\n")), "Inline hosts entries")
+ }
+ 
+ // maxFieldSize bounds the memory used while assembling a single field that
+@@ -175,8 +176,14 @@ const maxFieldSize = 1024
+ // arrives, so a line of any length is handled with a fixed amount of memory
+ // and never aborts the parse of the entries that follow it.
+ func (h *Hostsfile) parse(r io.Reader) *Map {
++	return h.parseSource(r, fmt.Sprintf("Hosts file %q", h.path))
++}
++
++// parseSource is parse for a reader described by source, which names the
++// origin of the entries in log messages.
++func (h *Hostsfile) parseSource(r io.Reader, source string) *Map {
+ 	hmap := newMap()
+-	p := lineParser{h: h, hmap: hmap}
++	p := lineParser{h: h, hmap: hmap, source: source}
+ 
+ 	reader := bufio.NewReader(r)
+ 	for {
+@@ -198,11 +205,13 @@ func (h *Hostsfile) parse(r io.Reader) *Map {
+ // lineParser turns a stream of chunks into hosts file entries. It keeps only
+ // the current field, so its memory use does not grow with the line length.
+ type lineParser struct {
+-	h    *Hostsfile
+-	hmap *Map
++	h      *Hostsfile
++	hmap   *Map
++	source string // describes the input in log messages
+ 
+ 	field     []byte // the field being assembled, possibly spanning chunks
+ 	oversized bool   // the current field exceeded maxFieldSize and is dropped
++	line      int    // number of completed lines
+ 	index     int    // number of fields already seen on this line
+ 	comment   bool   // the rest of this line is a comment
+ 	addr      net.IP // address of the current line, nil if unusable
+@@ -221,6 +230,7 @@ func (p *lineParser) feed(chunk []byte, last bool) {
+ 		p.scan(chunk, last || p.comment)
+ 	}
+ 	if last {
++		p.line++
+ 		p.index, p.comment, p.addr = 0, false, nil
+ 	}
+ }
+@@ -279,6 +289,7 @@ func (p *lineParser) emit() {
+ 	if p.index == 1 {
+ 		// The first field is the address; without it the line is unusable.
+ 		if oversized {
++			p.logDropped("address", "the line")
+ 			return
+ 		}
+ 		p.addr = parseIP(string(field))
+@@ -292,12 +303,22 @@ func (p *lineParser) emit() {
+ 		}
+ 		return
+ 	}
+-	if p.addr == nil || oversized {
++	if p.addr == nil {
++		return
++	}
++	if oversized {
++		p.logDropped("name", "the name")
+ 		return
+ 	}
+ 	p.addName(string(field))
+ }
+ 
++// logDropped reports a field dropped for exceeding maxFieldSize. what names the
++// kind of field and action describes what is discarded.
++func (p *lineParser) logDropped(what, action string) {
++	log.Errorf("%s, line %d: %s longer than %d bytes, dropping %s", p.source, p.line+1, what, maxFieldSize, action)
++}
++
+ func (p *lineParser) addName(field string) {
+ 	name := plugin.Name(field).Normalize()
+ 	if !plugin.Zones(p.h.Origins).Contains(name) {

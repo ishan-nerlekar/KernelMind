@@ -1,0 +1,13 @@
+--- a/plugin/cache/handler.go
++++ b/plugin/cache/handler.go
+@@ -142,8 +142,9 @@
+ 		err  error
+ 	}
+ 	done := make(chan result, 1)
++	refreshCtx := context.Background()
+ 	go func() {
+-		rc, re := c.doRefresh(ctx, state, cw)
++		rc, re := c.doRefresh(refreshCtx, state, cw)
+ 		done <- result{rc, re}
+ 	}()
+ 	timer := time.NewTimer(c.verifyStaleTimeout)

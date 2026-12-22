@@ -1,0 +1,74 @@
+diff --git a/plugin/file/lookup.go b/plugin/file/lookup.go
+index 6dc2f9b..205983a 100644
+--- a/plugin/file/lookup.go
++++ b/plugin/file/lookup.go
+@@ -58,6 +58,10 @@ func (z *Zone) Lookup(ctx context.Context, state request.Request, qname string)
+ 		parts          string
+ 		i              int
+ 		elem, wildElem *tree.Elem
++		// wildName is the owner name of the closest wildcard that may synthesize the answer.
++		// It is set for both stored wildcards and wildcards that only exist as an
++		// empty non-terminal (in which case wildElem is nil).
++		wildName string
+ 	)
+ 
+ 	loop, _ := ctx.Value(dnsserver.LoopKey{}).(int)
+@@ -99,6 +103,12 @@ func (z *Zone) Lookup(ctx context.Context, state request.Request, qname string)
+ 			wildcard := replaceWithAsteriskLabel(parts)
+ 			if wild, found := tr.Search(wildcard); found {
+ 				wildElem = wild
++				wildName = wildcard
++			} else if wildcardIsENT(tr, wildcard) {
++				// The wildcard is an empty non-terminal (it has no records of its own, but
++				// names below it exist). Per RFC 4592 it is still a source of synthesis.
++				wildElem = nil
++				wildName = wildcard
+ 			}
+ 
+ 			// Keep on searching, because maybe we hit an empty-non-terminal (which aren't
+@@ -189,12 +199,24 @@ func (z *Zone) Lookup(ctx context.Context, state request.Request, qname string)
+ 	// Haven't found the original name.
+ 
+ 	// Found wildcard.
+-	if wildElem != nil && !closerENTExists(tr, qname, wildElem.Name()) {
++	if wildName != "" && !closerENTExists(tr, qname, wildName) {
+ 		// set metadata value for the wildcard record that synthesized the result
+ 		metadata.SetValueFunc(ctx, "zone/wildcard", func() string {
+-			return wildElem.Name()
++			return wildName
+ 		})
+ 
++		// Wildcard that only exists as an empty non-terminal: it has no records, so
++		// the name is NODATA for every type.
++		if wildElem == nil {
++			ret := ap.soa(do)
++			if do {
++				if deny, found := tr.Prev(qname); found {
++					ret = append(ret, typeFromElem(deny, dns.TypeNSEC, do)...)
++				}
++			}
++			return nil, ret, nil, NoData
++		}
++
+ 		if rrs := wildElem.TypeForWildcard(dns.TypeCNAME, qname); len(rrs) > 0 && qtype != dns.TypeCNAME {
+ 			ctx = context.WithValue(ctx, dnsserver.LoopKey{}, loop+1)
+ 			return z.externalLookup(ctx, state, tr, wildElem, rrs)
+@@ -274,6 +296,18 @@ Out:
+ 	return nil, ret, nil, rcode
+ }
+ 
++// wildcardIsENT reports whether wildcard (of the form "*.<parent>") is an empty
++// non-terminal, i.e. it is not stored in the tree itself but there are names below it.
++func wildcardIsENT(tr *tree.Tree, wildcard string) bool {
++	if wildcard == "" {
++		return false
++	}
++	if x, found := tr.Next(wildcard); found && dns.IsSubDomain(wildcard, x.Name()) {
++		return true
++	}
++	return false
++}
++
+ // closerENTExists reports whether there is an empty-non-terminal between the
+ // wildcard's parent and qname. Per RFC 4592, such an ENT is the closest
+ // encloser and the shallower wildcard does not apply to qname.

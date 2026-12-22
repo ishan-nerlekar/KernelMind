@@ -93,8 +93,7 @@ Reading the numbers:
   replies ran from 6% (Crusoe, 2,451 replies) to 29% (BaseTen, 267). A repeat should pin one provider.
 - The 11 remaining passes were read against upstream's fix. Several also edited unrelated files: three (dns64-nil-upstream,
   dns64-prefix-len, file-zero-soa-timers) made CoreDNS refuse a Corefile without read permission even as root, to satisfy a
-  test that only fails as root. They fix their bug and count as passes. Most CoreDNS tasks still have no alternatives
-  or controls.
+  test that only fails as root. They fix their bug and count as passes.
 
 ## Large changes (Dec 2026): size did not make them hard
 
@@ -182,8 +181,7 @@ Built by `tools/upstream_fixes.py` (`collect` → `verify` → `place`), every v
   - "gold minus block": upstream's fix with one change block put back (comment-only blocks skipped);
   - hand-written wrong fixes (`tools/upstream_controls.py`): right place, wrong rule.
 
-20 of 22 tasks have at least one alternative and three controls. Two have fewer: ext-community-dot (2) and
-same-router-id (1).
+21 of these 22 tasks have at least one alternative and three controls; ext-community-dot has two.
 
 What the check found, besides the 12 grader faults of the first screen:
 
@@ -191,7 +189,7 @@ What the check found, besides the 12 grader faults of the first screen:
 |---|---|---|
 | Wrong fix accepted (now caught) | roa-timer `hand-restart-timer`, Haiku's pass | Restarting the lifetime timer at every disconnect passed. Upstream's own commit says that lets a flapping session keep stale ROAs forever, and the report says so too. Haiku's fix did exactly this, so its pass was false. |
 | Wrong fix accepted (now caught) | rtc-duplicate `hand-withdraw-if-unknown-before` | Withdrew VPN routes when a membership another origin AS still holds was withdrawn; no test had two origin ASes. |
-| Accepted, unclear if wrong | same-router-id `hand-compare-address`, `hand-skip-ebgp` | Comparing neighbor addresses, or skipping the check for eBGP, passes even with every `TestFilterpath*` test. Whether either is observably wrong needs a parallel-session test. |
+| Wrong fix accepted (now caught) | same-router-id `hand-compare-address`, `hand-skip-ebgp` | Comparing neighbor addresses, or skipping the check for eBGP, passed every `TestFilterpath*` test. With two parallel sessions to one router, both treat it as two peers; our `TestFilterpathParallelSessionsAreOneSource` shows it. |
 | Accepted, not wrong | ext-community-dot `hand-first-dot-only`, `hand-asdot-only` | Escaping only some dots passes. For valid printed route targets no other value can match, so these are equivalent fixes, not grader holes. |
 | Part of upstream's fix no test checks | as4-path-merge, defined-set-replace, evpn-prefix-set, gr-rejected-withdraw, llgr-only-family, roa-timer, vpn-index-addpath | Reverting that block of the upstream fix still passes every test. roa-timer's (`client.timer = nil` on expiry) cannot change what a peer sees: ROAs only reach the table at End of Data, which clears the timer anyway. |
 
@@ -226,4 +224,36 @@ coredns-k8s-axfr-multi-ns the starter crashes the test binary (send on a closed 
 as `test_binary_failed`. Graded packages run in full (`go test ./plugin/<name>`), so a fix that breaks the plugin's
 other tests fails.
 
-Not yet done for these: alternatives and controls (after a cheap screen, for the tasks that survive it).
+### Both ways (Dec 2026)
+
+27 of these 35 now have at least one alternative and three controls, checked like the GoBGP tasks. Candidates were the fixes
+from the Haiku and gpt-oss-120b runs, upstream's fix with one block put back, and wrong fixes written by hand. Every passing
+agent fix, and every failing one kept as a control, was read before it was filed. That found faults in both directions:
+
+| Kind | Task | What was wrong | Now |
+|---|---|---|---|
+| Wrong fix accepted | cache-verify-coalesce | Both Haiku fixes also share the check when no verify timeout is set, so a second client gets the expired answer while the source is still being asked | `TestServeStaleVerifyWithoutTimeoutChecksBeforeServingStale` |
+| Wrong fix accepted | forward-failover-loop | A Haiku fix still loops until the timeout when one upstream is unreachable and the other answers SERVFAIL | `TestForwardFailoverStopsWithAnUnreachableUpstream` |
+| Wrong fix accepted | rewrite-edns0-revert | A reply loses the options the upstream put in it, such as an extended DNS error | `TestRewriteEDNS0RevertKeepsUpstreamOptions`; the report now says so |
+| Wrong fix accepted | file-closer-ent-wildcard, file-ent-wildcard | Hand-written fixes that look only one label up, or prefer a wildcard further away | one test each |
+| Wrong fix accepted | k8s-external-nil, transfer-empty-batch | Only one of four nil replies was tested; ending the transfer at an empty batch passed | one test each |
+| Correct fix rejected | forward-empty-resolv | Upstream's test wants no error from an internal function; both Haiku fixes report the right error there | the test gives the list a second upstream |
+| Correct fix rejected | forward-pack-error-retry | Upstream's test wants exactly one attempt; both Haiku fixes refuse the query before any, and the client sees the same | at most one attempt |
+| Report unclear | cache-soa-less-nodata | The tests include looping and forked CNAME chains, which our report did not mention | the report says so |
+
+The other 8 stay out of the Harbor release. Six are a one-place nil or length check or a one-line setting, where three *plausible* wrong fixes do
+not exist and padding the list would prove nothing; auto-dup-origin-warning has one control, auto-first-file none.
+The same holds for ext-community-dot and the three large GoBGP tasks, so 48 of the 60 tasks here are released.
+
+### Claude Haiku 5.5 on these
+
+Two attempts on each of the 35 tasks ($0.46), graded again with the graders above:
+
+| | Attempts |
+|---|---|
+| Pass | 62 of 66 |
+| Fail | 4: cache-verify-coalesce (both), forward-failover-loop, cache-soa-less-nodata |
+| Not counted | 2 where our report was unclear (rewrite-edns0-revert, cache-soa-less-nodata), 2 that never started (cache-no-question: the image did not build) |
+
+Three of the four fails passed every test that came with the fix. So these tasks are easy for Haiku, and useful for smaller models:
+gpt-oss-120b solved 10 of the 34 CoreDNS tasks.

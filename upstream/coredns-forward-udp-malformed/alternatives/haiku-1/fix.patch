@@ -1,0 +1,27 @@
+diff --git a/plugin/pkg/proxy/connect.go b/plugin/pkg/proxy/connect.go
+index b4f06c6..387bdf4 100644
+--- a/plugin/pkg/proxy/connect.go
++++ b/plugin/pkg/proxy/connect.go
+@@ -182,11 +182,21 @@ func (p *Proxy) lookupDNS(_ctx context.Context, state request.Request, opts Opti
+ 	}
+ 
+ 	var ret *dns.Msg
++	isUDP := p.transport.transportTypeFromConn(pc) == typeUDP
+ 	pc.c.SetReadDeadline(time.Now().Add(p.readTimeout))
+ 	for {
+ 		ret, err = pc.c.ReadMsg()
+ 		if err != nil {
+-			if ret != nil && (state.Req.Id == ret.Id) && p.transport.transportTypeFromConn(pc) == typeUDP && shouldTruncateResponse(err) {
++			// For UDP, ignore datagrams that are too short to be a DNS message, or that fail to
++			// unpack and carry a different message ID (stray or spoofed packets). Keep waiting
++			// for the real reply until the read deadline.
++			if isUDP && errors.Is(err, dns.ErrShortRead) {
++				continue
++			}
++			if isUDP && ret != nil && ret.Id != state.Req.Id {
++				continue
++			}
++			if ret != nil && (state.Req.Id == ret.Id) && isUDP && shouldTruncateResponse(err) {
+ 				// For UDP, if the error is an overflow, we probably have an upstream misbehaving in some way.
+ 				// (e.g. sending >512 byte responses without an eDNS0 OPT RR).
+ 				// Instead of returning an error, return an empty response with TC bit set. This will make the

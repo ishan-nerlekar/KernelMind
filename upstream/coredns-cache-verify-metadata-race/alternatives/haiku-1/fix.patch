@@ -1,0 +1,49 @@
+diff --git a/plugin/cache/handler.go b/plugin/cache/handler.go
+index 643101e..5811dbe 100644
+--- a/plugin/cache/handler.go
++++ b/plugin/cache/handler.go
+@@ -56,8 +56,14 @@ func (c *Cache) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Msg)
+ 				if cw.refreshed {
+ 					return ret, err
+ 				}
+-			} else if served, ret, err := c.verifyWithTimeout(ctx, state, w, cw, r, do, ad); served {
+-				return ret, err
++			} else {
++				// The verification runs in a background goroutine, so it must not share the
++				// request's metadata map with the foreground request (concurrent map writes).
++				// It gets a snapshot of the metadata instead.
++				vctx := metadata.ContextWithMetadataCopy(ctx)
++				if served, ret, err := c.verifyWithTimeout(vctx, state, w, cw, r, do, ad); served {
++					return ret, err
++				}
+ 			}
+ 		}
+ 
+diff --git a/plugin/metadata/metadata.go b/plugin/metadata/metadata.go
+index 58e5ce2..3ef731f 100644
+--- a/plugin/metadata/metadata.go
++++ b/plugin/metadata/metadata.go
+@@ -25,6 +25,23 @@ func ContextWithMetadata(ctx context.Context) context.Context {
+ 	return context.WithValue(ctx, key{}, md{})
+ }
+ 
++// ContextWithMetadataCopy returns a context that carries a new metadata map
++// holding a snapshot of the metadata values found in ctx. Writes to the returned
++// context's metadata do not affect the metadata of ctx, which makes it safe to
++// hand to a background goroutine that outlives the request. If ctx carries no
++// metadata, ctx is returned unchanged.
++func ContextWithMetadataCopy(ctx context.Context) context.Context {
++	src, ok := ctx.Value(key{}).(md)
++	if !ok {
++		return ctx
++	}
++	dst := make(md, len(src))
++	for k, f := range src {
++		dst[k] = f
++	}
++	return context.WithValue(ctx, key{}, dst)
++}
++
+ // ServeDNS implements the plugin.Handler interface.
+ func (m *Metadata) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Msg) (int, error) {
+ 	rcode, err := plugin.NextOrFailure(m.Name(), m.Next, ctx, w, r)

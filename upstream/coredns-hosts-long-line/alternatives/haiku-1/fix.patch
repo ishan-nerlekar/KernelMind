@@ -1,0 +1,35 @@
+diff --git a/plugin/hosts/hostsfile.go b/plugin/hosts/hostsfile.go
+index f3ef2cc..8ae88a6 100644
+--- a/plugin/hosts/hostsfile.go
++++ b/plugin/hosts/hostsfile.go
+@@ -17,8 +17,12 @@ import (
+ 	"time"
+ 
+ 	"github.com/coredns/coredns/plugin"
++	clog "github.com/coredns/coredns/plugin/pkg/log"
+ )
+ 
++// maxLineSize is the maximum length of a single hosts file line that will be read.
++const maxLineSize = 1024 * 1024
++
+ // parseIP calls discards any v6 zone info, before calling net.ParseIP.
+ func parseIP(addr string) net.IP {
+ 	if i := strings.Index(addr, "%"); i >= 0 {
+@@ -169,6 +173,7 @@ func (h *Hostsfile) parse(r io.Reader) *Map {
+ 	hmap := newMap()
+ 
+ 	scanner := bufio.NewScanner(r)
++	scanner.Buffer(make([]byte, 0, 64*1024), maxLineSize)
+ 	for scanner.Scan() {
+ 		line := scanner.Bytes()
+ 		if i := bytes.Index(line, []byte{'#'}); i >= 0 {
+@@ -220,6 +225,9 @@ func (h *Hostsfile) parse(r io.Reader) *Map {
+ 			hmap.addr[addr.String()] = append(hmap.addr[addr.String()], name)
+ 		}
+ 	}
++	if err := scanner.Err(); err != nil {
++		clog.Errorf("Failed to fully read hosts file, entries after the point of failure are ignored: %v", err)
++	}
+ 
+ 	return hmap
+ }

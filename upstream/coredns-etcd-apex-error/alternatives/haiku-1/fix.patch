@@ -1,0 +1,24 @@
+diff --git a/plugin/backend_lookup.go b/plugin/backend_lookup.go
+index e8fbc77..d64748c 100644
+--- a/plugin/backend_lookup.go
++++ b/plugin/backend_lookup.go
+@@ -523,12 +523,16 @@ func checkForApex(ctx context.Context, b ServiceBackend, zone string, state requ
+ 	state.Req.Question[0].Name = dnsutil.Join("apex.dns", zone)
+ 
+ 	services, err := b.Services(ctx, state, false, opt)
+-	if err == nil {
+-		state.Req.Question[0].Name = old
++
++	// Restore the original query name in all cases.
++	state.Req.Question[0].Name = old
++
++	// Only fall back to the zone root when the apex entry does not exist. Any
++	// other backend error (timeout, connection failure, ...) is returned as is.
++	if err == nil || !b.IsNameError(err) {
+ 		return services, err
+ 	}
+ 
+-	state.Req.Question[0].Name = old
+ 	return b.Services(ctx, state, false, opt)
+ }
+ 

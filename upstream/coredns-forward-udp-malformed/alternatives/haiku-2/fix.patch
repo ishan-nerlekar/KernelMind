@@ -1,0 +1,49 @@
+diff --git a/plugin/pkg/proxy/connect.go b/plugin/pkg/proxy/connect.go
+index b4f06c6..5af9e47 100644
+--- a/plugin/pkg/proxy/connect.go
++++ b/plugin/pkg/proxy/connect.go
+@@ -186,7 +186,8 @@ func (p *Proxy) lookupDNS(_ctx context.Context, state request.Request, opts Opti
+ 	for {
+ 		ret, err = pc.c.ReadMsg()
+ 		if err != nil {
+-			if ret != nil && (state.Req.Id == ret.Id) && p.transport.transportTypeFromConn(pc) == typeUDP && shouldTruncateResponse(err) {
++			isUDP := p.transport.transportTypeFromConn(pc) == typeUDP
++			if ret != nil && (state.Req.Id == ret.Id) && isUDP && shouldTruncateResponse(err) {
+ 				// For UDP, if the error is an overflow, we probably have an upstream misbehaving in some way.
+ 				// (e.g. sending >512 byte responses without an eDNS0 OPT RR).
+ 				// Instead of returning an error, return an empty response with TC bit set. This will make the
+@@ -198,6 +199,15 @@ func (p *Proxy) lookupDNS(_ctx context.Context, state request.Request, opts Opti
+ 				break
+ 			}
+ 
++			// For UDP, a datagram that cannot be parsed (too short, or otherwise
++			// malformed) is not a reply to our query and may be spoofed or
++			// corrupted. Ignore it and keep waiting for the real reply until the
++			// read deadline. Network errors and TSIG verification failures are
++			// still fatal.
++			if isUDP && isMalformedUDPDatagram(ret, err) {
++				continue
++			}
++
+ 			pc.c.Close() // not giving it back
+ 			if err == io.EOF && cached {
+ 				return nil, localAddr, proto, ErrCachedClosed
+@@ -303,6 +313,18 @@ func shouldTruncateResponse(err error) bool {
+ 	return false
+ }
+ 
++// isMalformedUDPDatagram reports whether a read error was caused by a UDP
++// datagram that could not be parsed as a DNS message, as opposed to a network
++// error or a TSIG verification failure on an otherwise valid message.
++func isMalformedUDPDatagram(ret *dns.Msg, err error) bool {
++	if errors.Is(err, dns.ErrShortRead) {
++		return true
++	}
++	// ReadMsg returns a non-nil message only when unpacking failed or TSIG
++	// verification failed. Unpack failures have no usable TSIG record.
++	return ret != nil && ret.IsTsig() == nil
++}
++
+ // Function to return an empty response with TC (truncated) bit set.
+ func truncateResponse(response *dns.Msg) *dns.Msg {
+ 	// Clear out Answer, Extra, and Ns sections

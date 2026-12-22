@@ -1,0 +1,24 @@
+diff --git a/plugin/file/secondary.go b/plugin/file/secondary.go
+index 6e710a3..3856422 100644
+--- a/plugin/file/secondary.go
++++ b/plugin/file/secondary.go
+@@ -26,8 +26,8 @@ func (z *Zone) TransferInWithRecords(t *transfer.Transfer, validate func([]dns.R
+ 	m := new(dns.Msg)
+ 	m.SetAxfr(z.origin)
+ 
+-	z1 := z.CopyWithoutApex()
+ 	var (
++		z1  *Zone
+ 		Err error
+ 		tr  string
+ 	)
+@@ -35,6 +35,9 @@ func (z *Zone) TransferInWithRecords(t *transfer.Transfer, validate func([]dns.R
+ 
+ Transfer:
+ 	for _, tr = range z.TransferFrom {
++		// Each primary's transfer starts from an empty zone so that records
++		// left over from a failed transfer do not leak into the zone.
++		z1 = z.CopyWithoutApex()
+ 		t := new(dns.Transfer)
+ 		c, err := t.In(m, tr)
+ 		if err != nil {

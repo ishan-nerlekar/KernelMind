@@ -1,0 +1,75 @@
+diff --git a/plugin/hosts/hostsfile.go b/plugin/hosts/hostsfile.go
+index 2835cf2..0bf871c 100644
+--- a/plugin/hosts/hostsfile.go
++++ b/plugin/hosts/hostsfile.go
+@@ -9,6 +9,7 @@ package hosts
+ import (
+ 	"bufio"
+ 	"bytes"
++	"fmt"
+ 	"io"
+ 	"net"
+ 	"os"
+@@ -161,7 +162,7 @@ func (h *Hostsfile) initInline(inline []string) {
+ 		return
+ 	}
+ 
+-	h.inline = h.parse(strings.NewReader(strings.Join(inline, "\n")))
++	h.inline = h.parseSource(strings.NewReader(strings.Join(inline, "\n")), "Inline hosts entries")
+ }
+ 
+ // maxFieldSize bounds the memory used while assembling a single field that
+@@ -175,8 +176,13 @@ const maxFieldSize = 1024
+ // arrives, so a line of any length is handled with a fixed amount of memory
+ // and never aborts the parse of the entries that follow it.
+ func (h *Hostsfile) parse(r io.Reader) *Map {
++	return h.parseSource(r, fmt.Sprintf("Hosts file %q", h.path))
++}
++
++// parseSource is parse with source naming the input in log messages.
++func (h *Hostsfile) parseSource(r io.Reader, source string) *Map {
+ 	hmap := newMap()
+-	p := lineParser{h: h, hmap: hmap}
++	p := lineParser{h: h, hmap: hmap, source: source, line: 1}
+ 
+ 	reader := bufio.NewReader(r)
+ 	for {
+@@ -201,6 +207,9 @@ type lineParser struct {
+ 	h    *Hostsfile
+ 	hmap *Map
+ 
++	source string // name of the input, used in log messages
++	line   int    // number of the line being parsed, starting at 1
++
+ 	field     []byte // the field being assembled, possibly spanning chunks
+ 	oversized bool   // the current field exceeded maxFieldSize and is dropped
+ 	index     int    // number of fields already seen on this line
+@@ -222,6 +231,7 @@ func (p *lineParser) feed(chunk []byte, last bool) {
+ 	}
+ 	if last {
+ 		p.index, p.comment, p.addr = 0, false, nil
++		p.line++
+ 	}
+ }
+ 
+@@ -279,6 +289,7 @@ func (p *lineParser) emit() {
+ 	if p.index == 1 {
+ 		// The first field is the address; without it the line is unusable.
+ 		if oversized {
++			log.Errorf("%s, line %d: address longer than %d bytes, dropping the line", p.source, p.line, maxFieldSize)
+ 			return
+ 		}
+ 		p.addr = parseIP(string(field))
+@@ -292,7 +303,11 @@ func (p *lineParser) emit() {
+ 		}
+ 		return
+ 	}
+-	if p.addr == nil || oversized {
++	if oversized {
++		log.Errorf("%s, line %d: name longer than %d bytes, dropping the name", p.source, p.line, maxFieldSize)
++		return
++	}
++	if p.addr == nil {
+ 		return
+ 	}
+ 	p.addName(string(field))

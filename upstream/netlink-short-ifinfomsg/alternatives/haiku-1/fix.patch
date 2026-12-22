@@ -1,0 +1,79 @@
+diff --git a/bridge_linux.go b/bridge_linux.go
+index dcfda8d..9e8742d 100644
+--- a/bridge_linux.go
++++ b/bridge_linux.go
+@@ -54,6 +54,9 @@ func (h *Handle) bridgeVlanTunnelShowBy(ifindex int32) ([]nl.TunnelInfo, error)
+ 	ret := make([]nl.TunnelInfo, 0)
+ 	for _, m := range msgs {
+ 		msg := nl.DeserializeIfInfomsg(m)
++		if msg == nil {
++			continue
++		}
+ 
+ 		if ifindex != 0 && msg.Index != ifindex {
+ 			continue
+@@ -158,6 +161,9 @@ func (h *Handle) BridgeVlanList() (map[int32][]*nl.BridgeVlanInfo, error) {
+ 	ret := make(map[int32][]*nl.BridgeVlanInfo)
+ 	for _, m := range msgs {
+ 		msg := nl.DeserializeIfInfomsg(m)
++		if msg == nil {
++			continue
++		}
+ 
+ 		attrs, err := nl.ParseRouteAttr(m[msg.Len():])
+ 		if err != nil {
+diff --git a/link_linux.go b/link_linux.go
+index 153f267..374733b 100644
+--- a/link_linux.go
++++ b/link_linux.go
+@@ -2152,6 +2152,9 @@ func execGetLink(req *nl.NetlinkRequest) (Link, error) {
+ // a link object.
+ func LinkDeserialize(hdr *unix.NlMsghdr, m []byte) (Link, error) {
+ 	msg := nl.DeserializeIfInfomsg(m)
++	if msg == nil {
++		return nil, fmt.Errorf("short ifinfomsg received (%d bytes)", len(m))
++	}
+ 
+ 	attrs, err := nl.ParseRouteAttr(m[msg.Len():])
+ 	if err != nil {
+@@ -2674,6 +2677,12 @@ func linkSubscribeAt(newNs, curNs netns.NsHandle, ch chan<- LinkUpdate, done <-c
+ 					continue
+ 				}
+ 				ifmsg := nl.DeserializeIfInfomsg(m.Data)
++				if ifmsg == nil {
++					if cberr != nil {
++						cberr(fmt.Errorf("short ifinfomsg received (%d bytes)", len(m.Data)))
++					}
++					continue
++				}
+ 				header := unix.NlMsghdr(m.Header)
+ 				link, err := LinkDeserialize(&header, m.Data)
+ 				if err != nil {
+diff --git a/nl/nl_linux.go b/nl/nl_linux.go
+index 6f68f7d..0b2d3e8 100644
+--- a/nl/nl_linux.go
++++ b/nl/nl_linux.go
+@@ -194,6 +194,9 @@ func NewIfInfomsg(family int) *IfInfomsg {
+ }
+ 
+ func DeserializeIfInfomsg(b []byte) *IfInfomsg {
++	if len(b) < unix.SizeofIfInfomsg {
++		return nil
++	}
+ 	return (*IfInfomsg)(unsafe.Pointer(&b[0:unix.SizeofIfInfomsg][0]))
+ }
+ 
+diff --git a/protinfo_linux.go b/protinfo_linux.go
+index 5ef19d6..41181f9 100644
+--- a/protinfo_linux.go
++++ b/protinfo_linux.go
+@@ -31,6 +31,9 @@ func (h *Handle) LinkGetProtinfo(link Link) (Protinfo, error) {
+ 
+ 	for _, m := range msgs {
+ 		ans := nl.DeserializeIfInfomsg(m)
++		if ans == nil {
++			continue
++		}
+ 		if int(ans.Index) != base.Index {
+ 			continue
+ 		}

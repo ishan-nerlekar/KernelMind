@@ -143,6 +143,15 @@ HIDDEN_EDITS = {
         "\t\t\tif tt.source == external {\n"
         "\t\t\t\tpaths := ProcessMessage(bgp.NewBGPUpdateMessage(nil, attrs, []bgp.PathNLRI{{NLRI: nlri}}), tt.source, time.Now(), false)\n"
         "\t\t\t\trequire.Len(t, paths, 1)\n\t\t\t\tpath = paths[0]\n\t\t\t}\n")],
+    # The upstream test asks an internal function to return no error for a list with nothing left. A fix that reports
+    # "no valid upstream addresses found" right there does what the report asks; give the list a second upstream.
+    "coredns-forward-empty-resolv": [("plugin/forward/resolve_test.go",
+        "\t\t\tinput:       []string{commentedResolv},\n\t\t\twantDynamic: 0,\n\t\t\twantStatic:  0,\n",
+        "\t\t\tinput:       []string{commentedResolv, \"127.0.0.1\"},\n\t\t\twantDynamic: 0,\n\t\t\twantStatic:  1,\n")],
+    # Upstream packs inside the first attempt; a fix that packs before any attempt answers the client the same.
+    "coredns-forward-pack-error-retry": [("plugin/forward/forward_test.go",
+        "\tif got := len(tracer.FinishedSpans()); got != 1 {\n\t\tt.Fatalf(\"expected one forwarding attempt, got %d\", got)",
+        "\tif got := len(tracer.FinishedSpans()); got > 1 {\n\t\tt.Fatalf(\"expected at most one forwarding attempt, got %d\", got)")],
 }
 # pkg/server's full suite takes over ten minutes; run only the fix's tests there.
 NAMED_ONLY = {"./pkg/server"}

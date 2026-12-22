@@ -1,0 +1,10 @@
+--- a/plugin/ready/ready.go
++++ b/plugin/ready/ready.go
+@@ -84,6 +84,7 @@
+ 	if !rd.done {
+ 		return nil
+ 	}
++	rd.done = false
+ 
+ 	uniqAddr.Unset(rd.Addr)
+ 

@@ -1,0 +1,26 @@
+diff --git a/plugin/autopath/autopath.go b/plugin/autopath/autopath.go
+index 59d0282..629bded 100644
+--- a/plugin/autopath/autopath.go
++++ b/plugin/autopath/autopath.go
+@@ -119,6 +119,12 @@ func (a *AutoPath) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Ms
+ 			firstErr = err
+ 		}
+ 
++		// A plugin may return success without writing a reply (e.g. acl's drop action).
++		// Such a search path element produced no reply and is skipped.
++		if nw.Msg == nil {
++			continue
++		}
++
+ 		if !plugin.ClientWrite(rcode) {
+ 			continue
+ 		}
+@@ -135,7 +141,7 @@ func (a *AutoPath) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Ms
+ 		autoPathCount.WithLabelValues(metrics.WithServer(ctx)).Add(1)
+ 		return rcode, err
+ 	}
+-	if plugin.ClientWrite(firstRcode) {
++	if firstReply != nil && plugin.ClientWrite(firstRcode) {
+ 		w.WriteMsg(firstReply)
+ 	}
+ 	return firstRcode, firstErr

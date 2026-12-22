@@ -1,0 +1,24 @@
+--- a/plugin/k8s_external/msg_to_dns.go
++++ b/plugin/k8s_external/msg_to_dns.go
+@@ -21,7 +21,7 @@
+ 		case dns.TypeCNAME:
+ 			rr := s.NewCNAME(state.QName(), s.Host)
+ 			records = append(records, rr)
+-			if resp, err := e.upstream.Lookup(ctx, state, dns.Fqdn(s.Host), dns.TypeA); err == nil {
++			if resp, err := e.upstream.Lookup(ctx, state, dns.Fqdn(s.Host), dns.TypeA); err == nil && resp != nil {
+ 				records = append(records, resp.Answer...)
+ 				if resp.Truncated {
+ 					truncated = true
+@@ -132,10 +132,10 @@
+ 				records = append(records, srv)
+ 			}
+ 			if ok := isDuplicate(dup, srv.Target, addr, 0); !ok {
+-				if resp, err := e.upstream.Lookup(ctx, state, addr, dns.TypeA); err == nil {
++				if resp, err := e.upstream.Lookup(ctx, state, addr, dns.TypeA); err == nil && resp != nil {
+ 					extra = append(extra, resp.Answer...)
+ 				}
+-				if resp, err := e.upstream.Lookup(ctx, state, addr, dns.TypeAAAA); err == nil {
++				if resp, err := e.upstream.Lookup(ctx, state, addr, dns.TypeAAAA); err == nil && resp != nil {
+ 					extra = append(extra, resp.Answer...)
+ 				}
+ 			}

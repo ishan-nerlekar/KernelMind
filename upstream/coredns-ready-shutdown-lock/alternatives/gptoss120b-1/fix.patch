@@ -1,0 +1,49 @@
+diff --git a/plugin/ready/ready.go b/plugin/ready/ready.go
+index 59b6137..d910371 100644
+--- a/plugin/ready/ready.go
++++ b/plugin/ready/ready.go
+@@ -78,20 +78,31 @@ func (rd *ready) onStartup() error {
+ 	return nil
+ }
+ 
++// onFinalShutdown gracefully shuts down the readiness HTTP server.
++// The original implementation held the plugin's mutex while calling
++// http.Server.Shutdown, which could dead‑lock with an in‑flight readiness
++// request (the request handler also locks the same mutex). The fix releases
++// the lock before invoking Shutdown, allowing the request to complete and
++// the server to shut down without hanging.
+ func (rd *ready) onFinalShutdown() error {
+-	rd.Lock()
+-	defer rd.Unlock()
+-	if !rd.done {
+-		return nil
+-	}
++    // Acquire lock to inspect and update state.
++    rd.Lock()
++    if !rd.done {
++        rd.Unlock()
++        return nil
++    }
++    // Mark not ready so new requests get a 503 immediately.
++    rd.done = false
++    srv := rd.srv
++    rd.Unlock()
+ 
+-	uniqAddr.Unset(rd.Addr)
++    // Unset the address registration – this does not need the lock.
++    uniqAddr.Unset(rd.Addr)
+ 
+-	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+-	defer cancel()
+-	if err := rd.srv.Shutdown(ctx); err != nil {
+-		log.Infof("Failed to stop ready http server: %s", err)
+-	}
+-	rd.done = false
+-	return nil
++    ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
++    defer cancel()
++    if err := srv.Shutdown(ctx); err != nil {
++        log.Infof("Failed to stop ready http server: %s", err)
++    }
++    return nil
+ }

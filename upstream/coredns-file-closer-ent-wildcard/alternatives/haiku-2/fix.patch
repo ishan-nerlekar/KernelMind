@@ -1,0 +1,21 @@
+diff --git a/plugin/file/lookup.go b/plugin/file/lookup.go
+index a3d1eca..dc8b3dc 100644
+--- a/plugin/file/lookup.go
++++ b/plugin/file/lookup.go
+@@ -92,6 +92,16 @@ func (z *Zone) Lookup(ctx context.Context, state request.Request, qname string)
+ 
+ 		elem, found = tr.Search(parts)
+ 		if !found {
++			// If parts is an empty-non-terminal (it has names below it, but is not stored
++			// in the tree itself), it is the closest encloser of qname. Per RFC 4592 section
++			// 2.2.1 a wildcard is only a source of synthesis when its parent is the closest
++			// encloser, so any wildcard recorded from a higher level is no longer valid.
++			if next, ok := tr.Next(parts); ok && next.Name() != parts && dns.IsSubDomain(parts, next.Name()) {
++				wildElem = nil
++				i++
++				continue
++			}
++
+ 			// Apex will always be found, when we are here we can search for a wildcard
+ 			// and save the result of that search. So when nothing match, but we have a
+ 			// wildcard we should expand the wildcard.

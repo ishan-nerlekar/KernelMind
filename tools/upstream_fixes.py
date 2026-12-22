@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Prove each upstream task's grader both ways: correct fixes written differently pass, wrong-but-plausible ones fail.
 
-    python3 tools/upstream_fixes.py collect <runs-dir>   # candidate fixes into upstream/_work/<task>/
+    python3 tools/upstream_fixes.py collect <runs-dir> [task...]   # candidate fixes into upstream/_work/<task>/
     python3 tools/upstream_fixes.py verify [task...]      # run the verifier on each candidate (local, no Docker)
-    python3 tools/upstream_fixes.py place                 # passing → alternatives/, failing → controls/ (+ expect.txt)
+    python3 tools/upstream_fixes.py place [task...]       # passing → alternatives/, failing → controls/ (+ expect.txt)
 
 Candidates come from two places:
 - agent runs (results/<run-id>/<task>/attempt-N/agent.diff): only the changes to the repo's own non-test .go files are
@@ -32,8 +32,9 @@ SOLVE = '#!/usr/bin/env bash\n# Apply this fix.\nset -euo pipefail\ncd "${APP_DI
 MAX_MUTANTS = 6
 
 
-def tasks() -> list[Path]:
-    return sorted(p for p in TASKS.glob("*/") if (p / "task.toml").exists())
+def tasks(names: list[str]) -> list[Path]:
+    """The named tasks, or all of them."""
+    return sorted(p for p in TASKS.glob("*/") if (p / "task.toml").exists() and (not names or p.name in names))
 
 
 def source_only(diff: str, app: Path) -> str:
@@ -81,8 +82,8 @@ def gold_mutants(task: Path) -> list[tuple[str, str]]:
     return out
 
 
-def collect(runs: Path) -> None:
-    for task in tasks():
+def collect(runs: Path, names: list[str]) -> None:
+    for task in tasks(names):
         app = task / "environment" / "app"
         dst = WORK / task.name
         if dst.exists():
@@ -121,9 +122,7 @@ def run_verifier(task: Path, patch: Path | None) -> dict:
 
 
 def verify(names: list[str]) -> None:
-    for task in tasks():
-        if names and task.name not in names:
-            continue
+    for task in tasks(names):
         for p in sorted((WORK / task.name).glob("*.patch")):
             out = p.with_suffix(".json")
             if out.exists():
@@ -133,9 +132,9 @@ def verify(names: list[str]) -> None:
             print(task.name, p.stem, "PASS" if v["passed"] else f"fail {v['failed'][:3]}" if v["applied"] else "does not apply", flush=True)
 
 
-def place() -> None:
+def place(names: list[str]) -> None:
     report = []
-    for task in tasks():
+    for task in tasks(names):
         for kind in ("alternatives", "controls"):
             for d in (task / kind).glob("*/"):
                 shutil.rmtree(d)
@@ -170,11 +169,11 @@ def place() -> None:
 
 def main() -> None:
     if len(sys.argv) >= 3 and sys.argv[1] == "collect":
-        return collect(Path(sys.argv[2]).resolve())
+        return collect(Path(sys.argv[2]).resolve(), sys.argv[3:])
     if len(sys.argv) >= 2 and sys.argv[1] == "verify":
         return verify(sys.argv[2:])
-    if len(sys.argv) == 2 and sys.argv[1] == "place":
-        return place()
+    if len(sys.argv) >= 2 and sys.argv[1] == "place":
+        return place(sys.argv[2:])
     raise SystemExit(__doc__)
 
 

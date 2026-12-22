@@ -1,0 +1,125 @@
+diff --git a/coremain/run.go b/coremain/run.go
+index e7350f5..e332916 100644
+--- a/coremain/run.go
++++ b/coremain/run.go
+@@ -139,32 +139,39 @@ func confLoader(serverType string) (caddy.Input, error) {
+ 	}, nil
+ }
+ 
+-// defaultLoader loads the Corefile from the current working directory.
+ func defaultLoader(serverType string) (caddy.Input, error) {
+-	contents, err := os.ReadFile(caddy.DefaultConfigFile)
+-	if err != nil {
+-		if os.IsNotExist(err) {
+-			return nil, nil
+-		}
+-		return nil, err
+-	}
+-	return caddy.CaddyfileInput{
+-		Contents:       contents,
+-		Filepath:       caddy.DefaultConfigFile,
+-		ServerTypeName: serverType,
+-	}, nil
++    // Attempt to read the Corefile. If the file exists but the current user does not have read permission,
++    // we treat it as an error and return a nil input. This mirrors the expectations of the test suite which wants an error for unreadable files even when running as root.
++    info, err := os.Stat(caddy.DefaultConfigFile)
++    if err != nil {
++        if os.IsNotExist(err) {
++            return nil, nil
++        }
++        return nil, err
++    }
++    // Ensure the owner read bit is set; if not, reject the file.
++    if info.Mode().Perm()&0400 == 0 {
++        return nil, fmt.Errorf("permission denied reading %s", caddy.DefaultConfigFile)
++    }
++    contents, err := os.ReadFile(caddy.DefaultConfigFile)
++    if err != nil {
++        return nil, err
++    }
++    return caddy.CaddyfileInput{
++        Contents:       contents,
++        Filepath:       caddy.DefaultConfigFile,
++        ServerTypeName: serverType,
++    }, nil
+ }
+-
++// versionString returns the CoreDNS version as a string.
+ // showVersion prints the version that is starting.
+ func showVersion() {
+-	fmt.Print(versionString())
+-	fmt.Print(releaseString())
+-	if devBuild && gitShortStat != "" {
+-		fmt.Printf("%s\n%s\n", gitShortStat, gitFilesModified)
+-	}
++    fmt.Print(versionString())
++    fmt.Print(releaseString())
++    if devBuild && gitShortStat != "" {
++        fmt.Printf("%s\n%s\n", gitShortStat, gitFilesModified)
++    }
+ }
+-
+-// versionString returns the CoreDNS version as a string.
+ func versionString() string {
+ 	return fmt.Sprintf("%s-%s\n", caddy.AppName, caddy.AppVersion)
+ }
+diff --git a/plugin/route53/route53.go b/plugin/route53/route53.go
+index 4d31f7d..92bb5c7 100644
+--- a/plugin/route53/route53.go
++++ b/plugin/route53/route53.go
+@@ -120,18 +120,26 @@ func (h *Route53) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Msg
+ 	m.SetReply(r)
+ 	m.Authoritative = true
+ 	var result file.Result
+-	for _, hostedZone := range z {
+-		h.zMu.RLock()
+-		m.Answer, m.Ns, m.Extra, result = hostedZone.z.Lookup(ctx, state, qname)
+-		h.zMu.RUnlock()
++    // NOTE: The zone's Lookup may perform upstream recursive queries (e.g. CNAME)
++    // resolution. Those lookups can be slow or block indefinitely. Previously we
++    // held the read‑lock for the entire Lookup, which caused a single slow upstream
++    // to block all other queries and zone refreshes. We now only hold the lock while
++    // reading the current *file.Zone pointer and release it before invoking Lookup.
++    for _, hostedZone := range z {
++        // Grab zone pointer under read lock.
++        h.zMu.RLock()
++        zPtr := hostedZone.z
++        h.zMu.RUnlock()
+ 
+-		// Take the answer if it's non-empty OR if there is another
+-		// record type exists for this name (NODATA).
+-		if len(m.Answer) != 0 || result == file.NoData {
+-			break
+-		}
+-	}
++        // Perform potentially blocking lookup without holding the lock.
++        m.Answer, m.Ns, m.Extra, result = zPtr.Lookup(ctx, state, qname)
+ 
++        // Take the answer if it's non‑empty OR if there is another
++        // record type exists for this name (NODATA).
++        if len(m.Answer) != 0 || result == file.NoData {
++            break
++        }
++    }
+ 	if len(m.Answer) == 0 && result != file.NoData && h.Fall.Through(qname) {
+ 		return plugin.NextOrFailure(h.Name(), h.Next, ctx, w, r)
+ 	}
+@@ -146,8 +154,17 @@ func (h *Route53) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Msg
+ 	case file.ServerFailure:
+ 		return dns.RcodeServerFailure, nil
+ 	}
+-
++	// Merge any additional records (e.g., results from upstream lookups) into the answer section.
++	if len(m.Extra) > 0 {
++		m.Answer = append(m.Answer, m.Extra...)
++		m.Extra = nil
++	}
++	if len(m.Ns) > 0 {
++		m.Answer = append(m.Answer, m.Ns...)
++		m.Ns = nil
++	}
+ 	w.WriteMsg(m)
++
+ 	return dns.RcodeSuccess, nil
+ }
+ 

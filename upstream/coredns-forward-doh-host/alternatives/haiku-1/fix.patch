@@ -1,0 +1,14 @@
+diff --git a/plugin/forward/setup.go b/plugin/forward/setup.go
+index e07bdef..ef7e2ca 100644
+--- a/plugin/forward/setup.go
++++ b/plugin/forward/setup.go
+@@ -239,6 +239,9 @@ func parseStanza(c *caddy.Controller) (*Forward, error) {
+ 			f.proxies[i].SetHTTPClient(&c)
+ 			f.proxies[i].SetTLSConfig(f.tlsConfig)
+ 			f.proxies[i].SetDOHRequestOptions(f.dohMethod)
++			if f.tlsServerName != "" {
++				f.proxies[i].SetDOHHost(f.tlsServerName)
++			}
+ 		}
+ 
+ 		// Only set this for proxies that need it.

@@ -1,0 +1,32 @@
+diff --git a/plugin/hosts/hostsfile.go b/plugin/hosts/hostsfile.go
+index f3ef2cc..7676b56 100644
+--- a/plugin/hosts/hostsfile.go
++++ b/plugin/hosts/hostsfile.go
+@@ -164,11 +164,17 @@ func (h *Hostsfile) initInline(inline []string) {
+ 	h.inline = h.parse(strings.NewReader(strings.Join(inline, "\n")))
+ }
+ 
++// maxHostsLineSize is the maximum length of a single line in a hosts file.
++const maxHostsLineSize = 1024 * 1024
++
+ // Parse reads the hostsfile and populates the byName and addr maps.
+ func (h *Hostsfile) parse(r io.Reader) *Map {
+ 	hmap := newMap()
+ 
+ 	scanner := bufio.NewScanner(r)
++	// Allow lines of up to 1 MiB; the default limit of 64 KiB would silently
++	// stop parsing at the first longer line.
++	scanner.Buffer(make([]byte, 0, 64*1024), maxHostsLineSize)
+ 	for scanner.Scan() {
+ 		line := scanner.Bytes()
+ 		if i := bytes.Index(line, []byte{'#'}); i >= 0 {
+@@ -220,6 +226,9 @@ func (h *Hostsfile) parse(r io.Reader) *Map {
+ 			hmap.addr[addr.String()] = append(hmap.addr[addr.String()], name)
+ 		}
+ 	}
++	if err := scanner.Err(); err != nil {
++		log.Errorf("Failed to read hosts file, remaining entries ignored: %v", err)
++	}
+ 
+ 	return hmap
+ }

@@ -1,0 +1,13 @@
+--- a/plugin/forward/resolve.go
++++ b/plugin/forward/resolve.go
+@@ -42,6 +42,10 @@
+ 		// Only fall through to hostname parsing if the error specifically
+ 		// indicates the address is not an IP or file. Other errors (like
+ 		// "no nameservers found" from file parsing) should be propagated.
++		if strings.Contains(parseErr.Error(), "no nameservers found") {
++			log.Warningf("No nameservers in %q, skipping it", h)
++			continue
++		}
+ 		if !strings.Contains(parseErr.Error(), "not an IP address or file") {
+ 			return nil, parseErr
+ 		}

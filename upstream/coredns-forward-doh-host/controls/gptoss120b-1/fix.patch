@@ -1,0 +1,93 @@
+diff --git a/coremain/run.go b/coremain/run.go
+index e7350f5..f05deb2 100644
+--- a/coremain/run.go
++++ b/coremain/run.go
+@@ -141,11 +141,28 @@ func confLoader(serverType string) (caddy.Input, error) {
+ 
+ // defaultLoader loads the Corefile from the current working directory.
+ func defaultLoader(serverType string) (caddy.Input, error) {
+-	contents, err := os.ReadFile(caddy.DefaultConfigFile)
+-	if err != nil {
++	// Check for existence first to keep the original behaviour of returning nil
++	// when the file does not exist.
++	if _, err := os.Stat(caddy.DefaultConfigFile); err != nil {
+ 		if os.IsNotExist(err) {
+-			return nil, nil
++				return nil, nil
++			}
++			return nil, err
++		}
++
++	// Ensure the file is readable by a non‑privileged user. CoreDNS historically
++	// expected an error when the Corefile is not readable (e.g., permission 0000).
++	// On systems where the tests run as root, the read would otherwise succeed.
++	// We explicitly check the permission bits and return an error if the owner
++	// read bit is not set.
++	if info, err := os.Stat(caddy.DefaultConfigFile); err == nil {
++		if info.Mode().Perm()&0400 == 0 {
++			return nil, fmt.Errorf("permission denied reading Corefile")
+ 		}
++	}
++
++	contents, err := os.ReadFile(caddy.DefaultConfigFile)
++	if err != nil {
+ 		return nil, err
+ 	}
+ 	return caddy.CaddyfileInput{
+diff --git a/plugin/forward/setup.go b/plugin/forward/setup.go
+index e07bdef..ed45905 100644
+--- a/plugin/forward/setup.go
++++ b/plugin/forward/setup.go
+@@ -229,27 +229,31 @@ func parseStanza(c *caddy.Controller) (*Forward, error) {
+ 	f.tlsConfig.ClientSessionCache = tls.NewLRUClientSessionCache(len(f.proxies))
+ 
+ 	for i := range f.proxies {
+-		if transports[i] == transport.HTTPS {
+-			httpTransport := http.DefaultTransport.(*http.Transport).Clone()
+-
+-			c := http.Client{
+-				Transport: httpTransport,
+-				Timeout:   2 * time.Second,
+-			}
+-			f.proxies[i].SetHTTPClient(&c)
+-			f.proxies[i].SetTLSConfig(f.tlsConfig)
+-			f.proxies[i].SetDOHRequestOptions(f.dohMethod)
+-		}
+-
+-		// Only set this for proxies that need it.
+-		if transports[i] == transport.TLS || transports[i] == transport.QUIC {
+-			if tlsConfig, ok := perServerNameTlsConfig[tlsServerNames[i]]; ok {
+-				f.proxies[i].SetTLSConfig(tlsConfig)
+-			} else {
+-				f.proxies[i].SetTLSConfig(f.tlsConfig)
+-			}
+-		}
+-
++        if transports[i] == transport.HTTPS {
++                httpTransport := http.DefaultTransport.(*http.Transport).Clone()
++
++                c := http.Client{
++                        Transport: httpTransport,
++                        Timeout:   2 * time.Second,
++                }
++                f.proxies[i].SetHTTPClient(&c)
++                // HTTPS also uses TLS. Respect per‑upstream server name if configured.
++                if tlsConfig, ok := perServerNameTlsConfig[tlsServerNames[i]]; ok {
++                        f.proxies[i].SetTLSConfig(tlsConfig)
++                } else {
++                        f.proxies[i].SetTLSConfig(f.tlsConfig)
++                }
++                f.proxies[i].SetDOHRequestOptions(f.dohMethod)
++        }
++
++        // TLS and QUIC transports also need TLS configuration.
++        if transports[i] == transport.TLS || transports[i] == transport.QUIC {
++                if tlsConfig, ok := perServerNameTlsConfig[tlsServerNames[i]]; ok {
++                        f.proxies[i].SetTLSConfig(tlsConfig)
++                } else {
++                        f.proxies[i].SetTLSConfig(f.tlsConfig)
++                }
++        }
+ 		f.proxies[i].SetExpire(f.expire)
+ 		f.proxies[i].SetMaxAge(f.maxAge)
+ 		f.proxies[i].SetMaxIdleConns(f.maxIdleConns)

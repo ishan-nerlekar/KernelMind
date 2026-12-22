@@ -92,9 +92,9 @@ func TestClassifyToAddrs(t *testing.T) {
 		},
 		{
 			name:        "an existing file not empty but without nameserver is skipped",
-			input:       []string{commentedResolv},
+			input:       []string{commentedResolv, "127.0.0.1"},
 			wantDynamic: 0,
-			wantStatic:  0,
+			wantStatic:  1,
 		},
 	}
 

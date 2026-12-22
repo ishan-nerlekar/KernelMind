@@ -1,0 +1,33 @@
+diff --git a/plugin/backend_lookup.go b/plugin/backend_lookup.go
+index e8fbc77..a814667 100644
+--- a/plugin/backend_lookup.go
++++ b/plugin/backend_lookup.go
+@@ -524,14 +524,26 @@ func checkForApex(ctx context.Context, b ServiceBackend, zone string, state requ
+ 
+ 	services, err := b.Services(ctx, state, false, opt)
+ 	if err == nil {
++		// Successful lookup of the special apex entry – restore the original
++		// query name before returning the result.
+ 		state.Req.Question[0].Name = old
+-		return services, err
++		return services, nil
+ 	}
+ 
++	// Restore the original name for any further processing.
+ 	state.Req.Question[0].Name = old
+-	return b.Services(ctx, state, false, opt)
++
++	// If the error indicates that the apex entry does not exist (a name error),
++	// fall back to a regular zone lookup. For any other error (e.g., timeout,
++	// connection failure) we return the original error so that it propagates up
++	// and is reported correctly.
++	if b.IsNameError(err) {
++		return b.Services(ctx, state, false, opt)
++	}
++	return nil, err
+ }
+ 
++
+ // item holds records.
+ type item struct {
+ 	name string // name of the record (either owner or something else unique).

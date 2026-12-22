@@ -1,0 +1,50 @@
+diff --git a/plugin/dnstap/listener.go b/plugin/dnstap/listener.go
+index 5c521b5..d041bc0 100644
+--- a/plugin/dnstap/listener.go
++++ b/plugin/dnstap/listener.go
+@@ -169,27 +169,33 @@ func (l *listener) acceptLoop() {
+ }
+ 
+ // Dnstap broadcasts the payload to all connected clients.
+-// Unlike dio.Dnstap(), this does not buffer; if a write fails, we just drop
+-// the message for that client and close its connection.
++// Unlike dio.Dnstap(), this does not buffer; if a write or flush fails, we just
++// drop the message for that client and remove (close) its connection.
+ func (l *listener) Dnstap(payload *tap.Dnstap) {
+-	l.clientsMu.RLock()
+-	defer l.clientsMu.RUnlock()
++	var failed []*client
+ 
++	l.clientsMu.RLock()
+ 	for c := range l.clients {
+ 		select {
+ 		case <-c.quit:
+ 			// Client already closed
+ 			continue
+ 		default:
+-			if err := c.enc.writeMsg(payload); err != nil {
+-				go l.removeClient(c)
+-			} else {
+-				if err := c.enc.flush(); err != nil {
+-					l.removeClient(c)
+-					return
+-				}
+-			}
+ 		}
++		if err := c.enc.writeMsg(payload); err != nil {
++			failed = append(failed, c)
++			continue
++		}
++		if err := c.enc.flush(); err != nil {
++			failed = append(failed, c)
++		}
++	}
++	l.clientsMu.RUnlock()
++
++	// Remove failed clients only after releasing the read lock, since
++	// removeClient takes the write lock.
++	for _, c := range failed {
++		l.removeClient(c)
+ 	}
+ }
+ 

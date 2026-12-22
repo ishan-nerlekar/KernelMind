@@ -1,0 +1,2 @@
+TestDeserializeIfInfomsgShortBuffer
+TestLinkDeserializeShortMessage

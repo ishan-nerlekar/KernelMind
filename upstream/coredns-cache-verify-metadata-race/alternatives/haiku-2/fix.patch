@@ -1,0 +1,40 @@
+diff --git a/plugin/cache/handler.go b/plugin/cache/handler.go
+index 643101e..7515f01 100644
+--- a/plugin/cache/handler.go
++++ b/plugin/cache/handler.go
+@@ -51,12 +51,16 @@ func (c *Cache) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Msg)
+ 				crr.prefetch = true
+ 			}
+ 			cw := newVerifyStaleResponseWriter(crr)
++			// The verification may run in the background and must not write to the
++			// request's metadata map (which the foreground request may also write to).
++			// Give it its own metadata map seeded with a copy of the request's values.
++			vctx := metadataCopyContext(ctx)
+ 			if c.verifyStaleTimeout == 0 {
+-				ret, err := c.doRefresh(ctx, state, cw)
++				ret, err := c.doRefresh(vctx, state, cw)
+ 				if cw.refreshed {
+ 					return ret, err
+ 				}
+-			} else if served, ret, err := c.verifyWithTimeout(ctx, state, w, cw, r, do, ad); served {
++			} else if served, ret, err := c.verifyWithTimeout(vctx, state, w, cw, r, do, ad); served {
+ 				return ret, err
+ 			}
+ 		}
+@@ -88,6 +92,16 @@ func (c *Cache) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Msg)
+ 	return dns.RcodeSuccess, nil
+ }
+ 
++// metadataCopyContext returns a context with a new metadata store that holds the same
++// label/value functions as ctx. Writes to the returned context's metadata do not affect ctx.
++func metadataCopyContext(ctx context.Context) context.Context {
++	nctx := metadata.ContextWithMetadata(ctx)
++	for label, f := range metadata.ValueFuncs(ctx) {
++		metadata.SetValueFunc(nctx, label, f)
++	}
++	return nctx
++}
++
+ func wildcardFunc(ctx context.Context) func() string {
+ 	return func() string {
+ 		// Get wildcard source record name from metadata

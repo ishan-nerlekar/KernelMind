@@ -1,0 +1,10 @@
+--- a/plugin/autopath/cname.go
++++ b/plugin/autopath/cname.go
+@@ -15,6 +15,7 @@
+ 		}
+ 		m.Answer = append(m.Answer, nil)
+ 		copy(m.Answer[1:], m.Answer)
++		m.Answer = append([]dns.RR(nil), m.Answer...)
+ 		m.Answer[0] = &dns.CNAME{
+ 			Hdr:    dns.RR_Header{Name: original, Rrtype: dns.TypeCNAME, Class: dns.ClassINET, Ttl: a.Header().Ttl},
+ 			Target: a.Header().Name,

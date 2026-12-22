@@ -1,0 +1,17 @@
+diff --git a/plugin/tsig/tsig.go b/plugin/tsig/tsig.go
+index 458b765..df7464c 100644
+--- a/plugin/tsig/tsig.go
++++ b/plugin/tsig/tsig.go
+@@ -69,6 +69,12 @@ func (t *TSIGServer) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.
+ 		return dns.RcodeSuccess, nil
+ 	}
+ 
++	// The request TSIG verified. Its Error field is informational for the client
++	// (RFC 8945 5.2) and must not be echoed back as a failure in the signed reply.
++	if tsigRR != nil {
++		tsigRR.Error = dns.RcodeSuccess
++	}
++
+ 	// strip the TSIG RR. Next, and subsequent plugins will not see the TSIG RRs.
+ 	// This violates forwarding cases (RFC 8945 5.5). See README.md Bugs
+ 	if len(r.Extra) > 1 {

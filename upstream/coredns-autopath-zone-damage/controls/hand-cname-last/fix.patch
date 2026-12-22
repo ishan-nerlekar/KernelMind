@@ -1,0 +1,14 @@
+--- a/plugin/autopath/cname.go
++++ b/plugin/autopath/cname.go
+@@ -13,9 +13,8 @@
+ 		if strings.EqualFold(original, a.Header().Name) {
+ 			continue
+ 		}
+-		m.Answer = append(m.Answer, nil)
+-		copy(m.Answer[1:], m.Answer)
+-		m.Answer[0] = &dns.CNAME{
++		m.Answer = append(m.Answer[:len(m.Answer):len(m.Answer)], nil)
++		m.Answer[len(m.Answer)-1] = &dns.CNAME{
+ 			Hdr:    dns.RR_Header{Name: original, Rrtype: dns.TypeCNAME, Class: dns.ClassINET, Ttl: a.Header().Ttl},
+ 			Target: a.Header().Name,
+ 		}

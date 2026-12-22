@@ -1,0 +1,92 @@
+--- a/plugin/rewrite/edns0.go
++++ b/plugin/rewrite/edns0.go
+@@ -44,6 +44,8 @@
+ 	code uint16
+ }
+ 
++func (r *edns0SetResponseRule) revertRequestExtra() {}
++
+ func (r *edns0SetResponseRule) RewriteResponse(res *dns.Msg, _ dns.RR) {
+ 	ednsOpt := res.IsEdns0()
+ 	if ednsOpt == nil {
+@@ -61,6 +63,8 @@
+ 	code   uint16
+ 	source T
+ }
++
++func (r *edns0ReplaceResponseRule[T]) revertRequestExtra() {}
+ 
+ func (r *edns0ReplaceResponseRule[T]) RewriteResponse(res *dns.Msg, _ dns.RR) {
+ 	ednsOpt := res.IsEdns0()
+--- a/plugin/rewrite/reverter.go
++++ b/plugin/rewrite/reverter.go
+@@ -44,6 +44,11 @@
+ 	RewriteResponse(res *dns.Msg, rr dns.RR)
+ }
+ 
++type requestExtraRevertRule interface {
++	ResponseRule
++	revertRequestExtra()
++}
++
+ // ResponseRules describes an ordered list of response rules to apply
+ // after a name rewrite
+ type ResponseRules = []ResponseRule
+@@ -54,6 +59,7 @@
+ type ResponseReverter struct {
+ 	dns.ResponseWriter
+ 	originalQuestion dns.Question
++	request          *dns.Msg
+ 	ResponseRules    ResponseRules
+ 	revertPolicy     RevertPolicy
+ }
+@@ -63,6 +69,7 @@
+ 	return &ResponseReverter{
+ 		ResponseWriter:   w,
+ 		originalQuestion: r.Question[0],
++		request:          r,
+ 		revertPolicy:     policy,
+ 	}
+ }
+@@ -93,10 +100,41 @@
+ 	return r.ResponseWriter.WriteMsg(res)
+ }
+ 
++func (r *ResponseReverter) hasRequestExtraRevertRule() bool {
++	for _, rule := range r.ResponseRules {
++		if _, ok := rule.(requestExtraRevertRule); ok {
++			return true
++		}
++	}
++	return false
++}
++
++func copyRRs(rrs []dns.RR) []dns.RR {
++	if len(rrs) == 0 {
++		return nil
++	}
++	copied := make([]dns.RR, len(rrs))
++	for i, rr := range rrs {
++		copied[i] = dns.Copy(rr)
++	}
++	return copied
++}
++
+ func (r *ResponseReverter) rewriteResourceRecord(res *dns.Msg, rr dns.RR) {
+ 	// The reverting rules need to be done in reversed order.
+ 	for i := len(r.ResponseRules) - 1; i >= 0; i-- {
+ 		r.ResponseRules[i].RewriteResponse(res, rr)
++	}
++}
++
++func (r *ResponseReverter) rewriteRequestExtra(req *dns.Msg, rr dns.RR) {
++	// The reverting rules need to be done in reversed order.
++	for i := len(r.ResponseRules) - 1; i >= 0; i-- {
++		rule, ok := r.ResponseRules[i].(requestExtraRevertRule)
++		if !ok {
++			continue
++		}
++		rule.RewriteResponse(req, rr)
+ 	}
+ }
+ 

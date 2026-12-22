@@ -1,0 +1,44 @@
+diff --git a/plugin/autopath/autopath.go b/plugin/autopath/autopath.go
+index 59d0282..eedced5 100644
+--- a/plugin/autopath/autopath.go
++++ b/plugin/autopath/autopath.go
+@@ -96,7 +96,7 @@ func (a *AutoPath) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Ms
+ 		return dns.RcodeServerFailure, err
+ 	}
+ 
+-	firstReply := new(dns.Msg)
++	var firstReply *dns.Msg
+ 	firstRcode := 0
+ 	var firstErr error
+ 
+@@ -114,11 +114,20 @@ func (a *AutoPath) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Ms
+ 			return rcode, err
+ 		}
+ 		if i == 0 {
+-			firstReply = nw.Msg
+ 			firstRcode = rcode
+ 			firstErr = err
+ 		}
+ 
++		// A downstream plugin may return without writing a reply (e.g. acl with action drop).
++		// Such a search path element produced no reply, so skip it.
++		if nw.Msg == nil {
++			continue
++		}
++
++		if firstReply == nil {
++			firstReply = nw.Msg
++		}
++
+ 		if !plugin.ClientWrite(rcode) {
+ 			continue
+ 		}
+@@ -135,7 +144,7 @@ func (a *AutoPath) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Ms
+ 		autoPathCount.WithLabelValues(metrics.WithServer(ctx)).Add(1)
+ 		return rcode, err
+ 	}
+-	if plugin.ClientWrite(firstRcode) {
++	if firstReply != nil && plugin.ClientWrite(firstRcode) {
+ 		w.WriteMsg(firstReply)
+ 	}
+ 	return firstRcode, firstErr

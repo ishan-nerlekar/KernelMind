@@ -1,0 +1,11 @@
+--- a/plugin/cache/handler.go
++++ b/plugin/cache/handler.go
+@@ -54,7 +54,7 @@
+ 		if c.verifyStale {
+ 			failureRecheck := c.staleRecheck
+ 			nowFunc := c.now
+-			trackRefresh := failureRecheck > 0
++			trackRefresh := failureRecheck > 0 || c.verifyStaleTimeout > 0
+ 			if !trackRefresh || i.beginRefresh(now, failureRecheck) {
+ 				refreshState := authenticatedRefreshState(state)
+ 				crr := &ResponseWriter{ResponseWriter: w, Cache: c, state: refreshState, server: server, do: do, ad: ad, cd: cd}

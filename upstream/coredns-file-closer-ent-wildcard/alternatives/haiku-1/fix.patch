@@ -1,0 +1,39 @@
+diff --git a/plugin/file/lookup.go b/plugin/file/lookup.go
+index a3d1eca..99f0ef8 100644
+--- a/plugin/file/lookup.go
++++ b/plugin/file/lookup.go
+@@ -96,9 +96,15 @@ func (z *Zone) Lookup(ctx context.Context, state request.Request, qname string)
+ 			// and save the result of that search. So when nothing match, but we have a
+ 			// wildcard we should expand the wildcard.
+ 
+-			wildcard := replaceWithAsteriskLabel(parts)
+-			if wild, found := tr.Search(wildcard); found {
+-				wildElem = wild
++			// A wildcard is only a source of synthesis when its parent is the closest
++			// encloser of qname (RFC 4592 2.2.1). That requires the name itself to not
++			// exist (neither as a node nor as an empty non-terminal) and its parent to
++			// exist, either as a node or as an empty non-terminal.
++			if parent, shot := dns.NextLabel(parts, 0); !shot && !nameExists(tr, parts) && nameExists(tr, parts[parent:]) {
++				wildcard := replaceWithAsteriskLabel(parts)
++				if wild, found := tr.Search(wildcard); found {
++					wildElem = wild
++				}
+ 			}
+ 
+ 			// Keep on searching, because maybe we hit an empty-non-terminal (which aren't
+@@ -444,3 +450,15 @@ func (z *Zone) additionalProcessing(answer []dns.RR, do bool) (extra []dns.RR) {
+ 
+ 	return extra
+ }
++
++// nameExists returns true if name exists in the tree either as a node or as an
++// empty non-terminal (i.e. it has descendants stored in the tree).
++func nameExists(tr *tree.Tree, name string) bool {
++	if _, found := tr.Search(name); found {
++		return true
++	}
++	if x, found := tr.Next(name); found && dns.IsSubDomain(name, x.Name()) {
++		return true
++	}
++	return false
++}

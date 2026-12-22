@@ -1,0 +1,38 @@
+diff --git a/plugin/cache/handler.go b/plugin/cache/handler.go
+index f861fa8..b0d5e5a 100644
+--- a/plugin/cache/handler.go
++++ b/plugin/cache/handler.go
+@@ -54,8 +54,9 @@ func (c *Cache) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Msg)
+ 		if c.verifyStale {
+ 			failureRecheck := c.staleRecheck
+ 			nowFunc := c.now
+-			trackRefresh := failureRecheck > 0
+-			if !trackRefresh || i.beginRefresh(now, failureRecheck) {
++			// Always guard verification with the per-item refreshing flag so that
++			// concurrent stale hits share the verification in flight.
++			if i.beginRefresh(now, failureRecheck) {
+ 				refreshState := authenticatedRefreshState(state)
+ 				crr := &ResponseWriter{ResponseWriter: w, Cache: c, state: refreshState, server: server, do: do, ad: ad, cd: cd}
+ 				if c.verifyStaleTimeout > 0 {
+@@ -66,9 +67,7 @@ func (c *Cache) ServeDNS(ctx context.Context, w dns.ResponseWriter, r *dns.Msg)
+ 				cw := newVerifyStaleResponseWriter(crr)
+ 				if c.verifyStaleTimeout == 0 {
+ 					ret, err := c.doRefresh(ctx, refreshState, cw)
+-					if trackRefresh {
+-						i.endRefresh(nowFunc(), failureRecheck, cw.refreshed)
+-					}
++					i.endRefresh(nowFunc(), failureRecheck, cw.refreshed)
+ 					if cw.refreshed {
+ 						return ret, err
+ 					}
+@@ -187,9 +186,7 @@ func (c *Cache) verifyWithTimeout(ctx context.Context, state request.Request, w
+ 	}
+ 	go func() {
+ 		rc, re := c.doRefresh(refreshCtx, state, cw)
+-		if failureRecheck > 0 {
+-			i.endRefresh(now(), failureRecheck, cw.refreshed)
+-		}
++		i.endRefresh(now(), failureRecheck, cw.refreshed)
+ 		done <- result{rc, re}
+ 	}()
+ 	timer := time.NewTimer(c.verifyStaleTimeout)

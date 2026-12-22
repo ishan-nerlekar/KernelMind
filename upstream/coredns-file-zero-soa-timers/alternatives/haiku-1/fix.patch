@@ -1,0 +1,37 @@
+diff --git a/plugin/file/secondary.go b/plugin/file/secondary.go
+index 5dcc550..5d4b1a4 100644
+--- a/plugin/file/secondary.go
++++ b/plugin/file/secondary.go
+@@ -152,9 +152,9 @@ Restart:
+ 		return nil
+ 	}
+ 	soa := z.getSOA()
+-	refresh := time.Second * time.Duration(soa.Refresh)
+-	retry := time.Second * time.Duration(soa.Retry)
+-	expire := time.Second * time.Duration(soa.Expire)
++	refresh := soaInterval(soa.Refresh)
++	retry := soaInterval(soa.Retry)
++	expire := soaInterval(soa.Expire)
+ 
+ 	refreshTicker := time.NewTicker(refresh)
+ 	retryTicker := time.NewTicker(retry)
+@@ -232,6 +232,19 @@ Restart:
+ 	}
+ }
+ 
++// minSOAInterval is the smallest interval used for SOA timers. A zero (or otherwise unusable)
++// SOA refresh, retry or expire value would make time.NewTicker panic, so it is raised to this.
++const minSOAInterval = time.Second
++
++// soaInterval converts an SOA timer value (in seconds) to a duration, treating zero as the
++// smallest usable interval.
++func soaInterval(v uint32) time.Duration {
++	if v == 0 {
++		return minSOAInterval
++	}
++	return time.Second * time.Duration(v)
++}
++
+ func waitOrShutdown(updateShutdown <-chan bool, d time.Duration) bool {
+ 	if updateStopped(updateShutdown) {
+ 		return true

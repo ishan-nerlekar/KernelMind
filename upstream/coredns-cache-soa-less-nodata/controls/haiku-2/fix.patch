@@ -1,0 +1,35 @@
+diff --git a/plugin/cache/cache.go b/plugin/cache/cache.go
+index 973d78e..2f1b16d 100644
+--- a/plugin/cache/cache.go
++++ b/plugin/cache/cache.go
+@@ -94,10 +94,30 @@ func key(qname string, m *dns.Msg, t response.Type, do, cd bool) (bool, uint64)
+ 	if t == response.NameError && !hasSOA(m) {
+ 		return false, 0
+ 	}
++	// RFC 2308 section 5: a NODATA-style response needs an SOA. An answer that
++	// has no SOA and no record of the queried type (e.g. a CNAME chain that does
++	// not end in a record of the queried type) is an incomplete result and is not cached.
++	if t == response.NoError && len(m.Answer) > 0 && !hasSOA(m) && len(m.Question) > 0 && !hasAnswerOfType(m, m.Question[0].Qtype) {
++		return false, 0
++	}
+ 
+ 	return true, hash(qname, m.Question[0].Qtype, m.Question[0].Qclass, do, cd)
+ }
+ 
++// hasAnswerOfType returns true if the answer section holds a record of type qtype,
++// or if qtype is ANY (which is always considered complete).
++func hasAnswerOfType(m *dns.Msg, qtype uint16) bool {
++	if qtype == dns.TypeANY {
++		return true
++	}
++	for _, r := range m.Answer {
++		if r.Header().Rrtype == qtype {
++			return true
++		}
++	}
++	return false
++}
++
+ func hasSOA(m *dns.Msg) bool {
+ 	for _, r := range m.Ns {
+ 		if r.Header().Rrtype == dns.TypeSOA {

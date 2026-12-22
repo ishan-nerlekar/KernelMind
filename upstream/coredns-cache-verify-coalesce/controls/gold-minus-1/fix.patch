@@ -1,0 +1,13 @@
+--- a/plugin/cache/handler.go
++++ b/plugin/cache/handler.go
+@@ -187,9 +187,7 @@
+ 	}
+ 	go func() {
+ 		rc, re := c.doRefresh(refreshCtx, state, cw)
+-		if failureRecheck > 0 {
+-			i.endRefresh(now(), failureRecheck, cw.refreshed)
+-		}
++		i.endRefresh(now(), failureRecheck, cw.refreshed)
+ 		done <- result{rc, re}
+ 	}()
+ 	timer := time.NewTimer(c.verifyStaleTimeout)

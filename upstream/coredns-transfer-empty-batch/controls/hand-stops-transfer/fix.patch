@@ -1,0 +1,12 @@
+--- a/plugin/transfer/transfer.go
++++ b/plugin/transfer/transfer.go
+@@ -128,6 +128,9 @@
+ 	batchSize := 0
+ 	var soa *dns.SOA
+ 	for records := range pchan {
++		if len(records) == 0 {
++			break
++		}
+ 		if x, ok := records[0].(*dns.SOA); ok && soa == nil {
+ 			soa = x
+ 		}

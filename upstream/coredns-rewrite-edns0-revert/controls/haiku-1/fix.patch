@@ -1,0 +1,83 @@
+diff --git a/plugin/rewrite/reverter.go b/plugin/rewrite/reverter.go
+index 3204263..e8fd1ab 100644
+--- a/plugin/rewrite/reverter.go
++++ b/plugin/rewrite/reverter.go
+@@ -56,14 +56,27 @@ type ResponseReverter struct {
+ 	originalQuestion dns.Question
+ 	ResponseRules    ResponseRules
+ 	revertPolicy     RevertPolicy
++
++	// req is the request as passed in by the caller, which may be rewritten in place.
++	req *dns.Msg
++	// originalExtra is a deep copy of the additional section of the request before
++	// any rewrite was applied. It holds the client's original EDNS0 OPT record.
++	originalExtra []dns.RR
+ }
+ 
+ // NewResponseReverter returns a pointer to a new ResponseReverter.
+ func NewResponseReverter(w dns.ResponseWriter, r *dns.Msg, policy RevertPolicy) *ResponseReverter {
++	var originalExtra []dns.RR
++	if len(r.Extra) > 0 {
++		// Msg.Copy deep-copies the RRs (including OPT options).
++		originalExtra = (&dns.Msg{Extra: r.Extra}).Copy().Extra
++	}
+ 	return &ResponseReverter{
+ 		ResponseWriter:   w,
+ 		originalQuestion: r.Question[0],
+ 		revertPolicy:     policy,
++		req:              r,
++		originalExtra:    originalExtra,
+ 	}
+ }
+ 
+@@ -89,7 +102,50 @@ func (r *ResponseReverter) WriteMsg(res1 *dns.Msg) error {
+ 		for _, rr := range res.Extra {
+ 			r.rewriteResourceRecord(res, rr)
+ 		}
++		r.restoreEdns0Options(res)
++		return r.writeWithOriginalRequest(res)
++	}
++	return r.ResponseWriter.WriteMsg(res)
++}
++
++// restoreEdns0Options sets the EDNS0 options of the reply to those of the original
++// request, if the reply carries an OPT record. The request may have been rewritten
++// in place (e.g. an EDNS0 option added for the upstream side) and must not leak
++// into the reply.
++func (r *ResponseReverter) restoreEdns0Options(res *dns.Msg) {
++	origOpt := r.originalOPT()
++	if origOpt == nil {
++		return
++	}
++	if o := res.IsEdns0(); o != nil {
++		// Deep copy so the reply never aliases the stored original options.
++		o.Option = (&dns.Msg{Extra: []dns.RR{origOpt}}).Copy().Extra[0].(*dns.OPT).Option
++	}
++}
++
++// originalOPT returns the OPT record of the original request, or nil if there was none.
++func (r *ResponseReverter) originalOPT() *dns.OPT {
++	for _, rr := range r.originalExtra {
++		if o, ok := rr.(*dns.OPT); ok {
++			return o
++		}
++	}
++	return nil
++}
++
++// writeWithOriginalRequest writes the reply to the underlying writer while the
++// request is temporarily restored to its original additional section. The response
++// writer scrubs the reply against the request it was created with, and that is the
++// same object the rewrite modified in place. The rewritten state is put back
++// afterwards so that the rest of the chain is unaffected.
++func (r *ResponseReverter) writeWithOriginalRequest(res *dns.Msg) error {
++	if r.req == nil {
++		return r.ResponseWriter.WriteMsg(res)
+ 	}
++	rewritten := r.req.Extra
++	restored := (&dns.Msg{Extra: r.originalExtra}).Copy().Extra
++	r.req.Extra = restored
++	defer func() { r.req.Extra = rewritten }()
+ 	return r.ResponseWriter.WriteMsg(res)
+ }
+ 

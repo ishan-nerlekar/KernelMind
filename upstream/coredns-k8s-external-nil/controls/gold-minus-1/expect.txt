@@ -1,0 +1,2 @@
+TestExternalCNAMENilUpstreamResponse
+not_run:TestExternalNilUpstreamResponseEveryType

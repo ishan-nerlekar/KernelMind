@@ -1,0 +1,14 @@
+--- a/plugin/file/secondary.go
++++ b/plugin/file/secondary.go
+@@ -152,9 +152,9 @@
+ 		return nil
+ 	}
+ 	soa := z.getSOA()
+-	refresh := time.Second * time.Duration(soa.Refresh)
++	refresh := time.Second * time.Duration(max(soa.Refresh, 1))
+ 	retry := time.Second * time.Duration(soa.Retry)
+-	expire := time.Second * time.Duration(soa.Expire)
++	expire := time.Second * time.Duration(max(soa.Expire, 1))
+ 
+ 	refreshTicker := time.NewTicker(refresh)
+ 	retryTicker := time.NewTicker(retry)

@@ -1,0 +1,11 @@
+--- a/plugin/dns64/setup.go
++++ b/plugin/dns64/setup.go
+@@ -84,7 +84,7 @@
+ 	if total != 128 {
+ 		return nil, c.Errf("invalid netmask %d IPv6 address: %q", total, pref)
+ 	}
+-	if n%8 != 0 || n < 32 || n > 96 {
++	if n%8 != 0 || n < 32 || n > 64 {
+ 		return nil, c.Errf("invalid prefix length %q", pref)
+ 	}
+ 
