@@ -35,6 +35,17 @@ def test_provider_outage_is_infra(monkeypatch, tmp_path, exc, infra):
         assert agent.run(None, load_task(TASK), tmp_path)["exit_status"].startswith("AgentError")
 
 
+@pytest.mark.parametrize("msg", ["This request requires more credits, or fewer max_tokens. You requested up to 65536",
+                                 "This request would exceed your available credits given your current in-flight",
+                                 "Your credit balance is too low to access the Anthropic API",
+                                 "Global cost/call limit exceeded"])
+def test_out_of_credit_stops_the_run(monkeypatch, tmp_path, msg):
+    monkeypatch.setattr(mini, "get_model", lambda *a, **k: None)
+    monkeypatch.setattr(mini, "DefaultAgent", lambda *a, **k: _Raising(RuntimeError(msg)))
+    with pytest.raises(mini.BudgetExceeded):
+        mini.MiniAgent("claude-haiku-5-5").run(None, load_task(TASK), tmp_path)
+
+
 def test_model_price_from_env(monkeypatch):
     import litellm
     model = "openrouter/qwen/test-unpriced-model"

@@ -13,7 +13,7 @@ from ..task import Task
 
 
 class BudgetExceeded(Exception):
-    """The run's total spending cap was reached. Not a model failure: the attempt is not scored."""
+    """The run's total spending cap was reached, or the provider account is out of credit. Not a model failure: the attempt is not scored."""
 
 
 def get_agent(name: str, model: str | None, cost_per_attempt: float = 2.0):

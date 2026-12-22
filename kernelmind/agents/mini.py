@@ -3,6 +3,7 @@ only command execution is routed into our sandboxed Environment."""
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 import yaml
@@ -103,7 +104,10 @@ class MiniAgent(Agent):
             info = agent.run(prompt)
             status = info.get("exit_status", "")
         except Exception as e:  # model/API errors end the attempt; the verifier still runs
-            if "Global cost/call limit exceeded" in str(e):
+            # Out of provider credit (OpenRouter's 402 arrives as a plain APIError; Anthropic says "credit balance"):
+            # every later attempt would fail the same way, so stop the run like the spending cap does.
+            if ("Global cost/call limit exceeded" in str(e) or getattr(e, "status_code", None) == 402
+                    or re.search(r"more credits|available credits|insufficient credits|credit balance", str(e), re.I)):
                 raise BudgetExceeded(str(e)) from e
             # Provider outages and a model LiteLLM can't price say nothing about the agent: re-raise so the
             # attempt is an infra error, retried on resume (fix the price with KM_MODEL_PRICE).

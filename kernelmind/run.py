@@ -49,7 +49,7 @@ def _attempt(agent_name: str, model: str | None, task: Task, n: int, backend: st
             record["error"] = "verifier timed out"
     except BudgetExceeded as e:  # spending cap: stop the run; this attempt is redone on resume
         STOP.set()
-        print(f"SPENDING CAP REACHED: {e}. Stopping; rerun the same command with a higher --max-cost to resume.")
+        print(f"OUT OF BUDGET: {e}. Stopping; raise --max-cost or add provider credit, then rerun the same command.")
         return None
     except Exception as e:  # infrastructure failure: recorded, excluded from scores
         record.update(passed=None, error=f"{type(e).__name__}: {e}")
