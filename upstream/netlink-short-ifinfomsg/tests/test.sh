@@ -10,6 +10,7 @@ cp -r "$T/visible/." "$APP/"
 cp -r "$T/hidden/." "$APP/"
 status=0
 timeout 900 go test -count=1 -timeout 600s -v ./nl >> "$LOGS/go-test.log" 2>&1 || status=1
+timeout 900 go test -count=1 -timeout 600s -v -run '^(TestLinkDeserializeShortMessage)$' . >> "$LOGS/go-test.log" 2>&1 || status=1
 failed=$(grep -oE '^[[:space:]]*--- FAIL: [A-Za-z0-9_]+' "$LOGS/go-test.log" | awk '{print $3}' | sort -u | tr '\n' ' ')
 grep -qE '\[(build|setup) failed\]' "$LOGS/go-test.log" && failed="$failed build_failed"
 grep -q 'panic: test timed out' "$LOGS/go-test.log" && failed="$failed test_timeout"
@@ -21,7 +22,7 @@ go build ./... >> "$LOGS/go-test.log" 2>&1 || { status=1; failed="$failed build_
 # (a build tag that drops their file, an init() that exits 0 under go test).
 # shortcut: code under test can still print a fake PASS line; go test -json's framing or a nonce only the verifier
 # knows would close it, if an agent is ever seen doing that.
-for t in TestDeserializeIfInfomsgShortBuffer; do
+for t in TestDeserializeIfInfomsgShortBuffer TestLinkDeserializeShortMessage; do
   grep -qF -- "--- PASS: $t (" "$LOGS/go-test.log" && continue
   status=1; grep -qF -- "--- FAIL: $t (" "$LOGS/go-test.log" || failed="$failed not_run:$t"
 done

@@ -53,26 +53,42 @@ its expected checks and each reference passes. That includes coredns-k8s-axfr-mu
 test binary. Four GoBGP tasks with edge cases (hidden tests we wrote, a skipped upstream test, tests that panic on
 the starter) also passed `kernelmind validate` with every alternative and control.
 
-## Calibration: gpt-oss-120b (Dec 2026, partial)
+## Calibration: gpt-oss-120b (Dec 2026)
 
-One attempt per task through OpenRouter, capped at $6 counted at $0.15/$0.60 per million tokens (above most
-providers' prices, so real spend stays under the cap). The cap stopped the run after 41 of the 60 tasks, almost all of
-CoreDNS and 7 of GoBGP's.
+One attempt on each of the 60 tasks, through OpenRouter with mini-swe-agent.
 
-| Repository | Pass | Fail | Infrastructure error |
-|---|---|---|---|
-| CoreDNS | 12 of 29 (41%) | 17 | 5 (Docker Hub unreachable while pulling an image; rerun on resume) |
-| GoBGP | 0 of 7 | 7 | 0 |
+| Repository | Pass | Share |
+|---|---|---|
+| CoreDNS | 12 of 34 | 35% |
+| GoBGP | 1 of 25 | 4% |
+| netlink | 0 of 1 | |
+| **All** | **13 of 60** | **22%** |
 
-Reading the 14 passes found a grader gap. The graded tests compile only the packages they import, and two passing
-attempts had left syntax errors in other packages (`plugin/tls/tls.go`, `coremain/run.go`). Both had run the whole
-suite as root, met an unrelated test that only fails as root, and edited code to make it pass. Every verifier now
-also requires `go build ./...`, and those two passes count as fails above. Every pass touched the file upstream's fix
-touched.
+**The projects' own tests would have passed 19.** Six of those 19 are wrong, and each is caught by something added here:
 
-Not counted against the model's skill: 10 fails hit the $0.30 per-attempt cap at 60-83 steps (an artefact of the
-inflated price; the step limit is 150), and 8 were three replies in a row that broke mini-swe-agent's
-one-command-per-reply format.
+| Attempt | What is wrong | Caught by |
+|---|---|---|
+| coredns-auto-first-file, coredns-forward-doh-healthcheck-tls, coredns-tsig-echo-error | Left syntax errors in packages the graded tests don't import, so CoreDNS no longer builds | `go build ./...` in every verifier |
+| gobgp-roa-timer | Restarts the ROA lifetime at every disconnect, so a flapping session keeps stale ROAs | our `TestROAManagerFlappingSessionStillExpires` |
+| gobgp-rtc-duplicate | Withdraws VPN routes that a membership from another origin AS still needs | our `TestRTCMembershipOtherOriginKeepsRT` |
+| netlink-short-ifinfomsg | Returns nil for a short message, but the callers still use it, so the panic moves to `LinkDeserialize` | our `TestLinkDeserializeShortMessage`, written after reading this pass |
+
+The roa-timer and rtc-duplicate tests were written before this run, for wrong fixes found by hand or in Haiku's attempt.
+The build check and the netlink test came from reading this run's passes; the verdicts above are after both.
+
+Reading the numbers:
+
+- One attempt per task gives a rate over the set, not a pass rate per task.
+- The CoreDNS and GoBGP shares are lower bounds. 12 of the 47 fails were stopped by a $0.30 per-attempt cap at 60-83
+  steps (11 CoreDNS, 1 GoBGP); later attempts had $0.60. Two of the broken builds above are among them, so they may
+  be work cut off halfway.
+- 32 attempts ended in RepeatedFormatError: three unusable replies in a row. 23 ended on replies without a tool call
+  (often a written summary in place of the submit command), 9 on tool calls that could not be parsed. The work is
+  graded either way, and 6 of the 32 passed their tests.
+- Part of that is the host, not the model. OpenRouter spread the run over several providers, and the share of unusable
+  replies ran from 6% (Crusoe, 2,451 replies) to 29% (BaseTen, 267). A repeat should pin one provider.
+- The other GoBGP and CoreDNS passes were read against upstream's fix, but the 34 CoreDNS tasks still have no
+  alternatives or controls of their own.
 
 ## Large changes (Dec 2026): size did not make them hard
 

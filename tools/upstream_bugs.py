@@ -235,6 +235,11 @@ def write_verifier(dst: Path, rec: dict, task_id: str) -> None:
         sel += f" -skip '^({'|'.join(skip)})$'" if skip and pkg not in NAMED_ONLY else ""
         runs.append(f'timeout 900 go test -count=1 -timeout 600s -v{sel} {pkg} >> "$LOGS/go-test.log" 2>&1 || status=1')
     ours = sorted(re.findall(r"^func (Test\w+)\(", "".join(f.read_text() for f in (NEW_TESTS / task_id).rglob("*_test.go")), re.M))
+    # Our tests in a package the upstream fix did not test: run only them, not that package's whole suite.
+    for pkg in sorted({f"./{f.parent.relative_to(NEW_TESTS / task_id)}" for f in (NEW_TESTS / task_id).rglob("*_test.go")}):
+        pkg = "." if pkg == "./." else pkg
+        if pkg not in rec["tests"]:
+            runs.append(f'timeout 900 go test -count=1 -timeout 600s -v -run \'^({"|".join(ours)})$\' {pkg} >> "$LOGS/go-test.log" 2>&1 || status=1')
     required = [t for t in rec["fail_to_pass"] if t not in skip] + ours
     (dst / "tests" / "test.sh").write_text(TEST_SH.format(runs="\n".join(runs), required=" ".join(required)))
     (dst / "tests" / "test.sh").chmod(0o755)

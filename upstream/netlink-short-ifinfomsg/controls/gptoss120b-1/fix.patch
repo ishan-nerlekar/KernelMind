@@ -1,0 +1,11 @@
+--- a/nl/nl_linux.go
++++ b/nl/nl_linux.go
+@@ -194,5 +194,8 @@
+ }
+ 
+ func DeserializeIfInfomsg(b []byte) *IfInfomsg {
++	if len(b) < unix.SizeofIfInfomsg {
++		return nil
++	}
+ 	return (*IfInfomsg)(unsafe.Pointer(&b[0:unix.SizeofIfInfomsg][0]))
+ }
