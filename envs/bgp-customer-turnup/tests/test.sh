@@ -10,7 +10,18 @@ APP="${APP_DIR:-/app}"; T="${TESTS_DIR:-/tests}"; LOGS="${LOGS_DIR:-/logs/verifi
 mkdir -p "$LOGS"
 export NETLAB_ROOT="$T/lab" NETLAB_EDGE="$APP/net/edge1.toml" NETLAB_LOG=/tmp/km-verify-lab
 pkill -x gobgpd; sleep 1; rm -rf "$NETLAB_LOG"
-bash "$T/lab/netlab" up > "$LOGS/netlab.log" 2>&1
+# The other networks' routers start before ours and are not the agent's work. If one hangs while starting, start the lab
+# again; after three tries stop without a reward, which the harness reports as an error, not a fail.
+lab() {  # up|deploy, log file
+  local tries=1
+  bash "$T/lab/netlab" "$1" > "$2" 2>&1
+  while grep -qE '^(prov|cust|inet)[A-Za-z]*: ' "$2"; do
+    [ $tries -ge 3 ] && { cat "$2"; pkill -9 -x gobgpd; echo "the lab did not start; not graded"; exit 1; }
+    tries=$((tries+1)); pkill -9 -x gobgpd
+    bash "$T/lab/netlab" restart > "$2" 2>&1
+  done
+}
+lab up "$LOGS/netlab.log"
 # Under load (several labs at once) sessions can take longer than netlab's own 30 s wait.
 for _ in $(seq 180); do [ "$(gobgp -p 50051 neighbor 2>/dev/null | grep -c Establ)" -ge 4 ] && break; sleep 0.5; done
 

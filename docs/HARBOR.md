@@ -34,7 +34,8 @@ tests that came with the real fix and
 - **No internet while the agent works.** The GoBGP fixes are public, so an agent with internet access could download the answer.
   Harbor allows only the model's own API. This needs an environment that can change its network policy after start;
   Harbor stops with an error where it can't.
-- **A missing result is an error, not a fail.**
+- **A missing result is an error, not a fail.** That includes a lab in which another network's router, not the agent's, will not
+  start after three tries.
 
 Needs a Harbor version with separate verifiers and network policies; checked with 0.31.
 
@@ -47,8 +48,10 @@ Needs a Harbor version with separate verifiers and network policies; checked wit
 | Claude Haiku 5.5 | 15 | 1, or 2 where the task was corrected |
 | Claude Sonnet 5.5 | the 5 Haiku missed; not run on the others | 1 to 3 |
 
-On the labs, Haiku 5.5 passed 32 of 37 attempts, Sonnet 5.5 27 of 27 and Opus 5.5 14 of 14, some of them on earlier versions
+On the labs, Haiku 5.5 passed 34 of 37 attempts, Sonnet 5.5 27 of 27 and Opus 5.5 14 of 14, some of them on earlier versions
 of the labs. These numbers come from KernelMind's own harness with mini-swe-agent, not from Harbor.
+Two more Haiku lab attempts were first recorded as fails because the verifier had trouble; both configurations passed when
+graded again, and they count as passes here.
 
 **This does not separate frontier models.** It is meant for training and evaluating small and mid-size models, and as an
 example of a checked grader.

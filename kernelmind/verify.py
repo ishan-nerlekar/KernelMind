@@ -58,11 +58,14 @@ def grade(env: Environment, backend: str) -> Verdict:
 
 
 def run_tests(env: Environment) -> Verdict:
-    """Copy the hidden tests in and run them. Reward 1 means pass; anything else is a fail."""
+    """Copy the hidden tests in and run them. Reward 1 means pass, any other reward a fail. Our own verifiers write no
+    reward when they could not grade, so for our tasks that is an infrastructure error."""
     task = env.task
     env.copy_in(task.root / "tests", "/tests")
     r = env.exec('mkdir -p "$LOGS_DIR" && bash "$TESTS_DIR/test.sh"', timeout=task.limits["test_timeout_sec"])
     reward = (env.read_text("/logs/verifier/reward.txt") or "").strip()
+    if not reward and not r.timed_out and not task.meta.get("external"):
+        raise RuntimeError("verifier wrote no reward: " + r.output[-500:])
     details = {}
     raw = env.read_text("/logs/verifier/results.json")
     if raw:

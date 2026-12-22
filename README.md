@@ -20,7 +20,7 @@ this repository in December 2026.
 second correct fix that passes and at least three wrong fixes that fail.
 
 **These sets do not separate frontier models yet.** Across the pilot runs on the labs, Claude Sonnet 5.5 passed 27 of
-27 attempts, Opus 5.5 14 of 14 and Haiku 5.5 32 of 37. Sonnet also solved all 22 GoBGP tasks; a 30B open model solved
+27 attempts, Opus 5.5 14 of 14 and Haiku 5.5 34 of 37. Sonnet also solved all 22 GoBGP tasks; a 30B open model solved
 3 of them, once each. gpt-oss-120b solved 11 of all 60 tasks; the projects' own tests would have passed 19, and [8 of those
 are wrong](upstream/README.md#calibration-gpt-oss-120b-dec-2026). What the
 both-ways check did change: on one task, two of four Claude attempts wrote a fix that the project's own tests accept

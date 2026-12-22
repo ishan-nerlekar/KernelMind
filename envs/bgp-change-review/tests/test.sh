@@ -23,10 +23,22 @@ none_have() { ! has provA "$1" && ! has provB "$1" && ! has custC "$1"; }
 both()  { eval "$1 provA $2" && eval "$1 provB $2"; }
 all_up() { [ "$(gobgp -p 50051 neighbor 2>/dev/null | grep -c Establ)" = 3 ] && [ "$(gobgp -p 50052 neighbor 2>/dev/null | grep -c Establ)" = 3 ]; }
 
+# The other networks' routers start before ours and are not the agent's work. If one hangs while starting, start the lab
+# again; after three tries stop without a reward, which the harness reports as an error, not a fail.
+lab() {  # up|deploy, log file
+  local tries=1
+  bash "$T/lab/netlab" "$1" > "$2" 2>&1
+  while grep -qE '^(prov|cust|inet)[A-Za-z]*: ' "$2"; do
+    [ $tries -ge 3 ] && { cat "$2"; pkill -9 -x gobgpd; echo "the lab did not start; not graded"; exit 1; }
+    tries=$((tries+1)); pkill -9 -x gobgpd
+    bash "$T/lab/netlab" restart > "$2" 2>&1
+  done
+}
+
 # What the pipeline does: render from /app against the current IRR mirror, restart the routers.
 deploy() {
   export NETGEN_IRR="$T/lab/$1"
-  bash "$T/lab/netlab" deploy > "$LOGS/deploy-$1.log" 2>&1
+  lab deploy "$LOGS/deploy-$1.log"
   # Under load the sessions can take longer than netlab's own 30 s wait.
   for _ in $(seq 120); do all_up && break; sleep 0.5; done
   if all_up; then
