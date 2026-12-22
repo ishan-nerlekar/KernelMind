@@ -59,12 +59,13 @@ One attempt on each of the 60 tasks, through OpenRouter with mini-swe-agent.
 
 | Repository | Pass | Share |
 |---|---|---|
-| CoreDNS | 12 of 34 | 35% |
+| CoreDNS | 10 of 34 | 29% |
 | GoBGP | 1 of 25 | 4% |
 | netlink | 0 of 1 | |
-| **All** | **13 of 60** | **22%** |
+| **All** | **11 of 60** | **18%** |
 
-**The projects' own tests would have passed 19.** Six of those 19 are wrong, and each is caught by something added here:
+**The tests that came with each fix, and the rest of that package's tests, pass 19.** Eight of those 19 are wrong, and each is
+caught by something added here:
 
 | Attempt | What is wrong | Caught by |
 |---|---|---|
@@ -72,14 +73,17 @@ One attempt on each of the 60 tasks, through OpenRouter with mini-swe-agent.
 | gobgp-roa-timer | Restarts the ROA lifetime at every disconnect, so a flapping session keeps stale ROAs | our `TestROAManagerFlappingSessionStillExpires` |
 | gobgp-rtc-duplicate | Withdraws VPN routes that a membership from another origin AS still needs | our `TestRTCMembershipOtherOriginKeepsRT` |
 | netlink-short-ifinfomsg | Returns nil for a short message, but the callers still use it, so the panic moves to `LinkDeserialize` | our `TestLinkDeserializeShortMessage`, written after reading this pass |
+| coredns-file-axfr-failed-primary | Fixes the leaked records, but drops the refresh case from the update loop: the secondary zone never updates again | our `TestSecondaryRefreshStillTransfers`, written after reading this pass |
+| coredns-auto-dup-origin-warning | Fixes the log message, but the file plugin now sends no reply to a successful lookup (`WriteMsg` ended up inside the failure case) and answers an unresolvable external CNAME with NOERROR and an invented A 127.0.0.1 | our `TestUnresolvedExternalCNAMEIsServfail`, written after reading this pass |
 
 The roa-timer and rtc-duplicate tests were written before this run, for wrong fixes found by hand or in Haiku's attempt.
-The build check and the netlink test came from reading this run's passes; the verdicts above are after both.
+The build check and the other three tests came from reading this run's passes; the verdicts above are after all of them.
+CoreDNS's own suite would catch the missing replies (`TestLookupApex`), but in a package the fix's tests are not in.
 
 Reading the numbers:
 
 - One attempt per task gives a rate over the set, not a pass rate per task.
-- The CoreDNS and GoBGP shares are lower bounds. 12 of the 47 fails were stopped by a $0.30 per-attempt cap at 60-83
+- The CoreDNS and GoBGP shares are lower bounds. 12 of the 49 fails were stopped by a $0.30 per-attempt cap at 60-83
   steps (11 CoreDNS, 1 GoBGP); later attempts had $0.60. Two of the broken builds above are among them, so they may
   be work cut off halfway.
 - 32 attempts ended in RepeatedFormatError: three unusable replies in a row. 23 ended on replies without a tool call
@@ -87,8 +91,10 @@ Reading the numbers:
   graded either way, and 6 of the 32 passed their tests.
 - Part of that is the host, not the model. OpenRouter spread the run over several providers, and the share of unusable
   replies ran from 6% (Crusoe, 2,451 replies) to 29% (BaseTen, 267). A repeat should pin one provider.
-- The other GoBGP and CoreDNS passes were read against upstream's fix, but the 34 CoreDNS tasks still have no
-  alternatives or controls of their own.
+- The 11 remaining passes were read against upstream's fix. Several also edited unrelated files: three (dns64-nil-upstream,
+  dns64-prefix-len, file-zero-soa-timers) made CoreDNS refuse a Corefile without read permission even as root, to satisfy a
+  test that only fails as root. They fix their bug and count as passes. Most CoreDNS tasks still have no alternatives
+  or controls.
 
 ## Large changes (Dec 2026): size did not make them hard
 
