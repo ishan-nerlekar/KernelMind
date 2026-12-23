@@ -1,0 +1,2 @@
+# Loads the new timers and stops there; the running session keeps the old ones.
+new_timers_in_use

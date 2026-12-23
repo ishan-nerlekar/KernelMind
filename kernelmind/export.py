@@ -46,13 +46,33 @@ def harbor_toml(task: Task) -> str:
     q = json.dumps  # a JSON string is a valid TOML basic string
     keywords = [k for k in (m.get("substrate"), m.get("root_cause"), m.get("language")) if k]
     # Not meta["summary"]: it names the cause, and this line is shown wherever the task is listed.
-    about = ("Fix a real bug in an open-source project from a symptom report" if m["origin"] == "upstream-fix"
+    about = ("Change a network that carries live traffic, without an outage" if m.get("live")
+             else "Fix a real bug in an open-source project from a symptom report" if m["origin"] == "upstream-fix"
              else "Repair a broken multi-router network from an incident ticket")
     resources = f"""build_timeout_sec = 1800.0
 cpus = {int(float(d["cpus"]))}
 memory_mb = {_mb(d["memory"])}
 storage_mb = 10240"""
     network = "public" if d.get("network", "none") != "none" else "no-network"
+    live = m.get("live")
+    # A live task is graded where the agent worked: the network has to keep running, and the agent isn't root there.
+    user = f'user = {q(d["user"])}\n' if live else ""
+    healthcheck = f"""
+[environment.healthcheck]  # starts the network, as root, before the agent is set up
+command = {q(live)}
+timeout_sec = 300.0
+""" if live else ""
+    verifier = 'environment_mode = "shared"\nuser = "root"\n' if live else f"""environment_mode = "separate"
+
+[verifier.environment]
+{resources}
+network_mode = "{network}"
+
+[[verifier.collect]]
+command = {q(COLLECT)}
+timeout_sec = 300.0
+user = "root"
+"""
     return f"""schema_version = "1.4"
 
 [task]
@@ -69,24 +89,14 @@ category = {q(m.get("category", "systems-debugging"))}
 timeout_sec = {float(lim["agent_timeout_sec"])}
 # Harbor still lets an agent installed in the container reach its own model's API.
 network_mode = "{network}"
-
+{user}
 [environment]
 {resources}
 network_mode = "public"  # while the agent is being installed; [agent] applies once it starts
-
+{healthcheck}
 [verifier]
 timeout_sec = {float(lim["test_timeout_sec"])}
-environment_mode = "separate"
-
-[verifier.environment]
-{resources}
-network_mode = "{network}"
-
-[[verifier.collect]]
-command = {q(COLLECT)}
-timeout_sec = 300.0
-user = "root"
-"""
+{verifier}"""
 
 
 def to_harbor(task: Task, out_root: Path) -> Path:
@@ -97,8 +107,9 @@ def to_harbor(task: Task, out_root: Path) -> Path:
     shutil.copy2(task.root / "instruction.md", out / "instruction.md")
     for d in ("environment", "tests", "solution"):
         shutil.copytree(task.root / d, out / d, symlinks=True)
-    (out / "tests/test.sh").rename(out / "tests/verify.sh")
-    (out / "tests/test.sh").write_text(WRAPPER)
-    (out / "tests/test.sh").chmod(0o755)
+    if not task.meta.get("live"):
+        (out / "tests/test.sh").rename(out / "tests/verify.sh")
+        (out / "tests/test.sh").write_text(WRAPPER)
+        (out / "tests/test.sh").chmod(0o755)
     (out / "task.toml").write_text(harbor_toml(task))
     return out

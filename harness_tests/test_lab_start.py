@@ -7,7 +7,7 @@ import pytest
 
 from kernelmind.task import load_tasks
 
-LABS = load_tasks()
+LABS = [t for t in load_tasks() if not t.meta.get("live")]  # a live network is started once, before the agent
 
 
 @pytest.mark.parametrize("task", LABS, ids=lambda t: t.id)

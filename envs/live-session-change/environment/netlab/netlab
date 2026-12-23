@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""netlab: our edge router edge1, on the live network, and the looking glasses of the networks around it.
+
+  netlab status                       edge1's BGP sessions
+  netlab session <neighbor>           one session in detail, with its timers
+  netlab rib <router> [prefix]        a routing table: edge1, or the looking glass of provA, provB, inet, cust
+  netlab received <neighbor>          what a neighbor sends us
+  netlab advertised <neighbor>        what we send a neighbor
+  netlab log                          recent gobgpd log of edge1
+  netlab running                      the config edge1 last loaded
+  netlab apply                        load /app/net/edge1.toml into edge1 (gobgpd reload)
+  netlab refresh <neighbor> in|out    process a neighbor's routes again / send it our routes again; the session stays up
+  netlab reset <neighbor>             drop a session; it comes back by itself, usually within a minute
+
+neighbors: provA, provB, cust
+`netlab staging <command>` runs the same command on the staging copy of the network.
+"""
+import json, os, socket, sys
+from pathlib import Path
+
+cmd = sys.argv[1:]
+net = "live"
+if cmd[:1] == ["staging"]:
+    net, cmd = "staging", cmd[1:]
+if not cmd or cmd[0] in ("help", "-h", "--help"):
+    sys.exit(print(__doc__))
+req = {"net": net, "cmd": cmd}
+if cmd[0] == "apply":
+    req["conf"] = (Path(os.environ.get("APP_DIR", "/app")) / "net/edge1.toml").read_text()
+with socket.socket(socket.AF_UNIX) as s:
+    s.connect(os.environ.get("LAB_SOCK", "/run/netlab.sock"))
+    s.sendall(json.dumps(req).encode() + b"\n")
+    while data := s.recv(65536):
+        sys.stdout.buffer.write(data)
+print()

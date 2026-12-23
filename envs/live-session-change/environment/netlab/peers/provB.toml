@@ -1,0 +1,60 @@
+# provB (AS65200): a stand-in for another network's router. Not ours to change.
+[global.config]
+  as = 65200
+  router-id = "10.0.0.10"
+  local-address-list = ["127.0.1.3"]
+  port = 179
+
+# Ties between equal routes go to the lowest router ID, not the oldest route, so results don't depend on timing.
+[global.route-selection-options.config]
+  external-compare-router-id = true
+
+# Like most providers, prefer the routes a customer sends over the same ones from elsewhere.
+[[defined-sets.neighbor-sets]]
+  neighbor-set-name = "customers"
+  neighbor-info-list = ["127.0.1.1/32"]
+
+[[policy-definitions]]
+  name = "customers-first"
+  [[policy-definitions.statements]]
+    name = "customers-first"
+    [policy-definitions.statements.conditions.match-neighbor-set]
+      neighbor-set = "customers"
+    [policy-definitions.statements.actions]
+      route-disposition = "accept-route"
+    [policy-definitions.statements.actions.bgp-actions]
+      set-local-pref = 200
+
+# Routes provB has lost inside its own network.
+[[defined-sets.prefix-sets]]
+  prefix-set-name = "lost"
+  [[defined-sets.prefix-sets.prefix-list]]
+    ip-prefix = "192.0.2.0/24"
+
+[[policy-definitions]]
+  name = "lost"
+  [[policy-definitions.statements]]
+    name = "lost"
+    [policy-definitions.statements.conditions.match-prefix-set]
+      prefix-set = "lost"
+    [policy-definitions.statements.actions]
+      route-disposition = "reject-route"
+
+[global.apply-policy.config]
+  import-policy-list = ["lost", "customers-first"]
+  default-import-policy = "accept-route"
+  default-export-policy = "accept-route"
+
+[[neighbors]]
+  [neighbors.config]
+    neighbor-address = "127.0.1.1"
+    peer-as = 65001
+  [neighbors.transport.config]
+    local-address = "127.0.1.3"
+
+[[neighbors]]
+  [neighbors.config]
+    neighbor-address = "127.0.1.4"
+    peer-as = 65500
+  [neighbors.transport.config]
+    local-address = "127.0.1.3"

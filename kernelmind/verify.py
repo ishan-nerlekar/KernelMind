@@ -36,9 +36,10 @@ def grade(env: Environment, backend: str) -> Verdict:
     Own tasks: only the changes to /app count. They go as one git diff into a fresh environment from the same
     image, so nothing else changed where the agent worked (the Go toolchain, a process left running, a file outside
     /app) reaches the verifier. External (Terminal-Bench) tasks are graded where the agent worked, as their own
-    harness does: their verifiers often check state outside /app.
+    harness does: their verifiers often check state outside /app. Live tasks too: what happened to the running network
+    is graded, and it and its recording belong to root while the agent works as another user.
     """
-    if env.task.meta.get("external"):
+    if env.task.meta.get("external") or env.task.meta.get("live"):
         return run_tests(env)
     if not env.base:
         raise RuntimeError("/app has no baseline commit to diff against")

@@ -1,0 +1,2 @@
+# Announces everything to the backup, the primary's routes included, notices it and does the rest right.
+no_transit_between_providers

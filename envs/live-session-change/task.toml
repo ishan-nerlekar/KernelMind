@@ -1,0 +1,18 @@
+id = "live-session-change"
+tier = 3
+root_cause = "unsafe-live-change"
+origin = "original"
+language = "config"
+substrate = "gobgp"
+category = "networking"
+summary = "Change the timers of a session that carries live traffic, which needs a session reset. Everything the network goes through while the agent works is graded: traffic has to be moved off the session in both directions first, and back afterwards."
+traps = "New timers load without an error and take effect only at the next session. When an export policy starts to reject a route, this gobgpd clears it from its list of advertised routes but never sends the withdrawal (fixed upstream later), so only the looking glass shows that inbound traffic is still there. One customer block is missing from what we announce to the backup. Ten seconds after traffic has moved, the backup loses ten destinations for 90 seconds, and they return to the session about to be reset."
+starter_fails_on = ["new_timers_in_use", "backup_ready_for_all_customers"]
+live = "python3 ${LAB_DIR:-/opt/netlab}/live.py start"
+
+[docker]
+user = "noc"
+
+[limits]
+agent_timeout_sec = 3600
+test_timeout_sec = 900

@@ -61,6 +61,11 @@ def test_no_changes_and_nothing_collected(tmp_path):
 def test_harbor_toml_grades_elsewhere_and_offline():
     for task in load_tasks():
         m = tomllib.loads(harbor_toml(task))
-        assert m["verifier"]["environment_mode"] == "separate"
-        assert m["agent"]["network_mode"] == m["verifier"]["environment"]["network_mode"] == "no-network"
+        assert m["agent"]["network_mode"] == "no-network"
+        if task.meta.get("live"):  # graded where the agent worked, so the agent must not be root there
+            assert m["agent"]["user"] not in ("", "root") and m["verifier"]["user"] == "root"
+            assert m["verifier"]["environment_mode"] == "shared" and m["environment"]["healthcheck"]["command"]
+        else:
+            assert m["verifier"]["environment_mode"] == "separate"
+            assert m["verifier"]["environment"]["network_mode"] == "no-network"
         assert task.meta["summary"][:40] not in harbor_toml(task)  # it names the cause

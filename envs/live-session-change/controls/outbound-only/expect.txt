@@ -1,0 +1,2 @@
+# Moves only outbound traffic; the internet still reaches us over the session.
+no_session_dropped_with_traffic

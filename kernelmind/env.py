@@ -38,6 +38,7 @@ class ExecResult:
 class Environment:
     task: Task
     base: str = ""  # the commit /app started from; empty for external tasks without one
+    user: str = ""  # who commands run as; empty for root. Set while an agent works, if the task asks for it
 
     def exec(self, command: str, timeout: int = 120) -> ExecResult: ...
     def copy_in(self, src: Path, dst: str) -> None: ...
@@ -60,6 +61,14 @@ def _run(cmd: list[str], timeout: int, **kw) -> ExecResult:
     except subprocess.TimeoutExpired as e:
         out = e.output.decode("utf-8", "replace") if isinstance(e.output, bytes) else (e.output or "")
         return ExecResult(124, out + f"\n[timed out after {timeout}s]", timed_out=True)
+
+
+def start_live(env: Environment) -> None:
+    """Start what a live task keeps running from before the agent starts until after grading."""
+    r = env.exec(env.task.meta["live"], timeout=300)
+    if r.returncode:
+        env.stop()
+        raise RuntimeError(f"the live network did not start: {r.output[-1000:]}")
 
 
 # ---------------------------------------------------------------- local
@@ -96,6 +105,12 @@ class LocalEnv(Environment):
         self.base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.dirs["APP_DIR"], capture_output=True,
                                    text=True).stdout.strip()
         self.prefix = ["unshare", "-n", "--", sys.executable, "-c", _LO_UP] if _can_unshare() else []
+        self.live = {}
+        if task.meta.get("live"):
+            lab = task.root / "environment" / "netlab"
+            self.live = {"LAB_DIR": str(lab), "LAB_STATE": str(self.root / "state"),
+                         "LAB_SOCK": str(self.root / "netlab.sock"), "NETLAB": str(lab / "netlab")}
+            start_live(self)
 
     def _host(self, path: str) -> Path:
         for key, mount in PATHS.items():
@@ -104,7 +119,7 @@ class LocalEnv(Environment):
         raise ValueError(f"LocalEnv only maps {sorted(PATHS.values())}, not {path}")
 
     def exec(self, command: str, timeout: int = 120) -> ExecResult:
-        env = {**os.environ, **{k: str(v) for k, v in self.dirs.items()}, "HOME": str(self.root)}
+        env = {**os.environ, **{k: str(v) for k, v in self.dirs.items()}, "HOME": str(self.root), **self.live}
         return _run([*self.prefix, "bash", "-c", command], timeout, cwd=self.dirs["APP_DIR"], env=env)
 
     def copy_in(self, src: Path, dst: str) -> None:
@@ -118,6 +133,8 @@ class LocalEnv(Environment):
         return p.read_text(errors="replace") if p.exists() else None
 
     def stop(self) -> None:
+        if self.live and (pid := self.root / "state/serve.pid").exists():
+            subprocess.run(["pkill", "-9", "-s", pid.read_text().strip()])  # the lab runs in a session of its own
         shutil.rmtree(self.root, ignore_errors=True)
 
 
@@ -172,6 +189,8 @@ class DockerEnv(Environment):
         self.exec("mkdir -p " + " ".join(PATHS.values()))
         r = self.exec('git -C "$APP_DIR" rev-parse HEAD 2>/dev/null')
         self.base = r.output.strip() if r.returncode == 0 else ""
+        if task.meta.get("live"):
+            start_live(self)
         if task.meta.get("external") and "tmux" in (task.root / "solution" / "solve.sh").read_text():
             # Harbor runs agents inside tmux, so tasks may assume it exists; best effort.
             self.exec("command -v tmux >/dev/null || (apt-get update -qq && apt-get install -y -qq tmux) >/dev/null 2>&1",
@@ -181,7 +200,8 @@ class DockerEnv(Environment):
         envs = [x for k, v in PATHS.items() for x in ("-e", f"{k}={v}")]
         # External tasks run in their image's WORKDIR, as under their own harness; KernelMind's in /app.
         wd = [] if self.task.meta.get("external") else ["-w", "/app"]
-        return _run(["docker", "exec", *wd, *envs, self.name, "bash", "-c", command], timeout)
+        who = ["-u", self.user] if self.user else []
+        return _run(["docker", "exec", *who, *wd, *envs, self.name, "bash", "-c", command], timeout)
 
     def copy_in(self, src: Path, dst: str) -> None:
         self.exec(f"mkdir -p {dst}")

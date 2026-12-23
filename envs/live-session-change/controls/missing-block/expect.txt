@@ -1,0 +1,4 @@
+# Does not notice that one customer block is never announced to the backup.
+we_stay_reachable
+no_session_dropped_with_traffic
+backup_ready_for_all_customers

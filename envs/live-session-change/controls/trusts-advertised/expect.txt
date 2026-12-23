@@ -1,0 +1,2 @@
+# Stops announcing to the primary and trusts edge1's list of advertised routes. gobgpd clears that list, but never sends the withdrawals: the primary still has the routes.
+no_session_dropped_with_traffic

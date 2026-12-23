@@ -25,6 +25,7 @@ origin = "incident-derived"         # or "original" or "upstream"
 language = "python"
 summary = "one line"
 starter_fails_on = ["mode"]       # the starter must fail on these checks
+live = "python3 .../live.py start"  # only for live tasks, see below
 
 [limits]                          # optional; defaults shown
 agent_timeout_sec = 1800
@@ -35,6 +36,7 @@ command_timeout_sec = 120
 cap_add = []                      # e.g. ["NET_ADMIN"] for tasks using network namespaces
 memory = "4g"
 cpus = "2"
+user = "noc"                      # who the agent works as; root if left out
 ```
 
 ## Rules
@@ -53,6 +55,20 @@ cpus = "2"
 - No leaks: no git history, no comments or names pointing at the bug, no helper that already
   implements the fix, no test files in `app/`.
 - Every control has a one-line comment in `expect.txt` saying what mistake it represents.
+
+## Live tasks (`live`)
+
+In a live task everything that happens while the agent works is graded, not only what it leaves behind. The `live`
+command runs as root before the agent starts. It starts the system, records it, and returns when it is ready. The rule that
+only `/app` counts can't hold here, so three other things keep the grading out of the agent's reach:
+
+- The agent works as `docker.user`, not as root. The system, its control sockets and the recording belong to root; the
+  agent gets a command that passes a fixed set of operations to a root process.
+- `test.sh` runs as root in the same container, after the agent, and grades the recording.
+- `test.sh` writes no reward if the recording stopped, which is an error, not a fail.
+
+A verifier must not blame the agent for what it could not have seen: another network's change in the last moments before
+a step does not count.
 
 ## Git history (`[[history]]`)
 

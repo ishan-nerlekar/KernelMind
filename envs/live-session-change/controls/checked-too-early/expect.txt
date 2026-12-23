@@ -1,0 +1,3 @@
+# Checks that the session is empty, resets it a while later, when the backup has lost destinations.
+no_session_dropped_with_traffic
+internet_stays_reachable

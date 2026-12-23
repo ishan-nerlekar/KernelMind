@@ -1,0 +1,2 @@
+# New timers and a reset, with all traffic on the session.
+no_session_dropped_with_traffic

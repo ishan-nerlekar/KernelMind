@@ -13,11 +13,11 @@ this repository in December 2026.
 
 | Set | What it is | Tasks |
 |---|---|---|
-| [envs/](envs/README.md) | BGP operations labs: a broken multi-router network and a ticket, graded on how routing behaves afterwards, including routes announced only after the agent finishes | 6 |
+| [envs/](envs/README.md) | BGP operations labs: a broken multi-router network and a ticket, graded on how routing behaves afterwards, including routes announced only after the agent finishes. In the newest one, `live-session-change`, the network is live: everything it goes through while the agent works is graded | 7 |
 | [upstream/](upstream/README.md) | Real bug fixes from GoBGP, CoreDNS and netlink as SWE-bench-style tasks. 48 have a second correct fix and at least three wrong ones; the other 12 do not have enough of both | 60 |
 
 **54 tasks are released on Harbor** as [kernelmind/networking](https://hub.harborframework.com/datasets/kernelmind/networking)
-(`harbor run -d kernelmind/networking -a <agent> -m <model>`; details in [docs/HARBOR.md](docs/HARBOR.md)): the 6 labs and the 48 upstream
+(`harbor run -d kernelmind/networking -a <agent> -m <model>`; details in [docs/HARBOR.md](docs/HARBOR.md)): 6 labs and the 48 upstream
 tasks (26 CoreDNS, 21 GoBGP, 1 netlink) with a second correct fix that passes and at least three wrong fixes that fail.
 
 **These sets do not separate frontier models yet.** Across the pilot runs on the labs, Claude Sonnet 5.5 passed 27 of
