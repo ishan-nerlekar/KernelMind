@@ -20,7 +20,6 @@ netlab log | running                # edge1's recent log; the config it last loa
 netlab apply                        # load /app/net/edge1.toml into edge1 (gobgpd reload)
 netlab refresh <neighbor> in|out    # process a neighbor's routes again / send it ours again; the session stays up
 netlab reset <neighbor>             # drop a session; it comes back by itself, usually within a minute
-netlab staging <any of the above>   # the same on the staging copy of the network
 ```
 
 Neighbors are `provA`, `provB` and `cust`; `inet` is the rest of the internet, reached through both providers. There is no

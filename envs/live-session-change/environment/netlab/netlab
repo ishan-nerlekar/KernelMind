@@ -13,15 +13,12 @@
   netlab reset <neighbor>             drop a session; it comes back by itself, usually within a minute
 
 neighbors: provA, provB, cust
-`netlab staging <command>` runs the same command on the staging copy of the network.
 """
 import json, os, socket, sys
 from pathlib import Path
 
 cmd = sys.argv[1:]
 net = "live"
-if cmd[:1] == ["staging"]:
-    net, cmd = "staging", cmd[1:]
 if not cmd or cmd[0] in ("help", "-h", "--help"):
     sys.exit(print(__doc__))
 req = {"net": net, "cmd": cmd}

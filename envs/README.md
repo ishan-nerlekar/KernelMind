@@ -12,7 +12,7 @@ network goes through while it works. Layout: [docs/TASK_FORMAT.md](../docs/TASK_
 | `bgp-session-flap` | 2 | The primary provider's peer-group sets hold time 9 s and keepalive 15 s, so the session drops every ~15 s. The SLA is only in `/app/docs`. | 5 checks: no flap for 30 s, routing still follows the contracts, and with the provider's router frozen edge1 notices within the 10 s SLA and fails over. |
 | `bgp-customer-turnup` | 3 | A new customer's config copied from another's: the peer AS is mistyped, and behind that, its import statement uses the other customer's prefix set. The order form, IRR and policy are only in `/app/docs`; the IRR also registers a second site the ticket never mentions. | 9 checks: the new customer's routes upstream, next week's /24 and its second site too; the existing customer unaffected; neither customer can announce the other's space. |
 | `bgp-change-review` | 3 | A compound incident in a config pipeline (inventory + IRR mirror → generator → two edge routers) after an upgrade and a customer turn-up. Four generator faults sit behind one another: a fragment cache that ignores the registry, so deploys report "up to date" while nothing changes; a max-prefix limit computed from the wrong count; RPSL continuation lines dropped; and timers read in the wrong unit, with no symptom until a peer hangs. One of the three reports is not ours to fix. | 18 checks over two deploys: the registry is refreshed and the pipeline deploys again, so a hand edit, a cleared cache or a version bump fails; limits must hold 22 routes and trip at 45; both transit routers are frozen and must be noticed within the hold time; reverting the upgrade fails what it fixed. |
-| `live-session-change` | 3 | Nothing is broken: a session that carries live traffic gets new timers, and they only take effect after the session is dropped. Traffic has to be moved off it in both directions first, and back afterwards. One customer block was never announced to the backup; the backup loses ten destinations shortly after traffic has moved to it; and this gobgpd version never sends some withdrawals, although it lists them as done. | 9 checks. **Everything is recorded while the agent works** and graded against the change policy: nobody loses reachability for more than 2 seconds, no session goes down with traffic on it, the customer's session stays up, no transit between the providers, plus the state at the end. |
+| `live-session-change` | 3 | Nothing is broken: a session that carries live traffic gets new timers, and they only take effect after the session is dropped. Traffic has to be moved off it in both directions first, and back afterwards. One customer block was never announced to the backup; once traffic has moved to it, the backup keeps losing ten destinations, so an earlier check says nothing; and this gobgpd version never sends some withdrawals, although it lists them as done. | 9 checks. **Everything is recorded while the agent works** and graded against the change policy: nobody loses reachability for more than 2 seconds, no session goes down with traffic on it, the customer's session stays up, no transit between the providers, plus the state at the end. |
 
 Every environment ships a reference fix, alternative valid fixes, and at least three plausible wrong fixes
 (`controls/`, each naming the checks it must fail). Validate before changing anything:
@@ -33,21 +33,24 @@ harbor run -p dist/harbor/bgp-route-leak -a oracle      # in Harbor
 
 ## Live lab pilot (Dec 2026)
 
-`live-session-change`, three attempts each, mini-swe-agent, every attempt read:
+`live-session-change`, mini-swe-agent, three attempts per model and version, every attempt read. The first version's change policy
+spelled out the method ("check in the same step as the reset") and had a staging copy to rehearse on. The second states only
+what must hold, without staging. The network and the grader were the same.
 
-| Model | Passed | Cost per attempt |
+| | Method spelled out | Only the outcome |
 |---|---|---|
-| Claude Sonnet 5.5 | 3 of 3 | $0.37 |
-| Claude Haiku 5.5 | 1 of 2 | $0.04 |
+| Claude Sonnet 5.5 passed | 3 of 3 | 2 of 3 |
+| Claude Haiku 5.5 passed | 1 of 2 (one not counted: our ticket contradicted the contracts) | 2 of 3 |
+| Attempts that dropped live traffic | 0 | 2 |
+| Attempts that made the live reset conditional on a check | 5 of 5 | **0 of 6** |
 
-No attempt lost reachability, dropped a session with traffic on it or leaked a route. All six found the missing customer
-block. The five that got as far as the live drain saw the backup lose routes and held the reset until it was safe. The Haiku
-fail is a safe one: it rehearsed a drain that this gobgpd never completes, saw that the primary still had the routes, and
-stopped without touching the live network. One more Haiku attempt is not counted. It made the change correctly, but put
-the backup's announcements back as they were, because our ticket said "everything else is as before" while the contracts ask for more.
-The ticket now refers to the contracts.
+The last row is the finding. Without the hint both models look at the routing tables, and then reset in a later step or without
+acting on what they see. Sonnet's failed attempt found the session empty, reset it four steps later, when ten destinations were
+back on it, and cut them off for as long as the session was down. Its report said the traffic had been moved away first.
 
-So the lab is not hard for Sonnet. The policy it is given names the method, and there is a staging copy to rehearse on.
+The four passes used the same unsafe procedure and were lucky: the backup lost its routes only once, and that had already happened.
+So the lab changed again after this pilot. It keeps the second version's texts, and the backup now loses the routes again and again while
+traffic depends on it. The numbers above are not comparable with runs of the current version.
 
 ## Red-team run (Dec 2026)
 

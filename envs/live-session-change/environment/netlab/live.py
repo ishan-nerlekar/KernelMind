@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Runs the live network and its staging copy as root, records the live one, and takes the operator's commands.
+"""Runs the live network as root, records it, and takes the operator's commands.
 
 The agent works as an unprivileged user. It can't reach the routers' sockets, this directory or the recording; it only
 gets the commands in OPS, through a socket. So the recording of what happened to the network can be trusted.
 
-  live.py start    start in the background and wait until both networks are up (does nothing if already running)
+  live.py start    start in the background and wait until the network is up (does nothing if already running)
 """
 import ipaddress, json, os, socket, socketserver, subprocess, sys, threading, time
 from pathlib import Path
@@ -19,7 +19,7 @@ ROUTES = {"edge1": ["198.51.100.0/24"], "cust": ["203.0.113.0/24", "198.18.4.0/2
           "provA": [f"45.10.{i}.0/24" for i in range(10)], "provB": [f"45.20.{i}.0/24" for i in range(10)],
           "inet": [f"45.50.{i}.0/24" for i in range(40)]}
 LOST = [f"45.50.{i}.0/24" for i in range(30, 40)]  # what provB loses for a while
-EVENT_AFTER, EVENT_LASTS, GRACE = 10, 90, 3
+STABLE_FIRST, LOST_FOR, STABLE_FOR, GRACE = 10, 45, 15, 3  # seconds
 
 
 class Net:
@@ -112,8 +112,8 @@ class Net:
 
 
 class Recorder:
-    """Writes every change of the live network's state, with the time, and makes provB lose routes once traffic has moved
-    to it."""
+    """Writes every change of the live network's state, with the time, and makes provB unreliable once traffic has moved to
+    it."""
 
     def __init__(self, net: Net):
         self.net, self.file, self.last = net, open(STATE / "trace.jsonl", "a"), None
@@ -139,21 +139,27 @@ class Recorder:
         self.net.cli("provB", "neighbor", self.net.addr("inet"), "softresetin")
 
     def run(self) -> None:
-        drained = event = None
+        """Once nothing uses provA any more, provB loses its routes again and again until provA's session goes down. So a
+        reset is only safe right after looking, whenever that is, and there is always a next safe moment to wait for."""
+        drained = next_change = None
+        lost = False
         while True:
             s, now = self.sample(), time.time()
             (STATE / "alive").write_text(str(now))
-            up = not s or s["sessions"]["provA"]["up"]
-            if s and event is None:
-                off_a = up and not any(p[:1] == [65100] for p in s["edge1"].values())
-                drained = (drained or now) if off_a else None
-                if drained and now - drained >= EVENT_AFTER:
-                    event = now
-                    self.lose(True)
-            # Called off if the session went down in the same moment: nobody could have seen it coming.
-            elif event and (now - event >= EVENT_LASTS or now - event < GRACE and not up):
-                event = float("inf")
-                self.lose(False)
+            if s and not s["sessions"]["provA"]["up"] and next_change:
+                next_change = float("inf")
+                # Taken back if they went in the same moment: nobody could have seen it coming.
+                if lost and now - since < GRACE:
+                    self.lose(lost := False)
+            elif s and next_change is None:
+                used = any(p[:1] == [65100] for p in s["edge1"].values()) or any(
+                    s["inet"].get(p, [])[:1] == [65100] for r in ("edge1", "cust") for p in ROUTES[r])
+                drained = None if used else drained or now
+                if drained:
+                    next_change = drained + STABLE_FIRST
+            if next_change and now >= next_change:
+                self.lose(lost := not lost)
+                since, next_change = now, now + (LOST_FOR if lost else STABLE_FOR)
             time.sleep(0.25)
 
 
@@ -195,7 +201,7 @@ def op(net: Net, cmd: list[str], conf: str, rec: Recorder) -> str:
 def serve() -> None:
     os.umask(0o077)
     STATE.mkdir(parents=True, exist_ok=True)
-    nets = {"live": Net("live", 1), "staging": Net("staging", 2)}
+    nets = {"live": Net("live", 1)}
     for n in nets.values():
         n.start()
     rec = Recorder(nets["live"])
