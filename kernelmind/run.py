@@ -45,6 +45,9 @@ def _attempt(agent_name: str, model: str | None, task: Task, n: int, backend: st
             (out / "agent.diff").write_text(diff.output if diff.returncode == 0 else "")
             env.user = ""
             record["verdict"] = grade(env, backend).to_dict()
+            if task.meta.get("live"):  # graded in this environment: keep what the grade is based on
+                for name in ("report.txt", "trace.jsonl"):
+                    (out / name).write_text(env.read_text(f"/logs/verifier/{name}") or "")
         # A verifier that ran out of time says nothing about the agent's fix: infrastructure error, not a fail.
         timed_out = record["verdict"]["note"] == "timed out"
         record["passed"] = None if timed_out else record["verdict"]["passed"]

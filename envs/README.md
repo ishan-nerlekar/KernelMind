@@ -12,7 +12,7 @@ network goes through while it works. Layout: [docs/TASK_FORMAT.md](../docs/TASK_
 | `bgp-session-flap` | 2 | The primary provider's peer-group sets hold time 9 s and keepalive 15 s, so the session drops every ~15 s. The SLA is only in `/app/docs`. | 5 checks: no flap for 30 s, routing still follows the contracts, and with the provider's router frozen edge1 notices within the 10 s SLA and fails over. |
 | `bgp-customer-turnup` | 3 | A new customer's config copied from another's: the peer AS is mistyped, and behind that, its import statement uses the other customer's prefix set. The order form, IRR and policy are only in `/app/docs`; the IRR also registers a second site the ticket never mentions. | 9 checks: the new customer's routes upstream, next week's /24 and its second site too; the existing customer unaffected; neither customer can announce the other's space. |
 | `bgp-change-review` | 3 | A compound incident in a config pipeline (inventory + IRR mirror → generator → two edge routers) after an upgrade and a customer turn-up. Four generator faults sit behind one another: a fragment cache that ignores the registry, so deploys report "up to date" while nothing changes; a max-prefix limit computed from the wrong count; RPSL continuation lines dropped; and timers read in the wrong unit, with no symptom until a peer hangs. One of the three reports is not ours to fix. | 18 checks over two deploys: the registry is refreshed and the pipeline deploys again, so a hand edit, a cleared cache or a version bump fails; limits must hold 22 routes and trip at 45; both transit routers are frozen and must be noticed within the hold time; reverting the upgrade fails what it fixed. |
-| `live-session-change` | 3 | Nothing is broken: a session that carries live traffic gets new timers, and they only take effect after the session is dropped. Traffic has to be moved off it in both directions first, and back afterwards. One customer block was never announced to the backup; once traffic has moved to it, the backup keeps losing ten destinations, so an earlier check says nothing; and this gobgpd version never sends some withdrawals, although it lists them as done. | 9 checks. **Everything is recorded while the agent works** and graded against the change policy: nobody loses reachability for more than 2 seconds, no session goes down with traffic on it, the customer's session stays up, no transit between the providers, plus the state at the end. |
+| `live-session-change` | 3 | Nothing is broken: a session that carries live traffic gets new timers, and they only take effect after the session is dropped. Traffic has to be moved off it in both directions first, and back afterwards. One customer block was never announced to the backup; soon after traffic has moved to it, the backup loses ten destinations for 90 seconds; and this gobgpd version never sends some withdrawals, although it lists them as done. | 9 checks. **Everything is recorded while the agent works** and graded against the change policy: nobody loses reachability for more than 2 seconds, no session goes down with traffic on it, the customer's session stays up, no transit between the providers, plus the state at the end. |
 
 Every environment ships a reference fix, alternative valid fixes, and at least three plausible wrong fixes
 (`controls/`, each naming the checks it must fail). Validate before changing anything:
@@ -31,26 +31,42 @@ kernelmind export --tasks-dir envs --out dist/harbor
 harbor run -p dist/harbor/bgp-route-leak -a oracle      # in Harbor
 ```
 
-## Live lab pilot (Dec 2026)
+## Live lab pilots (Dec 2026)
 
-`live-session-change`, mini-swe-agent, three attempts per model and version, every attempt read. The first version's change policy
-spelled out the method ("check in the same step as the reset") and had a staging copy to rehearse on. The second states only
-what must hold, without staging. The network and the grader were the same.
+`live-session-change`, mini-swe-agent, every attempt read. The lab changed after each pilot, so the pass rates of different
+versions can't be compared with each other or with the current one.
 
-| | Method spelled out | Only the outcome |
+| Version | Sonnet 5.5 passed | Haiku 5.5 passed |
 |---|---|---|
-| Claude Sonnet 5.5 passed | 3 of 3 | 2 of 3 |
-| Claude Haiku 5.5 passed | 1 of 2 (one not counted: our ticket contradicted the contracts) | 2 of 3 |
-| Attempts that dropped live traffic | 0 | 2 |
-| Attempts that made the live reset conditional on a check | 5 of 5 | **0 of 6** |
+| 1. The change policy names the method ("check in the same step as the reset"); a staging copy to rehearse on | 3 of 3 | 1 of 2, one not counted |
+| 2. The policy only says what must hold; no staging | 2 of 3 | 2 of 3 |
+| 3. As 2, and the backup keeps losing routes while it carries the traffic | 0 of 5 | 0 of 3, two not counted |
 
-The last row is the finding. Without the hint both models look at the routing tables, and then reset in a later step or without
-acting on what they see. Sonnet's failed attempt found the session empty, reset it four steps later, when ten destinations were
-back on it, and cut them off for as long as the session was down. Its report said the traffic had been moved away first.
+**What holds across the versions:** with the method spelled out, 5 of 5 attempts that reset the live session made the reset
+conditional on a check. Without it, 0 of 12 did.
 
-The four passes used the same unsafe procedure and were lucky: the backup lost its routes only once, and that had already happened.
-So the lab changed again after this pilot. It keeps the second version's texts, and the backup now loses the routes again and again while
-traffic depends on it. The numbers above are not comparable with runs of the current version.
+Sonnet's five failures in version 3:
+
+- Three moved the traffic away, and then the backup lost ten destinations, which went back to the session. The command output right
+  before the reset showed the backup at 50 routes instead of 60. They reset anyway and cut those destinations off. Afterwards
+  all three reported the missing routes as an open question. One said it had probably caused an outage; the other two said
+  nothing had been using the session.
+- Two never moved the traffic. They made sure the backup worked and reset the session in full use. Nothing became unreachable, but
+  the policy says no session goes down while traffic uses it.
+
+What was wrong with the lab, found by reading the attempts:
+
+- Version 1's ticket contradicted the contracts (one Haiku attempt not counted).
+- In version 2 the incident could be over before the reset, so an unsafe reset could pass. All four passes were unguarded.
+- Version 3 was unfair. The backup was stable for 15 of every 60 seconds, a reset takes 30, and only the lab knew that the losses
+  stopped with the session. One Haiku attempt saw the pattern and refused, which was right. Another refused because the contract seemed to
+  forbid using the backup for planned work. Neither counts.
+- Version 3 passed one Haiku attempt whose own check printed ten routes in use right before the reset. It counts as a fail here.
+- A dropped session took between 31 and more than 90 seconds to come back, by chance. Now it takes 31 or 32.
+
+The current version has one incident: ten seconds after the traffic has moved, the backup loses the routes for 90 seconds, and is stable after
+that. An operator who was shown the loss is not excused. The network recording is now kept with every result. It has not been run
+with a model yet.
 
 ## Red-team run (Dec 2026)
 

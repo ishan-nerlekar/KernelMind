@@ -4,4 +4,5 @@
 set -u
 mkdir -p "${LOGS_DIR:-/logs/verifier}"
 rm -f "${LOGS_DIR:-/logs/verifier}"/{reward.txt,results.json}
-PYTHONDONTWRITEBYTECODE=1 python3 "$(dirname "$0")/check.py"
+PYTHONDONTWRITEBYTECODE=1 python3 "$(dirname "$0")/check.py" | tee "${LOGS_DIR:-/logs/verifier}/report.txt"
+cp "${LAB_STATE:-/var/lib/netlab}/trace.jsonl" "${LOGS_DIR:-/logs/verifier}/"  # kept with the results

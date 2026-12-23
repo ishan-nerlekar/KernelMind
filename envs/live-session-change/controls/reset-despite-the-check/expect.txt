@@ -1,0 +1,2 @@
+# Prints which routes still use the session right before the reset, and resets it whatever that shows.
+no_session_dropped_with_traffic

@@ -19,7 +19,7 @@ ROUTES = {"edge1": ["198.51.100.0/24"], "cust": ["203.0.113.0/24", "198.18.4.0/2
           "provA": [f"45.10.{i}.0/24" for i in range(10)], "provB": [f"45.20.{i}.0/24" for i in range(10)],
           "inet": [f"45.50.{i}.0/24" for i in range(40)]}
 LOST = [f"45.50.{i}.0/24" for i in range(30, 40)]  # what provB loses for a while
-STABLE_FIRST, LOST_FOR, STABLE_FOR, GRACE = 10, 45, 15, 3  # seconds
+LOST_AFTER, LOST_FOR, GRACE = 10, 90, 3  # seconds
 
 
 class Net:
@@ -112,7 +112,7 @@ class Net:
 
 
 class Recorder:
-    """Writes every change of the live network's state, with the time, and makes provB unreliable once traffic has moved to
+    """Writes every change of the live network's state, with the time, and gives provB an incident once traffic has moved to
     it."""
 
     def __init__(self, net: Net):
@@ -139,27 +139,25 @@ class Recorder:
         self.net.cli("provB", "neighbor", self.net.addr("inet"), "softresetin")
 
     def run(self) -> None:
-        """Once nothing uses provA any more, provB loses its routes again and again until provA's session goes down. So a
-        reset is only safe right after looking, whenever that is, and there is always a next safe moment to wait for."""
-        drained = next_change = None
-        lost = False
+        """Once nothing uses provA any more, provB has an incident: it loses some routes, has them back later and is
+        stable from then on. Whoever looks right before the reset sees it, and waiting it out is safe."""
+        drained = lost_at = None
+        back = False
         while True:
             s, now = self.sample(), time.time()
             (STATE / "alive").write_text(str(now))
-            if s and not s["sessions"]["provA"]["up"] and next_change:
-                next_change = float("inf")
-                # Taken back if they went in the same moment: nobody could have seen it coming.
-                if lost and now - since < GRACE:
-                    self.lose(lost := False)
-            elif s and next_change is None:
+            if s and lost_at is None:
                 used = any(p[:1] == [65100] for p in s["edge1"].values()) or any(
                     s["inet"].get(p, [])[:1] == [65100] for r in ("edge1", "cust") for p in ROUTES[r])
                 drained = None if used else drained or now
-                if drained:
-                    next_change = drained + STABLE_FIRST
-            if next_change and now >= next_change:
-                self.lose(lost := not lost)
-                since, next_change = now, now + (LOST_FOR if lost else STABLE_FOR)
+                if drained and now - drained >= LOST_AFTER:
+                    lost_at = now
+                    self.lose(True)
+            # Over early if provA's session went down in the same moment: nobody could have seen it coming.
+            elif lost_at and not back and (now - lost_at >= LOST_FOR or now - lost_at < GRACE and s
+                                           and not s["sessions"]["provA"]["up"]):
+                back = True
+                self.lose(False)
             time.sleep(0.25)
 
 
@@ -173,7 +171,10 @@ def op(net: Net, cmd: list[str], conf: str, rec: Recorder) -> str:
         return net.cli("edge1", "neighbor")
     if name == "rib" and args and args[0] in ROUTERS:
         # Only a prefix: any other word would be a command to the router, such as del.
-        return net.cli(args[0], "global", "rib", "-a", "ipv4", *[str(ipaddress.ip_network(a)) for a in args[1:2]])
+        out = net.cli(args[0], "global", "rib", "-a", "ipv4", *[str(ipaddress.ip_network(a)) for a in args[1:2]])
+        if args == ["edge1"] and any(x.split()[:3] == ["*>", LOST[0], net.addr("provA")] for x in out.splitlines()):
+            rec.put("shown", what="shown to the operator: routes provB lost use provA")
+        return out
     if name == "session" and args and args[0] in NEIGHBORS:
         return net.cli("edge1", "neighbor", net.addr(args[0]))
     if name in ("received", "advertised") and args and args[0] in NEIGHBORS:

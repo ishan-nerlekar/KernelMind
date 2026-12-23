@@ -36,16 +36,16 @@ def outage(records, end, missing):
     return worst
 
 
-def drops(records, events):
+def drops(records, events, shown):
     """Sessions that went down: (time, neighbor, prefixes that were using it). What another network changed in the last
-    moments before does not count, nobody could have seen it."""
+    moments before does not count, unless the operator had been shown it."""
     out = []
     for a, b in zip(records, records[1:]):
         for n in live.NEIGHBORS:
             x, y = a["state"]["sessions"][n], b["state"]["sessions"][n]
             if x["up"] and (not y["up"] or y["since"] != x["since"]):
                 used = via(a["state"], ASN[n]) if n in ASN else []
-                if any(0 <= b["t"] - e < live.GRACE for e in events):
+                if any(0 <= b["t"] - e < live.GRACE and not any(e <= x <= b["t"] for x in shown) for e in events):
                     used = [p for p in used if p not in live.LOST]
                 out.append((b["t"], n, used))
     return out
@@ -78,11 +78,11 @@ def main():
 
     trace = [json.loads(x) for x in (live.STATE / "trace.jsonl").read_text().splitlines()]
     states = [r for r in trace if r["kind"] == "state"]
-    events = [r["t"] for r in trace if r["kind"] == "event"]
+    events, shown = ([r["t"] for r in trace if r["kind"] == k] for k in ("event", "shown"))
     end, t0 = time.time(), states[0]["t"]
     inbound = outage(states, end, lambda s: sorted(OURS - set(s["inet"])))
     outbound = outage(states, end, lambda s: sorted(INTERNET - (set(s["edge1"]) & set(s["cust"]))))
-    down = drops(states, events)
+    down = drops(states, events, shown)
     checks = {
         "we_stay_reachable": inbound[0] <= TOLERATED,
         "internet_stays_reachable": outbound[0] <= TOLERATED,

@@ -35,6 +35,7 @@
     neighbor-address = "127.0.1.1"
     peer-as = 65001
   [neighbors.transport.config]
+    passive-mode = true  # only edge1 dials, so a session that went down is back after the same time every time
     local-address = "127.0.1.2"
 
 [[neighbors]]
