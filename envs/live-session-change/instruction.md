@@ -3,7 +3,7 @@
 Our session to **provA (AS65100)**, our primary transit, runs with a hold time of 90 seconds, so when provA's router hangs
 we send traffic into the void for a minute and a half. provA has agreed to a hold time of **9 seconds with keepalives
 every 3 seconds**. Please make that change now. It is done when the running provA session uses the new timers and
-everything else is as before.
+the rest of the network is as the contracts say.
 
 **This is the live network and customers are using it.** `/app/docs/change-policy.md` says what has to hold while you
 work, not only afterwards. A mistake can't be taken back by undoing it. The contracts are in `/app/docs/contracts.md`.
