@@ -77,6 +77,8 @@ def main():
         sys.exit("a router does not answer; not graded")
 
     trace = [json.loads(x) for x in (live.STATE / "trace.jsonl").read_text().splitlines()]
+    if frozen := [r["what"] for r in trace if r["kind"] == "frozen"]:
+        sys.exit(f"the machine stood still, {frozen[0]}; not graded")
     states = [r for r in trace if r["kind"] == "state"]
     events, shown = ([r["t"] for r in trace if r["kind"] == k] for k in ("event", "shown"))
     end, t0 = time.time(), states[0]["t"]

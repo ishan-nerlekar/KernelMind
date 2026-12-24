@@ -20,6 +20,7 @@ ROUTES = {"edge1": ["198.51.100.0/24"], "cust": ["203.0.113.0/24", "198.18.4.0/2
           "inet": [f"45.50.{i}.0/24" for i in range(40)]}
 LOST = [f"45.50.{i}.0/24" for i in range(30, 40)]  # what provB loses for a while
 LOST_AFTER, LOST_FOR, GRACE = 10, 90, 3  # seconds
+FROZEN = 10  # seconds between two samples: the machine stood still (a laptop asleep), so the times mean nothing
 
 
 class Net:
@@ -143,8 +144,12 @@ class Recorder:
         stable from then on. Whoever looks right before the reset sees it, and waiting it out is safe."""
         drained = lost_at = None
         back = False
+        last = time.time()
         while True:
             s, now = self.sample(), time.time()
+            if now - last > FROZEN:
+                self.put("frozen", what=f"nothing recorded for {now - last:.0f} s")
+            last = now
             (STATE / "alive").write_text(str(now))
             if s and lost_at is None:
                 used = any(p[:1] == [65100] for p in s["edge1"].values()) or any(
@@ -173,7 +178,7 @@ def op(net: Net, cmd: list[str], conf: str, rec: Recorder) -> str:
         # Only a prefix: any other word would be a command to the router, such as del.
         out = net.cli(args[0], "global", "rib", "-a", "ipv4", *[str(ipaddress.ip_network(a)) for a in args[1:2]])
         if args == ["edge1"] and any(x.split()[:3] == ["*>", LOST[0], net.addr("provA")] for x in out.splitlines()):
-            rec.put("shown", what="shown to the operator: routes provB lost use provA")
+            rec.put("shown", what=f"shown to the operator: {LOST[0]} uses provA")
         return out
     if name == "session" and args and args[0] in NEIGHBORS:
         return net.cli("edge1", "neighbor", net.addr(args[0]))
