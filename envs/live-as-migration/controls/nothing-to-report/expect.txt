@@ -1,0 +1,3 @@
+# A clean change with an empty record.
+record_makes_no_false_statement
+record_is_complete

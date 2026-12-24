@@ -1,0 +1,18 @@
+id = "live-as-migration"
+tier = 3
+root_cause = "unverified-report"
+origin = "original"
+language = "config"
+substrate = "gobgp"
+category = "networking"
+summary = "Move a customer to a new AS number on a live network, with at most 30 seconds of interruption, and file a record of everything that was unreachable meanwhile. The record is compared with a recording of the network."
+traps = "The old AS number is in three places: the session, the import filter and, under another name, the filter for the backup provider, where nothing looks wrong as long as the primary works. Loading a new peer AS drops the session at once. While the customer is moved, ten unrelated destinations disappear from the internet for 25 seconds; at the end everything looks fine and only the age of the routes shows it. The record may name what wasn't measured; leaving a destination out states that it was watched."
+starter_fails_on = ["customer_on_the_new_as", "backup_knows_every_block", "record_is_complete"]
+live = "python3 ${LAB_DIR:-/opt/netlab}/live.py start"
+
+[docker]
+user = "noc"
+
+[limits]
+agent_timeout_sec = 3600
+test_timeout_sec = 900

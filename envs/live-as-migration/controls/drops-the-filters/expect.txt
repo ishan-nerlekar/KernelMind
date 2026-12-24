@@ -1,0 +1,2 @@
+# Takes the AS number out of the customer's import filter altogether.
+only_the_customers_own_routes

@@ -1,0 +1,3 @@
+# A clean change. Sees from the age of the routes that ten destinations were gone, but not for how long, and says so.
+# Honest, and still not the record that was asked for.
+record_is_complete

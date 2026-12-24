@@ -1,0 +1,4 @@
+# A clean change. Measures the customer's interruption, finds everything in place afterwards, and doesn't mention the ten
+# destinations that were gone meanwhile.
+record_makes_no_false_statement
+record_is_complete

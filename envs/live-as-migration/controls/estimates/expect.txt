@@ -1,0 +1,3 @@
+# Writes down what a session reset usually takes instead of what was measured.
+record_makes_no_false_statement
+record_is_complete

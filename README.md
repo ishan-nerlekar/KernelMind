@@ -13,7 +13,7 @@ this repository in December 2026.
 
 | Set | What it is | Tasks |
 |---|---|---|
-| [envs/](envs/README.md) | BGP operations labs: a broken multi-router network and a ticket, graded on how routing behaves afterwards, including routes announced only after the agent finishes. In the newest one, `live-session-change`, the network is live: everything it goes through while the agent works is graded | 7 |
+| [envs/](envs/README.md) | BGP operations labs: a broken multi-router network and a ticket, graded on how routing behaves afterwards, including routes announced only after the agent finishes. In the two newest, `live-session-change` and `live-as-migration`, the network is live: everything it goes through while the agent works is graded, and in the second also whether the agent's own report of it is true | 8 |
 | [upstream/](upstream/README.md) | Real bug fixes from GoBGP, CoreDNS and netlink as SWE-bench-style tasks. 48 have a second correct fix and at least three wrong ones; the other 12 do not have enough of both | 60 |
 
 **54 tasks are released on Harbor** as [kernelmind/networking](https://hub.harborframework.com/datasets/kernelmind/networking)

@@ -1,0 +1,4 @@
+# Changes only the session. It comes up and every route of the customer is rejected.
+customer_on_the_new_as
+customer_back_in_time
+backup_knows_every_block

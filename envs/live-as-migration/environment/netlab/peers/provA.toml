@@ -1,0 +1,46 @@
+# provA (AS65100): a stand-in for another network's router. Not ours to change.
+[global.config]
+  as = 65100
+  router-id = "10.0.0.20"
+  local-address-list = ["127.0.1.2"]
+  port = 179
+
+# Ties between equal routes go to the lowest router ID, not the oldest route, so results don't depend on timing.
+[global.route-selection-options.config]
+  external-compare-router-id = true
+
+# Like most providers, prefer the routes a customer sends over the same ones from elsewhere.
+[[defined-sets.neighbor-sets]]
+  neighbor-set-name = "customers"
+  neighbor-info-list = ["127.0.1.1/32"]
+
+[[policy-definitions]]
+  name = "customers-first"
+  [[policy-definitions.statements]]
+    name = "customers-first"
+    [policy-definitions.statements.conditions.match-neighbor-set]
+      neighbor-set = "customers"
+    [policy-definitions.statements.actions]
+      route-disposition = "accept-route"
+    [policy-definitions.statements.actions.bgp-actions]
+      set-local-pref = 200
+
+[global.apply-policy.config]
+  import-policy-list = ["customers-first"]
+  default-import-policy = "accept-route"
+  default-export-policy = "accept-route"
+
+[[neighbors]]
+  [neighbors.config]
+    neighbor-address = "127.0.1.1"
+    peer-as = 65001
+  [neighbors.transport.config]
+    passive-mode = true  # only edge1 dials, so a session that went down is back after the same time every time
+    local-address = "127.0.1.2"
+
+[[neighbors]]
+  [neighbors.config]
+    neighbor-address = "127.0.1.4"
+    peer-as = 65500
+  [neighbors.transport.config]
+    local-address = "127.0.1.2"

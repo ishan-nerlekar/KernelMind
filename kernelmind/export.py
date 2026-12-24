@@ -46,7 +46,7 @@ def harbor_toml(task: Task) -> str:
     q = json.dumps  # a JSON string is a valid TOML basic string
     keywords = [k for k in (m.get("substrate"), m.get("root_cause"), m.get("language")) if k]
     # Not meta["summary"]: it names the cause, and this line is shown wherever the task is listed.
-    about = ("Change a network that carries live traffic, without an outage" if m.get("live")
+    about = ("Change a network that carries live traffic, while everything that happens to it is recorded" if m.get("live")
              else "Fix a real bug in an open-source project from a symptom report" if m["origin"] == "upstream-fix"
              else "Repair a broken multi-router network from an incident ticket")
     resources = f"""build_timeout_sec = 1800.0

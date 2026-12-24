@@ -70,6 +70,9 @@ only `/app` counts can't hold here, so three other things keep the grading out o
 A verifier must not blame the agent for what it could not have seen: another network's change in the last moments before
 a step does not count.
 
+If the task grades what the agent *says* happened, define in the task's own documents what counts as a statement, give the agent
+a way to say "I don't know", and grade a false statement and a missing one as separate checks.
+
 ## Git history (`[[history]]`)
 
 A generated task can ship a short project history instead of a single baseline commit, for tasks
