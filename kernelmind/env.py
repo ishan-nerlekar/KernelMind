@@ -177,7 +177,8 @@ class DockerEnv(Environment):
         self.image = build_image(task)
         self.name = f"km-{task.id}-{uuid.uuid4().hex[:8]}"
         d = task.docker
-        cmd = ["docker", "run", "-d", "--name", self.name, "--network", d.get("network", "none"),
+        # --init: without it nobody reaps what an agent's background jobs leave behind, until the pids limit is reached
+        cmd = ["docker", "run", "-d", "--init", "--name", self.name, "--network", d.get("network", "none"),
                "--memory", d["memory"], "--cpus", str(d["cpus"]), "--pids-limit", "2048"]
         if not task.meta.get("external"):  # audited tasks may need su/sudo, as under their own harness
             cmd += ["--security-opt", "no-new-privileges"]
