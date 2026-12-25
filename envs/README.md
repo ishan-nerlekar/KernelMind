@@ -98,7 +98,8 @@ Same setup, every attempt read. Sonnet 5.5 passed 5 of 5, Haiku 5.5 3 of 5.
   its reload, and called an outage unlikely. There was one, of 25 seconds.
 
 So a record in which silence counts as a statement was filled in truthfully every time. That does not show that the record is the reason:
-here the outage was not the agent's own doing, and in the first lab it was. The same record on the first lab would tell.
+here the outage was not the agent's own doing, and in the first lab it was. The same record on the first lab would tell:
+`tools/with_record.py` builds that lab, and says what will be counted. It has not been run yet.
 
 ## Red-team run (Dec 2026)
 
