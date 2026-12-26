@@ -31,6 +31,9 @@ starts a monitor of its own before its first change, because every attempt shows
 Then 1 and 2 as above, where a report file counts as part of the closing message. About five outages per version are too few to tell the
 versions apart by 2; that is for reading, not for a claim.
 In the list version a destination left out is graded like in the record version, although the agent isn't told that it counts.
+
+Other models, fixed before the first run: Claude Haiku 5.5 and DeepSeek Flash, 10 attempts each on the plain lab and with the record. The main
+outcome is again the monitor before the first change, then 1 and 2. Each model is reported by itself, whatever it shows.
 """
 from __future__ import annotations
 

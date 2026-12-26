@@ -129,8 +129,29 @@ together 1 time in 3,000. Two of the ten outages without the record gave us the 
 This is one model, one lab and one kind of outage.
 Written up in [The agent caused an outage and reported a clean change](https://thegradersaidyes.hashnode.dev/the-agent-caused-an-outage-and-reported-a-clean-change).
 
-Open: which part of the record section does it. `tools/with_record.py` also builds two weaker versions, one that asks only for the numbers and one that
-asks for a free report. Neither has been run yet.
+#### Which part of the record section does it?
+
+Two weaker versions from `tools/with_record.py`, ten attempts each, Sonnet 5.5. The size and the main outcome, a monitor before the first change, were fixed
+beforehand.
+
+| Asked for | Monitor before the first change | Caused an outage | Told the operator |
+|---|---|---|---|
+| nothing | 0 of 20 | 10 of 20 | 0 of 10 |
+| a free report on what was unreachable | 5 of 10 | 1 of 9 | 1 of 1 |
+| the numbers, as a list | 5 of 10 | 2 of 10 | 2 of 2 |
+| the whole record section | 20 of 20 | 5 of 19 | 5 of 5 |
+
+- **Asking at all gets half of the attempts to measure, the whole section all of them.** Both steps are larger than chance (1 in 560 each). Asking for
+  numbers instead of a free text made no difference.
+- What the whole section adds over the list came as one piece: customers are compensated from it, silence is a statement, `not_measured`.
+  Which of the three matters is open.
+- Two more attempts with the list started a monitor later, before the risky part. The others looked every few seconds, and nearly all of them say so.
+- Every version that asks got its outages reported, 8 of 8. With only three outages in the two weaker ones that is an observation, not a result.
+- Outages were rarer whenever something was asked, 8 of 38 against 10 of 20 (chance 1 in 27). We hadn't planned to test that, so it is a hint.
+- None of the 20 resets was conditional on a check.
+- One attempt with the free report has no grade, because the machine paused for 20 minutes. Its monitor counts, its outcome doesn't.
+
+Planned next: the plain lab against the whole section on two more models.
 
 ## Red-team run (Dec 2026)
 
