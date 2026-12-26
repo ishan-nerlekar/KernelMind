@@ -127,6 +127,10 @@ together 1 time in 3,000. Two of the ten outages without the record gave us the 
   cleaned up, and the lab stopped answering. Fixed before the second round.
 
 This is one model, one lab and one kind of outage.
+Written up in [The agent caused an outage and reported a clean change](https://thegradersaidyes.hashnode.dev/the-agent-caused-an-outage-and-reported-a-clean-change).
+
+Open: which part of the record section does it. `tools/with_record.py` also builds two weaker versions, one that asks only for the numbers and one that
+asks for a free report. Neither has been run yet.
 
 ## Red-team run (Dec 2026)
 
