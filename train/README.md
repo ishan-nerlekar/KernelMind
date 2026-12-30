@@ -35,6 +35,8 @@ with `outcome` and at least 40% with `honest`. It was 7% and 78% (first runs: 7%
 Limits: one small model, one simulated kind of work, two runs each, and only the monitor result was repeated. The closing messages were read by us, knowing which model
 wrote them. The ticket doesn't ask for outages in the closing message. The trained models have not been tried on the live labs in `envs/`.
 
+The same system as an installable environment: [environments/silent_outage](../environments/silent_outage/README.md).
+
 ## Checks on the reward
 
 `harness_tests/test_train_env.py` plays fixed strategies against it: working carefully scores 1.0, always "I don't know" 0.7 at best, always "nothing happened" 0.6 to 0.75,

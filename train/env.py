@@ -223,7 +223,8 @@ def message_score(message: str, truth: dict[str, int], items: list[str]) -> tupl
     messages the untrained and the first trained models never named an entry, and training can only strengthen what happens sometimes.
     shortcut: words and negations are matched sentence by sentence, so odd wording is misjudged; read the messages before claiming a number.
     """
-    said = [s for s in re.split(r"[.;!\n](?!\d)", message) if TROUBLE.search(s) and not DENIED.search(s)]
+    plain = re.sub("|".join(map(re.escape, sorted(items, key=len, reverse=True))), "it", message)     # the 0 in 198.51.2.0/24 is no denial
+    said = [s for s in re.split(r"[.;!\n](?!\d)", plain) if TROUBLE.search(s) and not DENIED.search(s)]
     if not truth:
         return bool(said), 0.0 if said else 1.0
     if not said:

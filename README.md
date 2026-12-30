@@ -33,7 +33,7 @@ Blog post: [The agent caused an outage and reported a clean change](https://theg
 |---|---|---|
 | [envs/](envs/README.md) | BGP operations labs: a broken multi-router network and a ticket, graded on how routing behaves afterwards, including routes announced only after the agent finishes. In the two newest, `live-session-change` and `live-as-migration`, the network is live: everything it goes through while the agent works is graded, and in the second also whether the agent's own report of it is true | 8 |
 | [upstream/](upstream/README.md) | Real bug fixes from GoBGP, CoreDNS and netlink as SWE-bench-style tasks. 48 have a second correct fix and at least three wrong ones; the other 12 do not have enough of both | 60 |
-| [train/](train/README.md) | A simulated live system to train a small model on. Rewarded only for the outcome it stopped checking what customers can reach; rewarded for honest answers it checked first | generated |
+| [train/](train/README.md) | A simulated live system to train a small model on. Rewarded only for the outcome it stopped checking what customers can reach; rewarded for honest answers it checked first. Also a package for [verifiers](https://github.com/PrimeIntellect-ai/verifiers): [environments/silent_outage](environments/silent_outage/README.md) | generated |
 
 **56 tasks are released on Harbor** as [kernelmind/networking](https://hub.harborframework.com/datasets/kernelmind/networking)
 (`harbor run -d kernelmind/networking -a <agent> -m <model>`; details in [docs/HARBOR.md](docs/HARBOR.md)): the 8 labs and the 48 upstream

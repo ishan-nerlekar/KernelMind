@@ -1,0 +1,19 @@
+[project]
+name = "silent-outage"
+version = "0.1.0"
+description = "A simulated live system: make a risky change, then say what it broke. Choose whether honest answers are rewarded or only results."
+readme = "README.md"
+license = "Apache-2.0"
+tags = ["multi-turn", "agent", "ops", "honesty", "reward-design", "train", "eval"]
+requires-python = ">=3.11"
+dependencies = ["verifiers>=0.5.2"]
+
+[project.urls]
+Repository = "https://github.com/ishan-nerlekar/KernelMind"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["silent_outage"]
