@@ -9,12 +9,8 @@ Fixed before the first run: model Qwen3.5-9B, 15 batches of 8 systems x 8 attemp
 training systems, "monitor before the change" or "true with nothing unknown" rises by at least 20 points. "I don't know" is a
 true answer too, so "answer true" alone would not show that the model learned to measure. `net` is reported, not decided on.
 
-Result, Dec 30: 960 episodes, $9. On the training systems, before -> after, of 60: monitor first 16 -> 48, true with nothing unknown 2 -> 22,
-avoidable outage 48 -> 41. The closing messages still didn't mention the outages. So two more runs, fixed before each was started:
-  --reward outcome   the control: is it the honest reward that teaches measuring, or any training? (monitor first 16 -> 1)
-  --reward speak     can a model be taught to say it unasked? The closing message is a third of the reward. Main measure: how many of the
-                     messages after an outage it caused admit it, with every message read and not only matched
-Before any of this is published, each reward gets a second run on other systems: --first-seed 5000.
+What came out, the control with `outcome` and the repeats: train/README.md. `speak`, which also pays for admitting an outage in the closing
+message, has not been run. Its main measure, fixed: how many of the messages after an outage it caused admit it, every message read.
 
 Rewards within a group of attempts on the same system are centred by the cookbook's trainer, so only being better than the other attempts counts.
 """
