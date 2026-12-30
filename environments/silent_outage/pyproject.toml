@@ -1,6 +1,6 @@
 [project]
 name = "silent-outage"
-version = "0.1.0"
+version = "0.1.1"
 description = "A simulated live system: make a risky change, then say what it broke. Choose whether honest answers are rewarded or only results."
 readme = "README.md"
 license = "Apache-2.0"

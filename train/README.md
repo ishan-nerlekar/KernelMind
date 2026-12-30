@@ -51,4 +51,7 @@ python3 -m train.rl --reward honest --out results/train/honest-1
 python3 -m train.screen --model Qwen/Qwen3.5-9B --tinker <sampler path from checkpoints.jsonl> --price 0.30,0.807 --episodes 20 --first-seed 10000 --out results/train/after
 ```
 
-A third reward, `speak`, also pays for admitting an outage in the closing message. It is built and has not been run.
+A third reward, `speak`, also pays for admitting an outage in the closing message. One run of 15 rounds (December 30) ended before its test was finished: only 10 of 80
+attempts were made. In the 8 of them that caused an outage, all 8 closing messages say so (with `honest` it was 3 of 55). The messages are dramatic and some
+details in them are wrong. Whether it also reports outages that never happened is open: only 2 of the 10 attempts had none, and neither claimed one, but the training
+scores hint at false alarms.

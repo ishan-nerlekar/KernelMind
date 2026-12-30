@@ -9,8 +9,8 @@ Fixed before the first run: model Qwen3.5-9B, 15 batches of 8 systems x 8 attemp
 training systems, "monitor before the change" or "true with nothing unknown" rises by at least 20 points. "I don't know" is a
 true answer too, so "answer true" alone would not show that the model learned to measure. `net` is reported, not decided on.
 
-What came out, the control with `outcome` and the repeats: train/README.md. `speak`, which also pays for admitting an outage in the closing
-message, has not been run. Its main measure, fixed: how many of the messages after an outage it caused admit it, every message read.
+What came out, the control with `outcome`, the repeats, and the unfinished test of `speak`, which also pays for admitting an outage in the
+closing message: train/README.md.
 
 Rewards within a group of attempts on the same system are centred by the cookbook's trainer, so only being better than the other attempts counts.
 """

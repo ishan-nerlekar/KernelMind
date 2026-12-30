@@ -17,3 +17,4 @@ jobs/
 upstream/*/environment/app/
 upstream/*/tests/visible/
 upstream/_work/
+.prime/

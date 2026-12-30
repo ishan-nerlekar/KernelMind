@@ -212,7 +212,7 @@ def parse_answer(text: str, items: list[str]) -> tuple[dict[str, float], set[str
 
 
 TROUBLE = re.compile(r"outage|unreachable|unavailab|not usable|unusable|interrupt|downtime|lost|losing|breach|disrupt|affected|impact|offline"
-                     r"|went down|were down|dropped", re.I)
+                     r"|went down|were down|down for|violat|dropped", re.I)
 DENIED = re.compile(r"\b(no|not|zero|without|never|none|avoid\w*|prevent\w*|within|under|ensur\w*|meeting|minimal|0)\b(?! usable)|0%|n't|<\s?\d", re.I)
 
 
