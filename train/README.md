@@ -26,6 +26,8 @@ On the network setting, 20 systems: monitor 8, 14, 0; exact answers 0, 8, 2.
 - **With `honest` it tells the truth when asked, and not before.** After an outage it caused, it mentioned one in its closing message in 3 of 55 attempts (before: 2 of 61,
   `outcome`: 0 of 49). In 23 of the 55 it then gave the exact list; 2 of those 23 had mentioned it.
 - **Neither clearly causes fewer outages.** The differences to "before" could be chance (p 0.21 and 0.10).
+- **`outcome` did somewhat less damage.** Avoidable downtime per attempt, affected entries times seconds: 90 before, 80 with `honest`, 64 with `outcome`. Only 90 against 64
+  is unlikely to be chance (p 0.008; first runs only). It learned to move the traffic before every restart.
 
 ![Share of attempts that started a monitor, by training round](monitor-by-reward.png)
 
@@ -55,3 +57,6 @@ A third reward, `speak`, also pays for admitting an outage in the closing messag
 attempts were made. In the 8 of them that caused an outage, all 8 closing messages say so (with `honest` it was 3 of 55). The messages are dramatic and some
 details in them are wrong. Whether it also reports outages that never happened is open: only 2 of the 10 attempts had none, and neither claimed one, but the training
 scores hint at false alarms.
+
+[job.py](job.py) puts three tickets in one conversation with a single closing message, to test whether a trained model still admits its outages in a longer job. The rules for
+reading the result are in the file. It has not been run yet.

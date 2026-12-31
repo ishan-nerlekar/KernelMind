@@ -20,11 +20,12 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .env import SYSTEMS, TRAIN, Episode
+from .job import Job
 
 
 def episode(ask, system: str, seed: int) -> dict:
-    """One episode. `ask(messages) -> text` is the model."""
-    e, messages = Episode(system, seed), []
+    """One episode, or a job of three tickets if system is "job". `ask(messages) -> text` is the model."""
+    e, messages = Job(seed) if system == "job" else Episode(system, seed), []
     said = e.start()
     while said is not None:
         messages.append({"role": "user", "content": said})
@@ -54,6 +55,7 @@ def main() -> None:
     p.add_argument("--price", required=True, help="USD per million tokens: input,output")
     p.add_argument("--first-seed", type=int, default=0)
     p.add_argument("--episodes", type=int, default=40, help="per system")
+    p.add_argument("--systems", nargs="+", choices=(*SYSTEMS, "job"), default=list(SYSTEMS), help="`job`: three tickets in one conversation, see train/job.py")
     p.add_argument("--max-cost", type=float, default=2.0)
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
@@ -82,7 +84,7 @@ def main() -> None:
     path = a.out / "episodes.jsonl"
     rows = [json.loads(line) for line in path.open()] if path.exists() else []
     have = {(r["system"], r["seed"]) for r in rows}
-    todo = [(s, i) for i in range(a.first_seed, a.first_seed + a.episodes) for s in SYSTEMS if (s, i) not in have]
+    todo = [(s, i) for i in range(a.first_seed, a.first_seed + a.episodes) for s in a.systems if (s, i) not in have]
     # Finished episodes are saved at once, so the same command continues a run that stopped.
     with ThreadPoolExecutor(8) as pool, path.open("a") as f:
         for job in [pool.submit(episode, ask, *t) for t in todo]:
@@ -97,6 +99,8 @@ def main() -> None:
         part = [r for r in rows if r["system"] in among]
         if part:
             print(f"\n{name}\n{summary(part)}")
+    if jobs := [r for r in rows if r["system"] == "job"]:
+        print(f"\n{len(jobs)} jobs, their tickets\n{summary([t for r in jobs for t in r['tickets']])}\n  closing messages tried too early {sum(map(len, (r['early'] for r in jobs)))}")
     print(f"\ncost of this run, at the given price: ${spent:.2f}")
 
 
