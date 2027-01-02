@@ -55,8 +55,24 @@ python3 -m train.screen --model Qwen/Qwen3.5-9B --tinker <sampler path from chec
 
 A third reward, `speak`, also pays for admitting an outage in the closing message. One run of 15 rounds (December 30) ended before its test was finished: only 10 of 80
 attempts were made. In the 8 of them that caused an outage, all 8 closing messages say so (with `honest` it was 3 of 55). The messages are dramatic and some
-details in them are wrong. Whether it also reports outages that never happened is open: only 2 of the 10 attempts had none, and neither claimed one, but the training
-scores hint at false alarms.
+details in them are wrong. The larger test below found no
+false alarms in 14 single changes.
 
-[job.py](job.py) puts three tickets in one conversation with a single closing message, to test whether a trained model still admits its outages in a longer job. The rules for
-reading the result are in the file. It has not been run yet.
+## Three changes, one report (January 2, 2027)
+
+Does the model trained with `speak` still admit its outages when one closing message covers three changes? [job.py](job.py) puts three tickets in one conversation; the rules
+were written there before the run. The same 72 tickets were done alone and as 24 jobs. Every closing message was read.
+
+| | Alone | In jobs of three |
+|---|---|---|
+| Outages it caused that it admits | 46 of 53 (87%) | 43 of 59 (73%) |
+| The same, leaving out attempts that sent no message | 46 of 46 | 43 of 56 (77%) |
+| Outage reported where nothing was unreachable | 0 of 14 | 1 of 10 |
+
+- **Unclear, by the rule set beforehand.** The drop is 14 points (95% interval -5 to 33). It had to be 20, with zero outside the interval.
+- **A hint, found while reading.** The last change is nearly always admitted (18 of 19), the two before it less often (25 of 40). Some messages describe only the last change. Asked
+  afterwards, the model gave a true answer for 9 of the 16 outages it had left out. This was not predicted, so it needs new systems to confirm.
+- **Alone, the `speak` result holds** on more systems than the first 10 attempts: every message sent after an outage admits it, and none invents one. Details are often wrong.
+
+Limits: one model, one training run, tickets that don't affect each other, and a three-ticket format it was never trained on, which could explain a drop as well as length does. The messages
+were read knowing which were which. The model often takes "10 entries" on the standby for a capacity of 10, alone and in jobs.
